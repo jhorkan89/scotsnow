@@ -1,0 +1,972 @@
+import 'dart:math' as math;
+
+import 'package:flutter_map/flutter_map.dart';
+import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/data/services/offline_map_pack_service.dart';
+import 'package:scotsnow/data/services/preferences_service.dart';
+import 'package:scotsnow/domain/models/hill_coverage.dart';
+import 'package:scotsnow/domain/models/hill_forecast.dart';
+import 'package:scotsnow/ui/core/theme/app_theme.dart';
+import 'package:scotsnow/ui/core/utils/external_launcher.dart';
+import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
+import 'package:scotsnow/ui/core/widgets/status_badges.dart';
+
+/// Detailed 4-tab view for a single ski hill:
+/// 1. Coverage & Piste  2. Forecast & Models  3. Webcams & Roads  4. Socials & Alerts
+class HillDetailScreen extends StatelessWidget {
+  const HillDetailScreen({
+    super.key,
+    required this.hillId,
+    required this.viewModel,
+  });
+
+  final String hillId;
+  final AppStateViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        final summary = viewModel.getHillSummary(hillId);
+        if (summary == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Hill Not Found')),
+            body: const Center(child: Text('Could not find this ski venue.')),
+          );
+        }
+
+        final hill = summary.hill;
+        return DefaultTabController(
+          length: 4,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Row(
+                children: [
+                  ResortLogoAvatar(hill: hill, size: 32),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hill.name,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          '${hill.region} • ${hill.baseElevationM}m–${hill.summitElevationM}m',
+                          style: const TextStyle(fontSize: 11),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                IconButton(
+                  icon: Icon(
+                    summary.isFavourite ? Icons.star : Icons.star_border,
+                    color: summary.isFavourite ? AppTheme.amberWarn : null,
+                  ),
+                  onPressed: () => viewModel.toggleFavourite(hill.id),
+                ),
+              ],
+              bottom: const TabBar(
+                isScrollable: true,
+                tabs: [
+                  Tab(text: 'Coverage & Piste'),
+                  Tab(text: 'Forecast & Models'),
+                  Tab(text: 'Webcams & Roads'),
+                  Tab(text: 'Socials & Alerts'),
+                ],
+              ),
+            ),
+            body: TabBarView(
+              children: [
+                _CoverageTab(summary: summary),
+                _ForecastModelsTab(summary: summary),
+                _WebcamsRoadsTab(summary: summary),
+                _SocialsAlertsTab(summary: summary, viewModel: viewModel),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CoverageTab extends StatelessWidget {
+  const _CoverageTab({required this.summary});
+
+  final HillSummaryItem summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final hill = summary.hill;
+    final cov = summary.coverage;
+    final liftColor = StatusPill.forLiftStatus(cov.operationStatus);
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    StatusPill(
+                      label: cov.operationStatus.label,
+                      color: liftColor,
+                    ),
+                    const SizedBox(width: 8),
+                    if (!cov.hasLiveLiftData)
+                      const StatusPill(
+                        label: 'Scraper Coming Phase 2',
+                        color: AppTheme.powderViolet,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (cov.hasLiveLiftData) ...[
+                  Text(
+                    'Lifts & Tows: ${cov.liftsOpen} / ${cov.liftsTotal} open',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: cov.liftOpenFraction,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(8),
+                    color: liftColor,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Runs & Pistes: ${cov.runsOpen} / ${cov.runsTotal} open',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: cov.runOpenFraction,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(8),
+                    color: AppTheme.iceCyan,
+                  ),
+                ] else ...[
+                  Text(
+                    'Total Venue Infrastructure: ${hill.totalLifts} lifts/tows • ${hill.totalRuns} runs',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'We removed placeholder lift numbers so you never see inaccurate counts. '
+                    'Open-Meteo weather, gusts & snowfall are 100% live; tap below to check today\'s official resort lift list.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+                if (cov.hasLiveLiftData && hill.category.isRealSnow) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _InfoStatBox(
+                          label: 'Base Depth',
+                          value: '${cov.baseDepthCm} cm',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _InfoStatBox(
+                          label: 'Upper Depth',
+                          value: '${cov.upperDepthCm} cm',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  cov.surfaceSummary,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                if (cov.reporterNote.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    cov.reporterNote,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.72),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () =>
+                          ExternalLauncher.openUrl(context, hill.snowReportUrl),
+                      icon: const Icon(Icons.open_in_new, size: 16),
+                      label: const Text('Official Snow Report'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          ExternalLauncher.openUrl(context, hill.pisteMapUrl),
+                      icon: const Icon(Icons.map, size: 16),
+                      label: const Text('Official Piste Map'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (hill.saisUrl != null || hill.mwisUrl != null) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Mountain Safety & Avalanche',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (hill.saisUrl != null)
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              ExternalLauncher.openUrl(context, hill.saisUrl!),
+                          icon: const Icon(Icons.warning_amber, size: 16),
+                          label: Text('SAIS ${hill.saisRegionName}'),
+                        ),
+                      if (hill.mwisUrl != null)
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              ExternalLauncher.openUrl(context, hill.mwisUrl!),
+                          icon: const Icon(Icons.terrain, size: 16),
+                          label: const Text('MWIS Mountain Forecast'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(14, 12, 14, 8),
+                child: Text(
+                  'OpenSnowMap Piste & Terrain Preview (Cached Offline)',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              SizedBox(
+                height: 220,
+                child: FlutterMap(
+                  options: MapOptions(
+                    initialCenter: LatLng(hill.latitude, hill.longitude),
+                    initialZoom: 13.0,
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'uk.co.scotsnow.app',
+                      tileProvider:
+                          OfflineMapPackService.createCachedTileProvider(),
+                    ),
+                    TileLayer(
+                      urlTemplate:
+                          'https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'uk.co.scotsnow.app',
+                      tileProvider:
+                          OfflineMapPackService.createCachedTileProvider(),
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: LatLng(hill.latitude, hill.longitude),
+                          width: 36,
+                          height: 36,
+                          child: const Icon(
+                            Icons.location_on,
+                            color: AppTheme.crimsonAlert,
+                            size: 32,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ForecastModelsTab extends StatelessWidget {
+  const _ForecastModelsTab({required this.summary});
+
+  final HillSummaryItem summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final hill = summary.hill;
+    final fc = summary.forecast;
+
+    if (fc == null) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('No forecast cached yet. Pull to refresh when online.'),
+        ),
+      );
+    }
+
+    final freezeRatio = hill.verticalDropM <= 0
+        ? 0.5
+        : ((fc.currentFreezingLevelM - hill.baseElevationM) /
+                hill.verticalDropM)
+            .clamp(0.0, 1.0);
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Base vs Summit Right Now',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ElevationBox(
+                        title: 'Base (${hill.baseElevationM}m)',
+                        snapshot: fc.baseCurrent,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ElevationBox(
+                        title: 'Summit (${hill.summitElevationM}m)',
+                        snapshot: fc.summitCurrent,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Freezing Level: ${fc.currentFreezingLevelM.round()}m  '
+                  '(Model snow depth: ${fc.modelSnowDepthCm.toStringAsFixed(0)} cm)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: freezeRatio,
+                  minHeight: 10,
+                  borderRadius: BorderRadius.circular(8),
+                  color: fc.currentFreezingLevelM <= hill.baseElevationM
+                      ? AppTheme.iceCyan
+                      : AppTheme.amberWarn,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Base ${hill.baseElevationM}m',
+                        style: const TextStyle(fontSize: 11)),
+                    Text('Summit ${hill.summitElevationM}m',
+                        style: const TextStyle(fontSize: 11)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        '7-Day Multi-Model Snowfall (cm)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    StatusPill(
+                      label: fc.modelsAgreeOnDump
+                          ? 'Models Agree'
+                          : 'Spread ${fc.modelSpread7dCm.toStringAsFixed(0)}cm',
+                      color: fc.modelsAgreeOnDump
+                          ? AppTheme.emeraldOpen
+                          : AppTheme.powderViolet,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    _LegendDot(color: AppTheme.iceCyan, label: 'UK Met Office'),
+                    _LegendDot(color: AppTheme.powderViolet, label: 'ECMWF'),
+                    _LegendDot(color: AppTheme.emeraldOpen, label: 'NOAA GFS'),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ...fc.models.map(
+                  (m) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(m.modelLabel,
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(
+                          '24h: ${m.next24hCm.toStringAsFixed(1)}cm  •  '
+                          '72h: ${m.next72hCm.toStringAsFixed(1)}cm  •  '
+                          '7d: ${m.next7dCm.toStringAsFixed(1)}cm',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Divider(height: 20),
+                ...fc.daily.map((day) => _DailyModelBarRow(day: day)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WebcamsRoadsTab extends StatefulWidget {
+  const _WebcamsRoadsTab({required this.summary});
+
+  final HillSummaryItem summary;
+
+  @override
+  State<_WebcamsRoadsTab> createState() => _WebcamsRoadsTabState();
+}
+
+class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
+  int _refreshNonce = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final hill = widget.summary.hill;
+    final cov = widget.summary.coverage;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.add_road, color: AppTheme.iceCyan),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${hill.roadAccess.routeName} (${hill.roadAccess.gateName})',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                StatusPill(
+                  label: cov.roadStatus.label,
+                  color: cov.roadStatus == RoadGateStatus.open
+                      ? AppTheme.emeraldOpen
+                      : AppTheme.amberWarn,
+                ),
+                const SizedBox(height: 8),
+                Text(hill.roadAccess.statusSummary),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => ExternalLauncher.openUrl(
+                    context,
+                    hill.roadAccess.trafficUrl,
+                  ),
+                  icon: const Icon(Icons.traffic, size: 16),
+                  label: const Text('Check Live Road & Gate Feed'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Slope & Pass Webcams',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() => _refreshNonce++),
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Reload Cams'),
+            ),
+          ],
+        ),
+        if (hill.webcams.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No live slope webcams listed for this dry slope.'),
+            ),
+          )
+        else
+          ...hill.webcams.map(
+            (cam) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ListTile(
+                      dense: true,
+                      leading: Icon(
+                        cam.isRoadCam ? Icons.traffic : Icons.videocam,
+                        color: AppTheme.iceCyan,
+                      ),
+                      title: Text(
+                        cam.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      trailing: TextButton(
+                        onPressed: () =>
+                            ExternalLauncher.openUrl(context, cam.pageUrl),
+                        child: const Text('Live Page'),
+                      ),
+                    ),
+                    AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: Image.network(
+                        '${cam.imageUrl}?t=$_refreshNonce',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.videocam_off_outlined, size: 28),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Direct camera image protected or stream-only.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 12),
+                              ),
+                              const SizedBox(height: 6),
+                              OutlinedButton(
+                                onPressed: () => ExternalLauncher.openUrl(
+                                  context,
+                                  cam.pageUrl,
+                                ),
+                                child: const Text('Open Live Webcam Page'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SocialsAlertsTab extends StatelessWidget {
+  const _SocialsAlertsTab({
+    required this.summary,
+    required this.viewModel,
+  });
+
+  final HillSummaryItem summary;
+  final AppStateViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final hill = summary.hill;
+    final HillAlertPrefs alerts = viewModel.getHillAlerts(hill.id);
+    final igHandle = hill.instagramHandle;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Live Socials & Club Updates',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  hill.instagramUrl != null
+                      ? 'Opens directly in your Custom Tab / social apps so you see real-time lift and tow posts.'
+                      : 'This volunteer club posts updates via Facebook & their website (no official Instagram account).',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () =>
+                          ExternalLauncher.openUrl(context, hill.facebookUrl),
+                      icon: const Icon(Icons.facebook, size: 18),
+                      label: const Text('Facebook'),
+                    ),
+                    if (hill.instagramUrl != null)
+                      OutlinedButton.icon(
+                        onPressed: () => ExternalLauncher.openUrl(
+                          context,
+                          hill.instagramUrl!,
+                        ),
+                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                        label: Text(
+                          igHandle != null ? 'Instagram ($igHandle)' : 'Instagram',
+                        ),
+                      ),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          ExternalLauncher.openUrl(context, hill.websiteUrl),
+                      icon: const Icon(Icons.public, size: 18),
+                      label: const Text('Website'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Mountain & Powder Push Alerts',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    StatusPill(
+                      label: 'Active On-Device',
+                      color: AppTheme.emeraldOpen,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Checks Open-Meteo in the background (06:00–21:00 UK) and fires Android notifications — no quiet-hours spam. Connects to Firebase FCM topics in Phase 2.',
+                  style: TextStyle(fontSize: 12),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Weather Window / Tow Watch'),
+                  subtitle: const Text(
+                      'Alert when gusts <35 mph & freeze level drops below summit'),
+                  value: alerts.towOpen,
+                  onChanged: (v) => viewModel.updateHillAlerts(
+                    hill.id,
+                    alerts.copyWith(towOpen: v),
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Incoming Powder (>10 cm)'),
+                  subtitle: const Text('Alert when 72h snow forecast hits >=10 cm'),
+                  value: alerts.powder10cm,
+                  onChanged: (v) => viewModel.updateHillAlerts(
+                    hill.id,
+                    alerts.copyWith(powder10cm: v),
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Snow Gate / Road Watch'),
+                  subtitle: const Text('Queued for Phase 2 DATEX II road scrapers'),
+                  value: alerts.snowGate,
+                  onChanged: (v) => viewModel.updateHillAlerts(
+                    hill.id,
+                    alerts.copyWith(snowGate: v),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await viewModel.sendTestAlert(hill.name);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          ok
+                              ? 'Test alert notification sent for ${hill.name}!'
+                              : 'Notification permission requested — tap Test Alert again once allowed.',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.notifications_active_outlined, size: 16),
+                  label: const Text('Send Test Alert'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoStatBox extends StatelessWidget {
+  const _InfoStatBox({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11)),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ElevationBox extends StatelessWidget {
+  const _ElevationBox({required this.title, required this.snapshot});
+
+  final String title;
+  final ElevationWeatherSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${snapshot.tempC.toStringAsFixed(1)}°C',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            'Feels ${snapshot.feelsLikeC.round()}°C',
+            style: const TextStyle(fontSize: 11),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Wind ${snapshot.windMph.round()} mph (Gust ${snapshot.gustMph.round()})',
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: const TextStyle(fontSize: 11)),
+      ],
+    );
+  }
+}
+
+class _DailyModelBarRow extends StatelessWidget {
+  const _DailyModelBarRow({required this.day});
+
+  final DailyMountainSummary day;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxSnow = math.max(
+      10.0,
+      math.max(day.ukmoSnowCm, math.max(day.ecmwfSnowCm, day.gfsSnowCm)),
+    );
+    final label = DateFormat('EEE d').format(day.date);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 52,
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                _MiniBar(
+                    value: day.ukmoSnowCm, max: maxSnow, color: AppTheme.iceCyan),
+                const SizedBox(height: 2),
+                _MiniBar(
+                    value: day.ecmwfSnowCm,
+                    max: maxSnow,
+                    color: AppTheme.powderViolet),
+                const SizedBox(height: 2),
+                _MiniBar(
+                    value: day.gfsSnowCm,
+                    max: maxSnow,
+                    color: AppTheme.emeraldOpen),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 90,
+            child: Text(
+              '${day.averageSnowCm.toStringAsFixed(1)}cm • ${day.maxSummitGustMph.round()}mph',
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontSize: 11),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniBar extends StatelessWidget {
+  const _MiniBar({required this.value, required this.max, required this.color});
+
+  final double value;
+  final double max;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final frac = (value / max).clamp(0.0, 1.0);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: FractionallySizedBox(
+        widthFactor: frac == 0 ? 0.02 : frac,
+        child: Container(
+          height: 5,
+          decoration: BoxDecoration(
+            color: value == 0 ? color.withValues(alpha: 0.2) : color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+      ),
+    );
+  }
+}

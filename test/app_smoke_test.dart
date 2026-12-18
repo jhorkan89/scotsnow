@@ -1,0 +1,86 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:scotsnow/data/catalog/hills_catalog.dart';
+import 'package:scotsnow/data/repositories/hills_repository.dart';
+import 'package:scotsnow/data/services/offline_map_pack_service.dart';
+import 'package:scotsnow/data/services/open_meteo_service.dart';
+import 'package:scotsnow/data/services/preferences_service.dart';
+import 'package:scotsnow/data/services/rainviewer_service.dart';
+import 'package:scotsnow/domain/models/radar_and_news.dart';
+import 'package:scotsnow/main.dart';
+import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _StubHillsRepository extends HillsRepository {
+  _StubHillsRepository(PreferencesService prefs)
+      : super(
+          openMeteoService: OpenMeteoService(),
+          preferencesService: prefs,
+        );
+
+  @override
+  Future<HillsSnapshot> loadAll({bool forceRefresh = false}) async {
+    return HillsSnapshot(
+      hills: HillsCatalog.allHills,
+      coverageByHill: HillsCatalog.seedCoverage(),
+      forecastsByHill: const {},
+      fetchedAt: DateTime.now(),
+      isFromCache: true,
+    );
+  }
+}
+
+class _StubRadarRepository extends RadarRepository {
+  _StubRadarRepository() : super(rainViewerService: RainViewerService());
+
+  @override
+  Future<({String host, List<RadarFrame> frames})> loadRadar() async {
+    return (host: 'https://tilecache.rainviewer.com', frames: const <RadarFrame>[]);
+  }
+}
+
+void main() {
+  testWidgets('ScotSnow renders 4 tabs, filters Club Hills, and opens detail',
+      (tester) async {
+    OfflineMapPackService.diskCacheEnabled = false;
+    // No native Android side exists in widget tests; answer the widget/alert
+    // channel immediately so startup sync cannot wait on the real platform.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('uk.co.scotsnow/home_widget'),
+      (call) async => null,
+    );
+    SharedPreferences.setMockInitialValues({});
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    final appState = AppStateViewModel(
+      hillsRepository: _StubHillsRepository(prefs),
+      preferencesService: prefs,
+    );
+    await appState.initialize();
+
+    await tester.pumpWidget(
+      ScotSnowApp(
+        appState: appState,
+        radarRepository: _StubRadarRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // All 4 navigation destinations present.
+    expect(find.text('Hills'), findsOneWidget);
+    expect(find.text('Snow Tracker'), findsOneWidget);
+    expect(find.text('Radar'), findsOneWidget);
+    expect(find.text('News'), findsOneWidget);
+
+    // Filter to Club Hills and verify Weardale appears.
+    await tester.tap(find.text('Club Hills'));
+    await tester.pumpAndSettle();
+    expect(find.text('Weardale Ski Club'), findsOneWidget);
+
+    // Tap Weardale Ski Club -> opens HillDetailScreen.
+    await tester.tap(find.text('Weardale Ski Club'));
+    await tester.pumpAndSettle();
+    expect(find.text('Coverage & Piste'), findsOneWidget);
+    expect(find.text('Forecast & Models'), findsOneWidget);
+  });
+}
