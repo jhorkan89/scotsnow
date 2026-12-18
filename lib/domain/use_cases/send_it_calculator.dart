@@ -8,11 +8,41 @@ import '../models/ski_hill.dart';
 enum WindHoldRisk {
   low('Low Wind'),
   moderate('Gusty — Surface Tows'),
-  high('High Wind-Hold Risk');
+  high('High Wind-Hold Risk'),
+  unknown('Wind Unknown');
 
   const WindHoldRisk(this.label);
 
   final String label;
+}
+
+/// Lift-infrastructure wind tolerance profile for a venue.
+enum WindProfile {
+  gondolaOrChair(moderateMph: 32, highMph: 45),
+  mixed(moderateMph: 35, highMph: 48),
+  surfaceOnly(moderateMph: 38, highMph: 50),
+  drySlope(moderateMph: 40, highMph: 55);
+
+  const WindProfile({
+    required this.moderateMph,
+    required this.highMph,
+  });
+
+  final double moderateMph;
+  final double highMph;
+
+  static WindProfile forHill(SkiHill hill) {
+    if (hill.category == HillCategory.drySlopes) {
+      return WindProfile.drySlope;
+    }
+    if (hill.category == HillCategory.clubHills) {
+      return WindProfile.surfaceOnly;
+    }
+    if (hill.id == 'glencoe' || hill.id == 'nevis_range') {
+      return WindProfile.gondolaOrChair;
+    }
+    return WindProfile.mixed;
+  }
 }
 
 /// Named origin hubs for drive-distance sorting.
@@ -49,21 +79,29 @@ class SendItAssessment {
     required this.verdictLabel,
     required this.windRisk,
     required this.distanceMiles,
+    this.verdictRank = 0,
+    this.badges = const [],
   });
 
   final int score;
   final String verdictLabel;
   final WindHoldRisk windRisk;
   final int distanceMiles;
+  final int verdictRank;
+  final List<String> badges;
 }
 
-/// Computes Send-It score, Wind-Hold risk, and Haversine distance.
+/// Computes Send-It score, Wind-Hold risk, verdict rank, and Haversine distance.
 class SendItCalculator {
   const SendItCalculator._();
 
-  static WindHoldRisk classifyWindRisk(double summitGustMph) {
-    if (summitGustMph >= 48) return WindHoldRisk.high;
-    if (summitGustMph >= 35) return WindHoldRisk.moderate;
+  static WindHoldRisk classifyWindRisk(
+    double? summitGustMph, {
+    WindProfile profile = WindProfile.mixed,
+  }) {
+    if (summitGustMph == null) return WindHoldRisk.unknown;
+    if (summitGustMph >= profile.highMph) return WindHoldRisk.high;
+    if (summitGustMph >= profile.moderateMph) return WindHoldRisk.moderate;
     return WindHoldRisk.low;
   }
 
@@ -72,9 +110,14 @@ class SendItCalculator {
     required HillCoverage coverage,
     required HillForecast? forecast,
     required HomeHub hub,
+    WindProfile? windProfile,
+    DateTime? now,
   }) {
-    final gust = forecast?.summitCurrent.gustMph ?? 15.0;
-    final windRisk = classifyWindRisk(gust);
+    final profile = windProfile ?? WindProfile.forHill(hill);
+    final windRisk = classifyWindRisk(
+      forecast?.summitCurrent.gustMph,
+      profile: profile,
+    );
     final distanceMiles = haversineMiles(
       hub.latitude,
       hub.longitude,
@@ -82,6 +125,7 @@ class SendItCalculator {
       hill.longitude,
     );
 
+    // 1. Dry slopes
     if (hill.category == HillCategory.drySlopes) {
       final score = coverage.operationStatus == LiftOperationStatus.open ? 65 : 30;
       return SendItAssessment(
@@ -89,79 +133,334 @@ class SendItCalculator {
         verdictLabel: 'DRY SLOPE SESSION',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
+        verdictRank: 3,
+        badges: windRisk == WindHoldRisk.high ? const ['High Wind Advisory'] : const [],
       );
     }
 
     final snow72 = forecast?.consensus72hSnowCm ?? 0.0;
-    final freezeM = forecast?.currentFreezingLevelM ?? 1500.0;
-    final depthCm = forecast?.modelSnowDepthCm ?? 0.0;
+    final rawScore = _computeRawScore(
+      coverage: coverage,
+      snow72: snow72,
+      windRisk: windRisk,
+    );
 
-    // Honest weather-only scoring until Phase 2 live lift scrapers are active.
-    if (!coverage.hasLiveLiftData) {
-      var score = 25.0;
-      score += (snow72 * 2.5).clamp(0, 35);
-      score += (depthCm * 0.4).clamp(0, 15);
-      if (freezeM <= hill.baseElevationM) {
-        score += 20;
-      } else if (freezeM <= hill.summitElevationM) {
-        score += 10;
-      }
-      if (windRisk == WindHoldRisk.high) score -= 35;
-      if (windRisk == WindHoldRisk.moderate) score -= 12;
-
-      final clamped = score.round().clamp(0, 100);
-      String verdict;
-      if (windRisk == WindHoldRisk.high) {
-        verdict = 'WIND-HOLD RISK';
-      } else if (snow72 >= 8.0) {
-        verdict = 'POWDER WATCH';
-      } else if (windRisk == WindHoldRisk.low &&
-          freezeM <= hill.summitElevationM) {
-        verdict = 'GOOD WEATHER WINDOW';
-      } else {
-        verdict = 'MILD / CHECK REPORT';
-      }
-
-      return SendItAssessment(
-        score: clamped,
-        verdictLabel: verdict,
+    // 2. Hard access blocker
+    if (coverage.roadStatus == RoadGateStatus.closed) {
+      return _evaluateRoadClosed(
+        coverage: coverage,
+        snow72: snow72,
         windRisk: windRisk,
+        rawScore: rawScore,
         distanceMiles: distanceMiles,
       );
     }
 
+    // 3. Confirmed no cover
+    if (coverage.freshness == ScrapeFreshness.fresh &&
+        coverage.liftsOpen == 0 &&
+        coverage.operationStatus != LiftOperationStatus.windHold &&
+        snow72 < 8) {
+      return SendItAssessment(
+        score: math.min(rawScore, 20),
+        verdictLabel: 'CLOSED / NO COVER',
+        windRisk: windRisk,
+        distanceMiles: distanceMiles,
+        verdictRank: 0,
+        badges: windRisk == WindHoldRisk.high ? const ['High Wind'] : const [],
+      );
+    }
+
+    // 4. Storm watch
+    final isFreshStormWatch = coverage.freshness == ScrapeFreshness.fresh &&
+        coverage.liftsOpen == 0 &&
+        coverage.operationStatus != LiftOperationStatus.windHold &&
+        snow72 >= 8;
+    final isAwaitingStormWatch =
+        coverage.freshness == ScrapeFreshness.awaitingUpdate &&
+            snow72 >= 10 &&
+            windRisk != WindHoldRisk.high;
+    if (isFreshStormWatch || isAwaitingStormWatch) {
+      final badges = <String>[
+        if (coverage.freshness == ScrapeFreshness.fresh) 'Incoming Snow',
+        if (coverage.freshness == ScrapeFreshness.awaitingUpdate) 'Pre-Open',
+        if (windRisk == WindHoldRisk.high) 'High Wind',
+        if (coverage.roadStatus == RoadGateStatus.unknown) 'Verify Road Gate',
+        if (coverage.roadStatus == RoadGateStatus.caution) 'Road Caution',
+      ];
+      return SendItAssessment(
+        score: math.min(rawScore, 55),
+        verdictLabel: 'WATCH THE DUMP',
+        windRisk: windRisk,
+        distanceMiles: distanceMiles,
+        verdictRank: 4,
+        badges: badges,
+      );
+    }
+
+    // 5. Active wind hold
+    final isWindHold = coverage.operationStatus == LiftOperationStatus.windHold ||
+        (windRisk == WindHoldRisk.high &&
+            (coverage.liftsOpen > 0 ||
+                coverage.freshness != ScrapeFreshness.fresh ||
+                coverage.baseDepthCm > 0));
+    if (isWindHold) {
+      final badges = <String>[
+        if (coverage.operationStatus == LiftOperationStatus.windHold)
+          'Lift Hold Active',
+        if (coverage.freshness == ScrapeFreshness.awaitingUpdate) 'Pre-Open',
+      ];
+      if (windRisk == WindHoldRisk.high) {
+        final baseGust = forecast?.baseCurrent.gustMph;
+        if (coverage.freshness == ScrapeFreshness.fresh &&
+            coverage.liftsOpen > 0 &&
+            baseGust != null &&
+            baseGust < 35) {
+          badges.add('LOWER LIFTS POSSIBLE');
+        } else {
+          badges.add('High Wind');
+        }
+      }
+      return SendItAssessment(
+        score: math.min(rawScore, 45),
+        verdictLabel: 'WIND-HOLD RISK',
+        windRisk: windRisk,
+        distanceMiles: distanceMiles,
+        verdictRank: 1,
+        badges: badges,
+      );
+    }
+
+    // 6. Unverified / stale / club-only
+    if (coverage.freshness != ScrapeFreshness.fresh) {
+      return _evaluateUnverified(
+        coverage: coverage,
+        windRisk: windRisk,
+        rawScore: rawScore,
+        distanceMiles: distanceMiles,
+        now: now ?? DateTime.now(),
+      );
+    }
+
+    // 7. Live open coverage (freshness == fresh && liftsOpen > 0)
+    if (windRisk == WindHoldRisk.unknown) {
+      return SendItAssessment(
+        score: math.min(rawScore, 67),
+        verdictLabel: 'WORTH A LOOK',
+        windRisk: windRisk,
+        distanceMiles: distanceMiles,
+        verdictRank: 5,
+        badges: const ['Wind Telemetry Missing'],
+      );
+    }
+
+    if (coverage.roadStatus == RoadGateStatus.open) {
+      if (rawScore >= 68) {
+        return SendItAssessment(
+          score: rawScore,
+          verdictLabel: 'SEND IT',
+          windRisk: windRisk,
+          distanceMiles: distanceMiles,
+          verdictRank: 6,
+        );
+      }
+      return SendItAssessment(
+        score: rawScore,
+        verdictLabel: 'WORTH A LOOK',
+        windRisk: windRisk,
+        distanceMiles: distanceMiles,
+        verdictRank: 5,
+        badges: windRisk == WindHoldRisk.moderate
+            ? const ['Gusty — Surface Tows']
+            : const [],
+      );
+    }
+
+    if (coverage.roadStatus == RoadGateStatus.caution) {
+      final isSendIt = rawScore >= 75;
+      return SendItAssessment(
+        score: rawScore,
+        verdictLabel: isSendIt ? 'SEND IT' : 'WORTH A LOOK',
+        windRisk: windRisk,
+        distanceMiles: distanceMiles,
+        verdictRank: isSendIt ? 6 : 5,
+        badges: const ['Road Caution'],
+      );
+    }
+
+    // roadStatus == RoadGateStatus.unknown
+    return SendItAssessment(
+      score: math.min(rawScore, 67),
+      verdictLabel: 'WORTH A LOOK',
+      windRisk: windRisk,
+      distanceMiles: distanceMiles,
+      verdictRank: 5,
+      badges: const ['Verify Road Gate'],
+    );
+  }
+
+  static int _computeRawScore({
+    required HillCoverage coverage,
+    required double snow72,
+    required WindHoldRisk windRisk,
+  }) {
     var score = 20.0;
     score += coverage.liftOpenFraction * 45.0;
-    if (coverage.operationStatus == LiftOperationStatus.open) score += 15;
-    if (coverage.operationStatus == LiftOperationStatus.partial) score += 8;
+    if (coverage.operationStatus == LiftOperationStatus.open) {
+      score += 15.0;
+    } else if (coverage.operationStatus == LiftOperationStatus.partial) {
+      score += 8.0;
+    }
+    score += (snow72 * 1.2).clamp(0.0, 25.0);
 
-    score += (snow72 * 1.2).clamp(0, 25);
+    switch (coverage.roadStatus) {
+      case RoadGateStatus.closed:
+        score -= 30.0;
+      case RoadGateStatus.caution:
+        score -= 10.0;
+      case RoadGateStatus.unknown:
+        score -= 15.0;
+      case RoadGateStatus.open:
+        break;
+    }
 
-    if (coverage.roadStatus == RoadGateStatus.closed) score -= 30;
-    if (windRisk == WindHoldRisk.high) score -= 35;
-    if (windRisk == WindHoldRisk.moderate) score -= 12;
+    switch (windRisk) {
+      case WindHoldRisk.high:
+        score -= 35.0;
+      case WindHoldRisk.moderate:
+        score -= 12.0;
+      case WindHoldRisk.low:
+      case WindHoldRisk.unknown:
+        break;
+    }
 
-    final clamped = score.round().clamp(0, 100);
+    return score.round().clamp(0, 100);
+  }
 
-    String verdict;
-    if (windRisk == WindHoldRisk.high ||
-        coverage.operationStatus == LiftOperationStatus.windHold) {
-      verdict = 'WIND-HOLD RISK';
-    } else if (coverage.liftsOpen > 0 && clamped >= 68) {
-      verdict = 'SEND IT';
-    } else if (coverage.liftsOpen > 0) {
-      verdict = 'WORTH A LOOK';
-    } else if (snow72 >= 8.0) {
-      verdict = 'WATCH THE DUMP';
-    } else {
-      verdict = 'CLOSED / NO COVER';
+  static SendItAssessment _evaluateRoadClosed({
+    required HillCoverage coverage,
+    required double snow72,
+    required WindHoldRisk windRisk,
+    required int rawScore,
+    required int distanceMiles,
+  }) {
+    late final int cap;
+    final badges = <String>[];
+
+    switch (coverage.freshness) {
+      case ScrapeFreshness.fresh:
+        if (coverage.liftsOpen > 0) {
+          cap = 25;
+          badges.add('Lifts Running / Road Shut');
+        } else {
+          cap = 15;
+          if (snow72 >= 8) {
+            badges.addAll(['Dump Incoming', 'Check Reopen']);
+          } else {
+            badges.add('No Cover');
+          }
+        }
+      case ScrapeFreshness.awaitingUpdate:
+        cap = 25;
+        if (snow72 >= 8) badges.add('Dump Incoming');
+        badges.add('Check Reopen');
+      case ScrapeFreshness.stale:
+        cap = 20;
+        badges.addAll(['Stale Report', 'Road Shut']);
+      case ScrapeFreshness.unavailable:
+        cap = 20;
+        badges.addAll(['Report Down', 'Road Shut']);
+      case ScrapeFreshness.manualLinkOnly:
+        cap = 20;
+        badges.addAll(['Check Club FB', 'Road Shut']);
+    }
+
+    if (windRisk == WindHoldRisk.high) {
+      badges.add('High Wind');
     }
 
     return SendItAssessment(
-      score: clamped,
-      verdictLabel: verdict,
+      score: math.min(rawScore, cap),
+      verdictLabel: 'ROAD CLOSED',
       windRisk: windRisk,
       distanceMiles: distanceMiles,
+      verdictRank: 0,
+      badges: badges,
+    );
+  }
+
+  static SendItAssessment _evaluateUnverified({
+    required HillCoverage coverage,
+    required WindHoldRisk windRisk,
+    required int rawScore,
+    required int distanceMiles,
+    required DateTime now,
+  }) {
+    late final int cap;
+    final badges = <String>[];
+    final road = coverage.roadStatus;
+
+    switch (coverage.freshness) {
+      case ScrapeFreshness.awaitingUpdate:
+        badges.add("Awaiting Today's Report");
+        if (road == RoadGateStatus.caution) {
+          cap = 45;
+          badges.add('Road Caution');
+        } else if (road == RoadGateStatus.unknown) {
+          cap = 42;
+          badges.add('Verify Road Gate');
+        } else {
+          cap = 49;
+        }
+      case ScrapeFreshness.stale:
+        if (road == RoadGateStatus.caution) {
+          cap = 32;
+          badges.addAll(['Stale', 'Road Caution']);
+        } else if (road == RoadGateStatus.unknown) {
+          cap = 28;
+          badges.addAll(['Stale', 'Verify Road Gate']);
+        } else {
+          cap = 35;
+          final ref = coverage.reportUpdatedAt ?? coverage.updatedAt;
+          final hours = now.difference(ref).inHours;
+          badges.add(hours > 0 ? 'Last Verified ${hours}h Ago' : 'Stale');
+        }
+      case ScrapeFreshness.unavailable:
+        badges.add('Report Down');
+        if (road == RoadGateStatus.caution) {
+          cap = 32;
+          badges.add('Road Caution');
+        } else if (road == RoadGateStatus.unknown) {
+          cap = 28;
+          badges.add('Verify Road Gate');
+        } else {
+          cap = 35;
+        }
+      case ScrapeFreshness.manualLinkOnly:
+        badges.add('Check Club FB');
+        if (road == RoadGateStatus.caution) {
+          cap = 45;
+          badges.add('Road Caution');
+        } else if (road == RoadGateStatus.unknown) {
+          cap = 40;
+          badges.add('Verify Gate');
+        } else {
+          cap = 49;
+        }
+        if (windRisk == WindHoldRisk.moderate) {
+          badges.add('Gusty');
+        }
+      case ScrapeFreshness.fresh:
+        cap = 49;
+    }
+
+    return SendItAssessment(
+      score: math.min(rawScore, cap),
+      verdictLabel: 'CHECK LIVE REPORT',
+      windRisk: windRisk,
+      distanceMiles: distanceMiles,
+      verdictRank: 2,
+      badges: badges,
     );
   }
 

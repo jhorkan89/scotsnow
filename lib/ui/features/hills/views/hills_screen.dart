@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:scotsnow/domain/models/hill_coverage.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
@@ -385,9 +384,7 @@ class _HillComparisonCard extends StatelessWidget {
                   if (hill.category.isRealSnow)
                     StatusPill(
                       label: cov.roadStatus.label,
-                      color: cov.roadStatus == RoadGateStatus.open
-                          ? AppTheme.emeraldOpen
-                          : AppTheme.amberWarn,
+                      color: StatusPill.forRoadStatus(cov.roadStatus),
                       icon: Icons.add_road,
                     ),
                 ],

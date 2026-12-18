@@ -6,7 +6,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
-import 'package:scotsnow/domain/models/hill_coverage.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
@@ -393,10 +392,19 @@ class _ForecastModelsTab extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   'Freezing Level: ${fc.currentFreezingLevelM.round()}m  '
-                  '(Model snow depth: ${fc.modelSnowDepthCm.toStringAsFixed(0)} cm)',
+                  '(Est. model snow depth: ${fc.modelSnowDepthCm.toStringAsFixed(0)} cm — not measured)',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Est. Wind Disruption: ${summary.assessment.windRisk.label} — verify with official lift report',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: StatusPill.forWindRisk(summary.assessment.windRisk),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -531,9 +539,7 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                 const SizedBox(height: 8),
                 StatusPill(
                   label: cov.roadStatus.label,
-                  color: cov.roadStatus == RoadGateStatus.open
-                      ? AppTheme.emeraldOpen
-                      : AppTheme.amberWarn,
+                  color: StatusPill.forRoadStatus(cov.roadStatus),
                 ),
                 const SizedBox(height: 8),
                 Text(hill.roadAccess.statusSummary),

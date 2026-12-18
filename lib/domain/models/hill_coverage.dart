@@ -5,16 +5,18 @@ enum LiftOperationStatus {
   windHold('Wind Hold'),
   standby('Standby'),
   closed('Closed'),
-  unverified('Check Live Report');
+  unverified('Check Live Report'),
+  unknown('Unknown');
 
   const LiftOperationStatus(this.label);
 
   final String label;
 
-  static LiftOperationStatus fromKey(String raw) {
+  static LiftOperationStatus fromKey(String? raw) {
+    if (raw == null || raw.isEmpty) return LiftOperationStatus.unknown;
     return LiftOperationStatus.values.firstWhere(
       (value) => value.name == raw,
-      orElse: () => LiftOperationStatus.unverified,
+      orElse: () => LiftOperationStatus.unknown,
     );
   }
 }
@@ -23,16 +25,39 @@ enum LiftOperationStatus {
 enum RoadGateStatus {
   open('Gates Open'),
   caution('Winter Caution'),
-  closed('Gates Closed');
+  closed('Gates Closed'),
+  unknown('Verify Gate');
 
   const RoadGateStatus(this.label);
 
   final String label;
 
-  static RoadGateStatus fromKey(String raw) {
+  static RoadGateStatus fromKey(String? raw) {
+    if (raw == null || raw.isEmpty) return RoadGateStatus.unknown;
     return RoadGateStatus.values.firstWhere(
       (value) => value.name == raw,
-      orElse: () => RoadGateStatus.open,
+      orElse: () => RoadGateStatus.unknown,
+    );
+  }
+}
+
+/// Freshness of scraped or manual resort coverage data.
+enum ScrapeFreshness {
+  fresh('Live'),
+  awaitingUpdate('Awaiting Report'),
+  stale('Stale'),
+  unavailable('Unavailable'),
+  manualLinkOnly('Club FB Only');
+
+  const ScrapeFreshness(this.label);
+
+  final String label;
+
+  static ScrapeFreshness fromKey(String? raw) {
+    if (raw == null || raw.isEmpty) return ScrapeFreshness.unavailable;
+    return ScrapeFreshness.values.firstWhere(
+      (value) => value.name == raw,
+      orElse: () => ScrapeFreshness.unavailable,
     );
   }
 }
@@ -54,6 +79,8 @@ class HillCoverage {
     required this.roadNote,
     required this.updatedAt,
     this.isSeedData = true,
+    this.freshness = ScrapeFreshness.unavailable,
+    this.reportUpdatedAt,
   });
 
   final String hillId;
@@ -70,6 +97,8 @@ class HillCoverage {
   final String roadNote;
   final DateTime updatedAt;
   final bool isSeedData;
+  final ScrapeFreshness freshness;
+  final DateTime? reportUpdatedAt;
 
   /// True once Phase 2 live lift scrapers populate verified counts.
   bool get hasLiveLiftData =>
@@ -84,8 +113,9 @@ class HillCoverage {
   factory HillCoverage.fromJson(Map<String, dynamic> json) {
     return HillCoverage(
       hillId: json['hillId'] as String,
-      operationStatus:
-          LiftOperationStatus.fromKey(json['operationStatus'] as String? ?? ''),
+      operationStatus: LiftOperationStatus.fromKey(
+        json['operationStatus'] as String?,
+      ),
       liftsOpen: (json['liftsOpen'] as num?)?.toInt() ?? 0,
       liftsTotal: (json['liftsTotal'] as num?)?.toInt() ?? 0,
       runsOpen: (json['runsOpen'] as num?)?.toInt() ?? 0,
@@ -94,11 +124,15 @@ class HillCoverage {
       upperDepthCm: (json['upperDepthCm'] as num?)?.toInt() ?? 0,
       surfaceSummary: json['surfaceSummary'] as String? ?? 'No report',
       reporterNote: json['reporterNote'] as String? ?? '',
-      roadStatus: RoadGateStatus.fromKey(json['roadStatus'] as String? ?? ''),
+      roadStatus: RoadGateStatus.fromKey(json['roadStatus'] as String?),
       roadNote: json['roadNote'] as String? ?? '',
       updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
           DateTime.now(),
       isSeedData: json['isSeedData'] as bool? ?? false,
+      freshness: ScrapeFreshness.fromKey(json['freshness'] as String?),
+      reportUpdatedAt: DateTime.tryParse(
+        json['reportUpdatedAt'] as String? ?? '',
+      ),
     );
   }
 
@@ -118,6 +152,9 @@ class HillCoverage {
       'roadNote': roadNote,
       'updatedAt': updatedAt.toIso8601String(),
       'isSeedData': isSeedData,
+      'freshness': freshness.name,
+      if (reportUpdatedAt != null)
+        'reportUpdatedAt': reportUpdatedAt!.toIso8601String(),
     };
   }
 }

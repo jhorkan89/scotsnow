@@ -285,6 +285,10 @@ class AppStateViewModel extends ChangeNotifier {
     filtered.sort((a, b) {
       switch (_sortMode) {
         case HillSortMode.bestConditions:
+          final rankCmp = b.assessment.verdictRank.compareTo(
+            a.assessment.verdictRank,
+          );
+          if (rankCmp != 0) return rankCmp;
           return b.assessment.score.compareTo(a.assessment.score);
         case HillSortMode.incomingSnow:
           final snowB = b.forecast?.consensus72hSnowCm ?? 0.0;
@@ -311,7 +315,7 @@ class AppStateViewModel extends ChangeNotifier {
     final coverage = _coverageByHill[hill.id] ??
         HillCoverage(
           hillId: hill.id,
-          operationStatus: LiftOperationStatus.unverified,
+          operationStatus: LiftOperationStatus.unknown,
           liftsOpen: 0,
           liftsTotal: hill.totalLifts,
           runsOpen: 0,
@@ -320,7 +324,7 @@ class AppStateViewModel extends ChangeNotifier {
           upperDepthCm: 0,
           surfaceSummary: 'No report yet',
           reporterNote: '',
-          roadStatus: RoadGateStatus.open,
+          roadStatus: RoadGateStatus.unknown,
           roadNote: '',
           updatedAt: DateTime.now(),
         );

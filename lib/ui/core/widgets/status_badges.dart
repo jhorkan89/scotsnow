@@ -57,8 +57,23 @@ class StatusPill extends StatelessWidget {
         return AppTheme.amberWarn;
       case LiftOperationStatus.unverified:
         return AppTheme.powderViolet;
+      case LiftOperationStatus.unknown:
+        return const Color(0xFF64748B);
       case LiftOperationStatus.closed:
         return AppTheme.crimsonAlert;
+    }
+  }
+
+  static Color forRoadStatus(RoadGateStatus status) {
+    switch (status) {
+      case RoadGateStatus.open:
+        return AppTheme.emeraldOpen;
+      case RoadGateStatus.caution:
+        return AppTheme.amberWarn;
+      case RoadGateStatus.closed:
+        return AppTheme.crimsonAlert;
+      case RoadGateStatus.unknown:
+        return const Color(0xFF64748B);
     }
   }
 
@@ -72,10 +87,12 @@ class StatusPill extends StatelessWidget {
         return AppTheme.iceCyan;
       case 'WATCH THE DUMP':
       case 'POWDER WATCH':
+      case 'CHECK LIVE REPORT':
         return AppTheme.powderViolet;
       case 'WIND-HOLD RISK':
       case 'MILD / CHECK REPORT':
         return AppTheme.amberWarn;
+      case 'ROAD CLOSED':
       default:
         return AppTheme.crimsonAlert;
     }
@@ -89,6 +106,8 @@ class StatusPill extends StatelessWidget {
         return AppTheme.amberWarn;
       case WindHoldRisk.high:
         return AppTheme.crimsonAlert;
+      case WindHoldRisk.unknown:
+        return const Color(0xFF64748B);
     }
   }
 }
