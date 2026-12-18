@@ -1,5 +1,37 @@
 import 'dart:math' as math;
 
+/// Coarse 3-tier + unknown summit visibility classification.
+enum SummitVisibility {
+  good('Good', 'Clearer summit spells expected'),
+  patchy('Patchy', 'Patchy cloud & variable visibility'),
+  poor('Poor', 'Low cloud & reduced visibility expected'),
+  unknown('Unknown', 'Visibility telemetry unavailable');
+
+  const SummitVisibility(this.label, this.description);
+
+  final String label;
+  final String description;
+
+  /// Classifies summit visibility from Open-Meteo `visibility` (metres) and
+  /// `cloud_cover_low` (%). Returns [unknown] when both inputs are missing.
+  static SummitVisibility classify({
+    required double? visibilityM,
+    required double? cloudCoverLowPct,
+  }) {
+    if (visibilityM == null && cloudCoverLowPct == null) {
+      return SummitVisibility.unknown;
+    }
+    if (visibilityM != null && visibilityM < 1000) {
+      return SummitVisibility.poor;
+    }
+    if ((visibilityM != null && visibilityM <= 5000) ||
+        (cloudCoverLowPct != null && cloudCoverLowPct >= 50)) {
+      return SummitVisibility.patchy;
+    }
+    return SummitVisibility.good;
+  }
+}
+
 /// Current weather conditions at a single elevation (Base or Summit).
 class ElevationWeatherSnapshot {
   const ElevationWeatherSnapshot({
@@ -8,13 +40,21 @@ class ElevationWeatherSnapshot {
     required this.windMph,
     required this.gustMph,
     required this.weatherCode,
+    this.visibilityM,
+    this.cloudCoverLowPct,
+    this.cloudCoverPct,
+    this.visibilityTier = SummitVisibility.unknown,
   });
 
-  final double tempC;
-  final double feelsLikeC;
-  final double windMph;
-  final double gustMph;
-  final int weatherCode;
+  final double? tempC;
+  final double? feelsLikeC;
+  final double? windMph;
+  final double? gustMph;
+  final int? weatherCode;
+  final double? visibilityM;
+  final double? cloudCoverLowPct;
+  final double? cloudCoverPct;
+  final SummitVisibility visibilityTier;
 }
 
 /// 7-day snowfall totals from a single NWP weather model.
@@ -36,7 +76,7 @@ class ModelSnowTotals {
   final List<double> dailyCm;
 }
 
-/// Daily mountain summary combining all 3 NWP models + summit wind/freezing level.
+/// Daily mountain summary combining all 3 NWP models + daylight summit metrics.
 class DailyMountainSummary {
   const DailyMountainSummary({
     required this.date,
@@ -46,15 +86,17 @@ class DailyMountainSummary {
     required this.minSummitTempC,
     required this.maxSummitGustMph,
     required this.minFreezingLevelM,
+    this.visibility = SummitVisibility.unknown,
   });
 
   final DateTime date;
   final double ukmoSnowCm;
   final double ecmwfSnowCm;
   final double gfsSnowCm;
-  final double minSummitTempC;
-  final double maxSummitGustMph;
-  final double minFreezingLevelM;
+  final double? minSummitTempC;
+  final double? maxSummitGustMph;
+  final double? minFreezingLevelM;
+  final SummitVisibility visibility;
 
   double get averageSnowCm => (ukmoSnowCm + ecmwfSnowCm + gfsSnowCm) / 3.0;
 }
@@ -76,8 +118,8 @@ class HillForecast {
   final DateTime fetchedAt;
   final ElevationWeatherSnapshot baseCurrent;
   final ElevationWeatherSnapshot summitCurrent;
-  final double currentFreezingLevelM;
-  final double modelSnowDepthCm;
+  final double? currentFreezingLevelM;
+  final double? modelSnowDepthCm;
   final List<ModelSnowTotals> models;
   final List<DailyMountainSummary> daily;
 

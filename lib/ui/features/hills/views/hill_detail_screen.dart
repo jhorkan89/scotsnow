@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
+import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
@@ -352,15 +353,70 @@ class _ForecastModelsTab extends StatelessWidget {
       );
     }
 
-    final freezeRatio = hill.verticalDropM <= 0
+    final freezeM = fc.currentFreezingLevelM;
+    final freezeRatio = (freezeM == null || hill.verticalDropM <= 0)
         ? 0.5
-        : ((fc.currentFreezingLevelM - hill.baseElevationM) /
-                hill.verticalDropM)
+        : ((freezeM - hill.baseElevationM) / hill.verticalDropM)
             .clamp(0.0, 1.0);
+    final freezeLabel = freezeM != null ? '${freezeM.round()}m' : '--';
+    final depthLabel = fc.modelSnowDepthCm != null
+        ? '${fc.modelSnowDepthCm!.toStringAsFixed(0)} cm'
+        : '--';
+    final outlook = SendItCalculator.bestDayOutlook(
+      hill: hill,
+      forecast: fc,
+      coverage: summary.coverage,
+      liveAssessment: summary.assessment,
+    );
+    final visibilityTier = fc.summitCurrent.visibilityTier;
+    final visColor = switch (visibilityTier) {
+      SummitVisibility.good => AppTheme.emeraldOpen,
+      SummitVisibility.patchy => AppTheme.amberWarn,
+      SummitVisibility.poor => AppTheme.crimsonAlert,
+      SummitVisibility.unknown => const Color(0xFF64748B),
+    };
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (outlook != null) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Best Weather Day',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      StatusPill(
+                        label: 'Weather Outlook Only',
+                        color: AppTheme.iceCyan,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    outlook.bannerSummary,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -391,8 +447,8 @@ class _ForecastModelsTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Freezing Level: ${fc.currentFreezingLevelM.round()}m  '
-                  '(Est. model snow depth: ${fc.modelSnowDepthCm.toStringAsFixed(0)} cm — not measured)',
+                  'Freezing Level: $freezeLabel  '
+                  '(Est. model snow depth: $depthLabel — not measured)',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -412,7 +468,7 @@ class _ForecastModelsTab extends StatelessWidget {
                   value: freezeRatio,
                   minHeight: 10,
                   borderRadius: BorderRadius.circular(8),
-                  color: fc.currentFreezingLevelM <= hill.baseElevationM
+                  color: (freezeM != null && freezeM <= hill.baseElevationM)
                       ? AppTheme.iceCyan
                       : AppTheme.amberWarn,
                 ),
@@ -424,6 +480,58 @@ class _ForecastModelsTab extends StatelessWidget {
                         style: const TextStyle(fontSize: 11)),
                     Text('Summit ${hill.summitElevationM}m',
                         style: const TextStyle(fontSize: 11)),
+                  ],
+                ),
+                const Divider(height: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Est. Summit Visibility',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${visibilityTier.label} — ${visibilityTier.description}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: visColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        DefaultTabController.maybeOf(context)?.animateTo(2);
+                      },
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text('Webcams', style: TextStyle(fontSize: 12)),
+                    ),
+                    TextButton(
+                      onPressed: () => ExternalLauncher.openUrl(
+                        context,
+                        'https://www.mwis.org.uk/',
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text('MWIS', style: TextStyle(fontSize: 12)),
+                    ),
                   ],
                 ),
               ],
@@ -853,16 +961,20 @@ class _ElevationBox extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${snapshot.tempC.toStringAsFixed(1)}°C',
+            snapshot.tempC != null
+                ? '${snapshot.tempC!.toStringAsFixed(1)}°C'
+                : '--',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
           Text(
-            'Feels ${snapshot.feelsLikeC.round()}°C',
+            snapshot.feelsLikeC != null
+                ? 'Feels ${snapshot.feelsLikeC!.round()}°C'
+                : 'Feels --',
             style: const TextStyle(fontSize: 11),
           ),
           const SizedBox(height: 4),
           Text(
-            'Wind ${snapshot.windMph.round()} mph (Gust ${snapshot.gustMph.round()})',
+            'Wind ${snapshot.windMph?.round() ?? '--'} mph (Gust ${snapshot.gustMph?.round() ?? '--'})',
             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
           ),
         ],
@@ -940,7 +1052,9 @@ class _DailyModelBarRow extends StatelessWidget {
           SizedBox(
             width: 90,
             child: Text(
-              '${day.averageSnowCm.toStringAsFixed(1)}cm • ${day.maxSummitGustMph.round()}mph',
+              day.maxSummitGustMph != null
+                  ? '${day.averageSnowCm.toStringAsFixed(1)}cm • ${day.maxSummitGustMph!.round()}mph'
+                  : '${day.averageSnowCm.toStringAsFixed(1)}cm • --mph',
               textAlign: TextAlign.right,
               style: const TextStyle(fontSize: 11),
             ),

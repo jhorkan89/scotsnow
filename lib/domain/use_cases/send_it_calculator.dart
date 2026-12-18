@@ -91,6 +91,42 @@ class SendItAssessment {
   final List<String> badges;
 }
 
+/// Weather-only 7-day daylight outlook summary (never a live Send-It verdict).
+class BestDayOutlook {
+  const BestDayOutlook({
+    required this.dayIndex,
+    required this.date,
+    required this.dayLabel,
+    required this.forecastSnowCm,
+    required this.minSummitTempC,
+    required this.maxSummitGustMph,
+    required this.minFreezingLevelM,
+    required this.visibility,
+    this.disclaimer = 'Road & lifts TBC',
+  });
+
+  final int dayIndex;
+  final DateTime date;
+  final String dayLabel;
+  final double forecastSnowCm;
+  final double? minSummitTempC;
+  final double? maxSummitGustMph;
+  final double? minFreezingLevelM;
+  final SummitVisibility visibility;
+  final String disclaimer;
+
+  String get bannerSummary {
+    final parts = <String>[
+      dayLabel,
+      '~${forecastSnowCm.round()} cm',
+      if (minSummitTempC != null) '${minSummitTempC!.round()}°C',
+      if (maxSummitGustMph != null) '~${maxSummitGustMph!.round()} mph gusts',
+      disclaimer,
+    ];
+    return parts.join(' • ');
+  }
+}
+
 /// Computes Send-It score, Wind-Hold risk, verdict rank, and Haversine distance.
 class SendItCalculator {
   const SendItCalculator._();
@@ -483,4 +519,130 @@ class SendItCalculator {
   }
 
   static double _toRadians(double deg) => deg * math.pi / 180.0;
+
+  /// Ranks the 7 daily summaries by weather suitability ONLY (daylight 09–16h).
+  /// Never outputs a Send-It verdict and demotes Day 0 if live coverage is
+  /// confirmed ROAD CLOSED or CLOSED / NO COVER.
+  static BestDayOutlook? bestDayOutlook({
+    required SkiHill hill,
+    required HillForecast? forecast,
+    HillCoverage? coverage,
+    SendItAssessment? liveAssessment,
+    WindProfile? windProfile,
+  }) {
+    if (forecast == null || forecast.daily.isEmpty) return null;
+    if (hill.category == HillCategory.drySlopes) return null;
+
+    final profile = windProfile ?? WindProfile.forHill(hill);
+    final demoteDay0 = _shouldDemoteDay0(
+      coverage: coverage,
+      liveAssessment: liveAssessment,
+    );
+
+    int? bestIdx;
+    var bestSuitability = double.negativeInfinity;
+
+    for (var i = 0; i < forecast.daily.length; i++) {
+      final suitability = _weatherSuitability(
+        day: forecast.daily[i],
+        hill: hill,
+        profile: profile,
+        demoted: i == 0 && demoteDay0,
+      );
+      if (suitability > bestSuitability) {
+        bestSuitability = suitability;
+        bestIdx = i;
+      }
+    }
+
+    if (bestIdx == null) return null;
+    final best = forecast.daily[bestIdx];
+    return BestDayOutlook(
+      dayIndex: bestIdx,
+      date: best.date,
+      dayLabel: _weekdayShort(best.date.weekday),
+      forecastSnowCm: best.averageSnowCm,
+      minSummitTempC: best.minSummitTempC,
+      maxSummitGustMph: best.maxSummitGustMph,
+      minFreezingLevelM: best.minFreezingLevelM,
+      visibility: best.visibility,
+    );
+  }
+
+  static bool _shouldDemoteDay0({
+    HillCoverage? coverage,
+    SendItAssessment? liveAssessment,
+  }) {
+    if (liveAssessment != null &&
+        (liveAssessment.verdictLabel == 'ROAD CLOSED' ||
+            liveAssessment.verdictLabel == 'CLOSED / NO COVER')) {
+      return true;
+    }
+    if (coverage == null) return false;
+    if (coverage.roadStatus == RoadGateStatus.closed) return true;
+    if (coverage.freshness == ScrapeFreshness.fresh &&
+        coverage.liftsOpen == 0 &&
+        coverage.operationStatus != LiftOperationStatus.windHold) {
+      return true;
+    }
+    return false;
+  }
+
+  static double _weatherSuitability({
+    required DailyMountainSummary day,
+    required SkiHill hill,
+    required WindProfile profile,
+    required bool demoted,
+  }) {
+    var suitability = (day.averageSnowCm * 2.0).clamp(0.0, 30.0);
+
+    final gust = day.maxSummitGustMph;
+    if (gust == null) {
+      suitability -= 8.0;
+    } else if (gust >= profile.highMph) {
+      suitability -= 60.0;
+    } else if (gust >= profile.moderateMph) {
+      suitability -= 20.0;
+    } else {
+      suitability += 25.0 - (gust * 0.3);
+    }
+
+    final freeze = day.minFreezingLevelM;
+    if (freeze != null) {
+      if (freeze <= hill.baseElevationM) {
+        suitability += 15.0;
+      } else if (freeze <= hill.summitElevationM) {
+        suitability += 8.0;
+      } else {
+        suitability -= 15.0;
+      }
+    }
+
+    final temp = day.minSummitTempC;
+    if (temp != null && temp <= 0) {
+      suitability += 5.0;
+    }
+
+    switch (day.visibility) {
+      case SummitVisibility.good:
+        suitability += 15.0;
+      case SummitVisibility.patchy:
+        suitability += 5.0;
+      case SummitVisibility.poor:
+        suitability -= 10.0;
+      case SummitVisibility.unknown:
+        break;
+    }
+
+    if (demoted) {
+      suitability -= 200.0;
+    }
+    return suitability;
+  }
+
+  static String _weekdayShort(int weekday) {
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    if (weekday < 1 || weekday > 7) return 'Day';
+    return names[weekday - 1];
+  }
 }

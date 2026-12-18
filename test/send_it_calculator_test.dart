@@ -529,4 +529,126 @@ void main() {
     expect(list.last.verdictLabel, 'WORTH A LOOK');
     expect(list.last.score, 74);
   });
+
+  test('bestDayOutlook picks clearest snowy daylight day & includes disclaimer', () {
+    final hill = HillsCatalog.findById('glenshee')!;
+    final fc = HillForecast(
+      hillId: hill.id,
+      fetchedAt: DateTime(2026, 12, 18, 6, 30), // Friday
+      baseCurrent: const ElevationWeatherSnapshot(
+        tempC: 1,
+        feelsLikeC: -2,
+        windMph: 12,
+        gustMph: 20,
+        weatherCode: 3,
+      ),
+      summitCurrent: const ElevationWeatherSnapshot(
+        tempC: -4,
+        feelsLikeC: -10,
+        windMph: 30,
+        gustMph: 50,
+        weatherCode: 73,
+      ),
+      currentFreezingLevelM: 700,
+      modelSnowDepthCm: 25,
+      models: const [],
+      daily: [
+        DailyMountainSummary(
+          date: DateTime(2026, 12, 18), // Fri - stormy
+          ukmoSnowCm: 2,
+          ecmwfSnowCm: 2,
+          gfsSnowCm: 2,
+          minSummitTempC: -3,
+          maxSummitGustMph: 55,
+          minFreezingLevelM: 800,
+          visibility: SummitVisibility.poor,
+        ),
+        DailyMountainSummary(
+          date: DateTime(2026, 12, 21), // Mon - prime weather day
+          ukmoSnowCm: 12,
+          ecmwfSnowCm: 12,
+          gfsSnowCm: 12,
+          minSummitTempC: -5,
+          maxSummitGustMph: 18,
+          minFreezingLevelM: 550,
+          visibility: SummitVisibility.good,
+        ),
+      ],
+    );
+
+    final outlook = SendItCalculator.bestDayOutlook(hill: hill, forecast: fc);
+    expect(outlook, isNotNull);
+    expect(outlook!.dayLabel, 'Mon');
+    expect(outlook.disclaimer, 'Road & lifts TBC');
+    expect(outlook.bannerSummary, contains('Mon'));
+    expect(outlook.bannerSummary, contains('~12 cm'));
+    expect(outlook.bannerSummary, contains('-5°C'));
+    expect(outlook.bannerSummary, contains('~18 mph gusts'));
+    expect(outlook.bannerSummary, contains('Road & lifts TBC'));
+    expect(outlook.bannerSummary, isNot(contains('SEND IT')));
+  });
+
+  test('bestDayOutlook demotes Day 0 when live coverage is ROAD CLOSED', () {
+    final hill = HillsCatalog.findById('glenshee')!;
+    final cov = _makeCoverage(
+      hill.id,
+      freshness: ScrapeFreshness.fresh,
+      operationStatus: LiftOperationStatus.closed,
+      liftsOpen: 0,
+      liftsTotal: 22,
+      roadStatus: RoadGateStatus.closed,
+    );
+    final fc = HillForecast(
+      hillId: hill.id,
+      fetchedAt: DateTime(2026, 12, 18, 6, 30),
+      baseCurrent: const ElevationWeatherSnapshot(
+        tempC: 0,
+        feelsLikeC: -3,
+        windMph: 10,
+        gustMph: 15,
+        weatherCode: 73,
+      ),
+      summitCurrent: const ElevationWeatherSnapshot(
+        tempC: -4,
+        feelsLikeC: -8,
+        windMph: 12,
+        gustMph: 18,
+        weatherCode: 73,
+      ),
+      currentFreezingLevelM: 600,
+      modelSnowDepthCm: 20,
+      models: const [],
+      daily: [
+        DailyMountainSummary(
+          date: DateTime(2026, 12, 18), // Fri - good weather but ROAD CLOSED
+          ukmoSnowCm: 15,
+          ecmwfSnowCm: 15,
+          gfsSnowCm: 15,
+          minSummitTempC: -5,
+          maxSummitGustMph: 15,
+          minFreezingLevelM: 500,
+          visibility: SummitVisibility.good,
+        ),
+        DailyMountainSummary(
+          date: DateTime(2026, 12, 19), // Sat - decent upcoming day
+          ukmoSnowCm: 6,
+          ecmwfSnowCm: 6,
+          gfsSnowCm: 6,
+          minSummitTempC: -3,
+          maxSummitGustMph: 20,
+          minFreezingLevelM: 650,
+          visibility: SummitVisibility.patchy,
+        ),
+      ],
+    );
+
+    final outlook = SendItCalculator.bestDayOutlook(
+      hill: hill,
+      forecast: fc,
+      coverage: cov,
+    );
+    expect(outlook, isNotNull);
+    expect(outlook!.dayIndex, 1);
+    expect(outlook.dayLabel, 'Sat');
+  });
 }

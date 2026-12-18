@@ -324,14 +324,27 @@ class _HillComparisonCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${hill.category.label} • ${hill.region} • ${item.assessment.distanceMiles} mi',
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        Builder(
+                          builder: (context) {
+                            final outlook = SendItCalculator.bestDayOutlook(
+                              hill: hill,
+                              forecast: fc,
+                              coverage: item.coverage,
+                              liveAssessment: item.assessment,
+                            );
+                            final bestSuffix = outlook != null
+                                ? ' • Best: ${outlook.dayLabel}'
+                                : '';
+                            return Text(
+                              '${hill.category.label} • ${hill.region} • ${item.assessment.distanceMiles} mi$bestSuffix',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurface
                                     .withValues(alpha: 0.65),
                               ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -391,28 +404,43 @@ class _HillComparisonCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               if (fc != null)
-                Row(
-                  children: [
-                    _MetricTile(
-                      label: 'Base ${hill.baseElevationM}m',
-                      value: '${fc.baseCurrent.tempC.round()}°C',
-                      sub: '${fc.baseCurrent.windMph.round()} mph',
-                    ),
-                    _MetricTile(
-                      label: 'Summit ${hill.summitElevationM}m',
-                      value: '${fc.summitCurrent.tempC.round()}°C',
-                      sub: 'Gust ${fc.summitCurrent.gustMph.round()} mph',
-                      subColor: windColor,
-                    ),
-                    _MetricTile(
-                      label: 'Freeze Lvl',
-                      value: '${fc.currentFreezingLevelM.round()}m',
-                      sub: fc.currentFreezingLevelM <= hill.baseElevationM
-                          ? 'Below base'
-                          : (fc.currentFreezingLevelM <= hill.summitElevationM
-                              ? 'Mid-hill'
-                              : 'Above top'),
-                    ),
+                Builder(
+                  builder: (context) {
+                    final baseTemp = fc.baseCurrent.tempC;
+                    final baseWind = fc.baseCurrent.windMph;
+                    final summitTemp = fc.summitCurrent.tempC;
+                    final summitGust = fc.summitCurrent.gustMph;
+                    final freezeM = fc.currentFreezingLevelM;
+                    return Row(
+                      children: [
+                        _MetricTile(
+                          label: 'Base ${hill.baseElevationM}m',
+                          value: baseTemp != null ? '${baseTemp.round()}°C' : '--',
+                          sub: baseWind != null
+                              ? '${baseWind.round()} mph'
+                              : '-- mph',
+                        ),
+                        _MetricTile(
+                          label: 'Summit ${hill.summitElevationM}m',
+                          value: summitTemp != null
+                              ? '${summitTemp.round()}°C'
+                              : '--',
+                          sub: summitGust != null
+                              ? 'Gust ${summitGust.round()} mph'
+                              : 'Gust --',
+                          subColor: windColor,
+                        ),
+                        _MetricTile(
+                          label: 'Freeze Lvl',
+                          value: freezeM != null ? '${freezeM.round()}m' : '--',
+                          sub: freezeM == null
+                              ? 'Telemetry N/A'
+                              : freezeM <= hill.baseElevationM
+                                  ? 'Below base'
+                                  : (freezeM <= hill.summitElevationM
+                                      ? 'Mid-hill'
+                                      : 'Above top'),
+                        ),
                     _MetricTile(
                       label: '72h Snow',
                       value: '${fc.consensus72hSnowCm.toStringAsFixed(1)}cm',
@@ -422,7 +450,9 @@ class _HillComparisonCard extends StatelessWidget {
                       sub: fc.modelsAgreeOnDump ? 'Models agree' : '3-model avg',
                     ),
                   ],
-                )
+                );
+              },
+            )
               else
                 const Text(
                   'Weather data pending — pull to refresh when online.',

@@ -173,8 +173,9 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                           : AppTheme.powderViolet,
                                     ),
                                     StatusPill(
-                                      label:
-                                          'Freeze ${fc.currentFreezingLevelM.round()}m',
+                                      label: fc.currentFreezingLevelM != null
+                                          ? 'Freeze ${fc.currentFreezingLevelM!.round()}m'
+                                          : 'Freeze --',
                                       color: AppTheme.iceCyan,
                                     ),
                                     StatusPill(

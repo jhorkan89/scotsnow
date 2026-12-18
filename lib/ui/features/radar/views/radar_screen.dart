@@ -375,8 +375,8 @@ class _RadarScreenState extends State<RadarScreen> {
         final snow = item.forecast?.consensus72hSnowCm ?? 0;
         return '$shortName ${snow.toStringAsFixed(0)}cm';
       case RadarLayerMode.windGusts:
-        final gust = item.forecast?.summitCurrent.gustMph ?? 0;
-        return '$shortName ${gust.round()}mph';
+        final gust = item.forecast?.summitCurrent.gustMph;
+        return gust != null ? '$shortName ${gust.round()}mph' : shortName;
     }
   }
 
@@ -418,8 +418,9 @@ class _RadarScreenState extends State<RadarScreen> {
                     ),
                   if (fc != null)
                     StatusPill(
-                      label:
-                          'Summit Gust: ${fc.summitCurrent.gustMph.round()}mph',
+                      label: fc.summitCurrent.gustMph != null
+                          ? 'Summit Gust: ${fc.summitCurrent.gustMph!.round()}mph'
+                          : 'Summit Gust: --',
                       color: StatusPill.forWindRisk(item.assessment.windRisk),
                     ),
                 ],

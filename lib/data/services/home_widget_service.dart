@@ -31,10 +31,10 @@ class HomeWidgetService {
         'baseElev': item.hill.baseElevationM,
         'summitElev': item.hill.summitElevationM,
         'verdict': item.assessment.verdictLabel,
-        'baseTempC': fc?.baseCurrent.tempC.round(),
-        'summitTempC': fc?.summitCurrent.tempC.round(),
-        'summitGustMph': fc?.summitCurrent.gustMph.round(),
-        'freezeM': fc?.currentFreezingLevelM.round(),
+        'baseTempC': fc?.baseCurrent.tempC?.round(),
+        'summitTempC': fc?.summitCurrent.tempC?.round(),
+        'summitGustMph': fc?.summitCurrent.gustMph?.round(),
+        'freezeM': fc?.currentFreezingLevelM?.round(),
         'snow72hCm': fc != null
             ? double.parse(fc.consensus72hSnowCm.toStringAsFixed(1))
             : null,
