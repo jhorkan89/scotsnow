@@ -35,13 +35,11 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Ptarmigan Top Station (1,097m)',
-          pageUrl:
-              'https://www.cairngormmountain.co.uk/weather-webcams/live-webcams/',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
         ),
         WebcamFeed(
           title: 'Base Station & Coire Cas',
-          pageUrl:
-              'https://www.cairngormmountain.co.uk/weather-webcams/live-webcams/',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
         ),
       ],
       roadAccess: RoadAccessInfo(
@@ -198,7 +196,7 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Lecht Base & Penguin Slope',
-          pageUrl: 'https://www.lecht.co.uk/',
+          pageUrl: 'https://www.lecht.co.uk/webcams',
         ),
         WebcamFeed(
           title: 'A939 Cock Bridge / Strathdon Snow Gate',

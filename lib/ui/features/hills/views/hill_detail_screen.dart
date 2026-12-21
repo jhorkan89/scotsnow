@@ -788,9 +788,36 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                     else
                       Image.network(
                         _cacheBustedUrl(cam.imageUrl!),
+                        headers: const {
+                          'User-Agent':
+                              'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+                        },
                         fit: BoxFit.cover,
-                        frameBuilder: (context, child, frame, _) =>
-                            AspectRatio(aspectRatio: 16 / 9, child: child),
+                        frameBuilder:
+                            (context, child, frame, wasSynchronouslyLoaded) {
+                          if (wasSynchronouslyLoaded || frame != null) {
+                            return AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: child,
+                            );
+                          }
+                          return AspectRatio(
+                            aspectRatio: 16 / 9,
+                            child: Container(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                              alignment: Alignment.center,
+                              child: const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                         errorBuilder: (context, _, _) =>
                             _buildOpenCamRow(context, cam),
                       ),
