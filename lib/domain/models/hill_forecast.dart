@@ -124,7 +124,7 @@ class RecentSnowTrend {
   }
 
   String get lastSnowLabel {
-    if (past7dSnowfallCm == null) return 'Last snow: --';
+    if (past7dSnowfallCm == null) return 'Last snow: —';
     final d = daysSinceLastSnow;
     if (d == null) return 'Last snow: 7d+ ago';
     if (d <= 0) return 'Last snow: Today';

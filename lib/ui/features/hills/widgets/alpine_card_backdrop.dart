@@ -18,14 +18,15 @@ class AlpineCardBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(15),
       child: CustomPaint(
         painter: _TopoContourPainter(
           seedKey: seedKey,
           tintColor: tintColor,
-          isDark: isDark,
+          isDark: theme.brightness == Brightness.dark,
+          contourBaseColor: theme.colorScheme.onSurface,
         ),
         child: child,
       ),
@@ -38,11 +39,13 @@ class _TopoContourPainter extends CustomPainter {
     required this.seedKey,
     required this.tintColor,
     required this.isDark,
+    required this.contourBaseColor,
   });
 
   final String seedKey;
   final Color tintColor;
   final bool isDark;
+  final Color contourBaseColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -73,9 +76,7 @@ class _TopoContourPainter extends CustomPainter {
 
     // Crisp, low-opacity topographic contour loops seeded per resort.
     final lineAlpha = isDark ? 0.055 : 0.068;
-    final contourColor = isDark
-        ? Color.lerp(const Color(0xFFF4F7F9), tintColor, 0.35)!
-        : Color.lerp(const Color(0xFF17232E), tintColor, 0.35)!;
+    final contourColor = Color.lerp(contourBaseColor, tintColor, 0.35)!;
     final linePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0
@@ -123,6 +124,7 @@ class _TopoContourPainter extends CustomPainter {
   bool shouldRepaint(covariant _TopoContourPainter oldDelegate) {
     return oldDelegate.seedKey != seedKey ||
         oldDelegate.tintColor != tintColor ||
-        oldDelegate.isDark != isDark;
+        oldDelegate.isDark != isDark ||
+        oldDelegate.contourBaseColor != contourBaseColor;
   }
 }

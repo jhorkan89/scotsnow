@@ -419,7 +419,7 @@ class _HillComparisonCard extends StatelessWidget {
                       label: 'Base Temp',
                       value: fc.baseCurrent.tempC != null
                           ? '${fc.baseCurrent.tempC!.round()}°C'
-                          : '--',
+                          : '—',
                     ),
                     _MetricTile(
                       label: '72h Snow',
@@ -433,7 +433,7 @@ class _HillComparisonCard extends StatelessWidget {
                       label: 'Wind',
                       value: fc.summitCurrent.gustMph != null
                           ? '${fc.summitCurrent.gustMph!.round()} mph'
-                          : '--',
+                          : '—',
                       valueColor: windColor,
                     ),
                   ],
@@ -515,13 +515,13 @@ class _HillComparisonCard extends StatelessWidget {
     final windRisk = item.assessment.windRisk;
     final snow72 = item.forecast?.consensus72hSnowCm ?? 0.0;
     if (windRisk == WindHoldRisk.high) {
-      return const Color(0xFFF0B35A);
+      return AppTheme.amberWarn;
     }
     if (snow72 >= 5.0) {
       return AppTheme.iceCyan;
     }
     if (windRisk == WindHoldRisk.moderate) {
-      return const Color(0xFFF0B35A);
+      return AppTheme.amberWarn;
     }
     return const Color(0xFFA8C4D0);
   }

@@ -391,10 +391,10 @@ class _ForecastModelsTab extends StatelessWidget {
         ? 0.5
         : ((freezeM - hill.baseElevationM) / hill.verticalDropM)
             .clamp(0.0, 1.0);
-    final freezeLabel = freezeM != null ? '${freezeM.round()}m' : '--';
+    final freezeLabel = freezeM != null ? '${freezeM.round()}m' : '—';
     final depthLabel = fc.modelSnowDepthCm != null
         ? '${fc.modelSnowDepthCm!.toStringAsFixed(0)} cm'
-        : '--';
+        : '—';
     final outlook = SendItCalculator.bestDayOutlook(
       hill: hill,
       forecast: fc,
@@ -406,7 +406,7 @@ class _ForecastModelsTab extends StatelessWidget {
       SummitVisibility.good => AppTheme.emeraldOpen,
       SummitVisibility.patchy => AppTheme.amberWarn,
       SummitVisibility.poor => AppTheme.crimsonAlert,
-      SummitVisibility.unknown => const Color(0xFF64748B),
+      SummitVisibility.unknown => colors.onSurfaceVariant,
     };
 
     return ListView(
@@ -494,7 +494,7 @@ class _ForecastModelsTab extends StatelessWidget {
                       final snowLine = fc.snowLineForHill(hill);
                       final lineText = snowLine.estSnowLineM != null
                           ? 'Est. Snow Line ~${snowLine.estSnowLineM} m • ${snowLine.band.label}'
-                          : 'Est. Snow Line -- • ${snowLine.band.label}';
+                          : 'Est. Snow Line — • ${snowLine.band.label}';
                       return Text(
                         lineText,
                         style: TextStyle(
@@ -752,9 +752,10 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
             ),
             if (hasStillCam)
               TextButton.icon(
-                onPressed: () => setState(
-                  () => _refreshNonce = DateTime.now().millisecondsSinceEpoch,
-                ),
+                onPressed: () => setState(() {
+                  final now = DateTime.now().millisecondsSinceEpoch;
+                  _refreshNonce = now > _refreshNonce ? now : _refreshNonce + 1;
+                }),
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('Reload Cams'),
               ),
@@ -1074,7 +1075,7 @@ class _ElevationBox extends StatelessWidget {
           Text(
             snapshot.tempC != null
                 ? '${snapshot.tempC!.toStringAsFixed(1)}°C'
-                : '--',
+                : '—',
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
@@ -1084,7 +1085,7 @@ class _ElevationBox extends StatelessWidget {
           Text(
             snapshot.feelsLikeC != null
                 ? 'Feels ${snapshot.feelsLikeC!.round()}°C'
-                : 'Feels --',
+                : 'Feels —',
             style: TextStyle(
               fontSize: 11,
               color: colors.onSurfaceVariant,
@@ -1093,7 +1094,7 @@ class _ElevationBox extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Wind ${snapshot.windMph?.round() ?? '--'} mph (Gust ${snapshot.gustMph?.round() ?? '--'})',
+            'Wind ${snapshot.windMph?.round() ?? '—'} mph (Gust ${snapshot.gustMph?.round() ?? '—'})',
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -1139,11 +1140,11 @@ class _Past7dTrendCard extends StatelessWidget {
     final hint = trend?.surfaceHint ?? SnowSurfaceHint.unknown;
     final snowText = trend?.past7dSnowfallCm != null
         ? '+${trend!.past7dSnowfallCm!.toStringAsFixed(1)} cm past 7d'
-        : '-- cm past 7d';
+        : '— cm past 7d';
     final thawText = trend?.past7dThawHours != null
         ? '${trend!.past7dThawHours} thaw hrs'
-        : '-- thaw hrs';
-    final lastSnowText = trend?.lastSnowLabel ?? 'Last snow: --';
+        : '— thaw hrs';
+    final lastSnowText = trend?.lastSnowLabel ?? 'Last snow: —';
 
     return Card(
       child: Padding(
