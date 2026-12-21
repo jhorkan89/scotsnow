@@ -57,7 +57,7 @@ class StatusPill extends StatelessWidget {
       case LiftOperationStatus.standby:
         return AppTheme.amberWarn;
       case LiftOperationStatus.unverified:
-        return AppTheme.powderViolet;
+        return const Color(0xFFA8C4D0);
       case LiftOperationStatus.unknown:
         return const Color(0xFF64748B);
       case LiftOperationStatus.closed:
@@ -88,8 +88,9 @@ class StatusPill extends StatelessWidget {
         return AppTheme.iceCyan;
       case 'WATCH THE DUMP':
       case 'POWDER WATCH':
+        return AppTheme.iceCyan;
       case 'CHECK LIVE REPORT':
-        return AppTheme.powderViolet;
+        return const Color(0xFFA8C4D0);
       case 'WIND-HOLD RISK':
       case 'MILD / CHECK REPORT':
         return AppTheme.amberWarn;

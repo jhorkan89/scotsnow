@@ -5,8 +5,12 @@ import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
-import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
+
+enum _HillsUtilityAction {
+  saveOfflinePack,
+  pinWidget,
+}
 
 /// Tab 1: 6:30 AM Hills Dashboard comparing all 14 Scottish & Northern hills.
 class HillsScreen extends StatelessWidget {
@@ -25,6 +29,7 @@ class HillsScreen extends StatelessWidget {
             ? DateFormat('HH:mm').format(updated)
             : '--:--';
         final packSavedAt = viewModel.offlinePackSavedAt;
+        final colors = Theme.of(context).colorScheme;
 
         return Scaffold(
           appBar: AppBar(
@@ -51,9 +56,9 @@ class HillsScreen extends StatelessWidget {
                     )
                     .toList(),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Chip(
-                    avatar: const Icon(Icons.directions_car, size: 16),
+                    avatar: const Icon(Icons.directions_car, size: 15),
                     label: Text(
                       viewModel.homeHub.name,
                       style: const TextStyle(fontSize: 12),
@@ -61,6 +66,85 @@ class HillsScreen extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                 ),
+              ),
+              PopupMenuButton<_HillsUtilityAction>(
+                tooltip: 'Offline & Widget Tools',
+                icon: Icon(
+                  packSavedAt != null
+                      ? Icons.offline_pin_outlined
+                      : Icons.more_vert,
+                  color: packSavedAt != null ? AppTheme.emeraldOpen : null,
+                ),
+                onSelected: (action) async {
+                  switch (action) {
+                    case _HillsUtilityAction.saveOfflinePack:
+                      if (viewModel.isDownloadingPack) return;
+                      final res = await viewModel.downloadOfflinePack();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            res.success
+                                ? 'Offline pack saved (${res.tileCount} map tiles + 7-day forecasts).'
+                                : 'Could not reach network — existing cache retained.',
+                          ),
+                        ),
+                      );
+                    case _HillsUtilityAction.pinWidget:
+                      final ok = await viewModel.pinHomeWidget();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? 'Confirm adding the ScotSnow 6:30 AM widget on your home screen.'
+                                : 'Long-press your Android home screen → Widgets → ScotSnow to add it.',
+                          ),
+                        ),
+                      );
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: _HillsUtilityAction.saveOfflinePack,
+                    enabled: !viewModel.isDownloadingPack,
+                    child: Row(
+                      children: [
+                        Icon(
+                          packSavedAt != null
+                              ? Icons.offline_pin
+                              : Icons.download_for_offline_outlined,
+                          size: 18,
+                          color: packSavedAt != null
+                              ? AppTheme.emeraldOpen
+                              : colors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          viewModel.isDownloadingPack
+                              ? 'Saving Offline Pack...'
+                              : (packSavedAt != null
+                                  ? 'Offline Ready • ${DateFormat('HH:mm').format(packSavedAt)}'
+                                  : 'Save Offline Pack'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: _HillsUtilityAction.pinWidget,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.widgets_outlined,
+                          size: 18,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        const Text('Pin 6:30 AM Widget'),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               IconButton(
                 tooltip: viewModel.isDarkMode
@@ -90,107 +174,97 @@ class HillsScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            StatusPill(
-                              label: viewModel.isFromCache
-                                  ? 'Cached • $timeLabel'
-                                  : 'Weather Live • $timeLabel',
-                              color: viewModel.isFromCache
-                                  ? AppTheme.amberWarn
-                                  : AppTheme.emeraldOpen,
-                              icon: viewModel.isFromCache
-                                  ? Icons.offline_bolt
-                                  : Icons.cloud_done,
+                            Expanded(
+                              child: Text(
+                                viewModel.isFromCache
+                                    ? 'Cached • $timeLabel'
+                                    : 'Weather Live • $timeLabel',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: viewModel.isFromCache
+                                      ? AppTheme.amberWarn
+                                      : colors.onSurfaceVariant,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                            const SizedBox(width: 8),
                             if (viewModel.isLoading ||
                                 viewModel.isDownloadingPack)
-                              const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                              const Padding(
+                                padding: EdgeInsets.only(right: 6),
+                                child: SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
                               ),
-                            const Spacer(),
-                            TextButton.icon(
+                            PopupMenuButton<HillSortMode>(
+                              tooltip: 'Sort hills',
+                              initialValue: viewModel.sortMode,
+                              onSelected: viewModel.setSortMode,
+                              itemBuilder: (context) => HillSortMode.values
+                                  .map(
+                                    (sort) => PopupMenuItem(
+                                      value: sort,
+                                      child: Text(sort.label),
+                                    ),
+                                  )
+                                  .toList(),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.surface,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: colors.outlineVariant,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.sort,
+                                      size: 14,
+                                      color: colors.primary,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      viewModel.sortMode.label,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: colors.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      Icons.arrow_drop_down,
+                                      size: 16,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Refresh weather',
                               onPressed: viewModel.isLoading
                                   ? null
                                   : () => viewModel.refresh(forceRefresh: true),
-                              icon: const Icon(Icons.refresh, size: 16),
-                              label: const Text('Refresh'),
+                              icon: const Icon(Icons.refresh, size: 18),
+                              visualDensity: VisualDensity.compact,
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              ActionChip(
-                                avatar: Icon(
-                                  packSavedAt != null
-                                      ? Icons.offline_pin
-                                      : Icons.download_for_offline_outlined,
-                                  size: 16,
-                                  color: packSavedAt != null
-                                      ? AppTheme.emeraldOpen
-                                      : AppTheme.iceCyan,
-                                ),
-                                label: Text(
-                                  viewModel.isDownloadingPack
-                                      ? 'Saving Offline Pack...'
-                                      : (packSavedAt != null
-                                          ? 'Offline Ready • ${DateFormat('HH:mm').format(packSavedAt)}'
-                                          : 'Save Offline Pack'),
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                                onPressed: viewModel.isDownloadingPack
-                                    ? null
-                                    : () async {
-                                        final res =
-                                            await viewModel.downloadOfflinePack();
-                                        if (!context.mounted) return;
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              res.success
-                                                  ? 'Offline pack saved (${res.tileCount} map tiles + 7-day forecasts).'
-                                                  : 'Could not reach network — existing cache retained.',
-                                            ),
-                                          ),
-                                        );
-                                      },
-                              ),
-                              const SizedBox(width: 8),
-                              ActionChip(
-                                avatar: const Icon(
-                                  Icons.widgets_outlined,
-                                  size: 16,
-                                  color: AppTheme.powderViolet,
-                                ),
-                                label: const Text(
-                                  'Pin 6:30 AM Widget',
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                                onPressed: () async {
-                                  final ok = await viewModel.pinHomeWidget();
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        ok
-                                            ? 'Confirm adding the ScotSnow 6:30 AM widget on your home screen.'
-                                            : 'Long-press your Android home screen → Widgets → ScotSnow to add it.',
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
                         if (viewModel.errorMessage != null)
                           Padding(
-                            padding: const EdgeInsets.only(top: 6, bottom: 4),
+                            padding: const EdgeInsets.only(top: 4, bottom: 2),
                             child: Text(
                               viewModel.errorMessage!,
                               style: const TextStyle(
@@ -209,43 +283,24 @@ class HillsScreen extends StatelessWidget {
                                 padding: const EdgeInsets.only(right: 8),
                                 child: FilterChip(
                                   selected: selected,
-                                  label: Text(mode.label),
+                                  showCheckmark: false,
+                                  label: Text(
+                                    mode.label,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                      color: selected
+                                          ? colors.onPrimary
+                                          : colors.onSurface,
+                                    ),
+                                  ),
                                   onSelected: (_) =>
                                       viewModel.setFilterMode(mode),
                                 ),
                               );
                             }).toList(),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              const Text(
-                                'Sort: ',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              ...HillSortMode.values.map((sort) {
-                                final selected = viewModel.sortMode == sort;
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: ChoiceChip(
-                                    selected: selected,
-                                    label: Text(
-                                      sort.label,
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    visualDensity: VisualDensity.compact,
-                                    onSelected: (_) =>
-                                        viewModel.setSortMode(sort),
-                                  ),
-                                );
-                              }),
-                            ],
                           ),
                         ),
                       ],
@@ -320,14 +375,13 @@ class _HillComparisonCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  ResortLogoAvatar(hill: hill, size: 40),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       hill.name,
                       style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
+                        letterSpacing: -0.3,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -342,10 +396,11 @@ class _HillComparisonCard extends StatelessWidget {
                     ),
                     onPressed: onToggleFavourite,
                     tooltip: 'Favourite hill',
+                    visualDensity: VisualDensity.compact,
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               StatusPill(
                 label: item.assessment.verdictLabel,
                 color: verdictColor,
@@ -470,19 +525,20 @@ class _MetricTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
+            label.toUpperCase(),
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
               color: colors.onSurfaceVariant,
             ),
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             value,
             style: TextStyle(
-              fontSize: 17,
+              fontSize: 20,
               fontWeight: FontWeight.w800,
               color: valueColor ?? colors.onSurface,
               fontFeatures: const [FontFeature.tabularFigures()],
