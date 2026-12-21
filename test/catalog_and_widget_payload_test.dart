@@ -112,8 +112,9 @@ void main() {
     expect((rules.first as Map<String, dynamic>)['id'], 'glenshee');
   });
 
-  test('Webcam & road catalog cleans placeholder JPGs and keeps verified Snow Gate stills', () {
+  test('Webcam, MWIS, piste map & road catalog matches verified URLs', () {
     for (final emptyId in const [
+      'nevis_range',
       'lowther_hills',
       'allenheads',
       'hillend',
@@ -140,6 +141,43 @@ void main() {
     );
     expect(yadMoss.webcams.first.pageUrl, 'https://yadmoss.co.uk/webcams');
 
+    final cairngorm = HillsCatalog.findById('cairngorm')!;
+    final glenshee = HillsCatalog.findById('glenshee')!;
+    final glencoe = HillsCatalog.findById('glencoe')!;
+    final nevis = HillsCatalog.findById('nevis_range')!;
+    final lecht = HillsCatalog.findById('lecht')!;
+
+    expect(cairngorm.webcams.where((c) => c.imageUrl != null).length, 10);
+    expect(glencoe.webcams.where((c) => c.imageUrl != null).length, 12);
+    expect(
+      glenshee.webcams.first.pageUrl,
+      'https://app.webcam-hd.com/ski-scotland/glenshee?lang=en',
+    );
+    expect(
+      lecht.webcams.first.pageUrl,
+      'https://app.webcam-hd.com/ski-scotland/the-lecht?lang=en',
+    );
+    expect(
+      cairngorm.pisteMapUrl,
+      'https://www.cairngormmountain.co.uk/wp-content/uploads/2023/10/CM-Piste-Map-2023.pdf',
+    );
+    expect(
+      glencoe.pisteMapUrl,
+      'https://www.glencoemountain.co.uk/wp-content/uploads/2026/11/A4-PisteMapdownload.pdf',
+    );
+    expect(
+      nevis.pisteMapUrl,
+      'https://www.nevisrange.co.uk/wp-content/uploads/2026/02/WhatsApp-Image-2026-02-07-at-15.02.38.jpeg',
+    );
+    expect(
+      lecht.pisteMapUrl,
+      'https://static.visitscotland.com/pdf/lecht-piste-map.pdf',
+    );
+
+    for (final hill in HillsCatalog.allHills.where((h) => h.category.isRealSnow)) {
+      expect(hill.mwisUrl, startsWith('https://www.mwis.org.uk/forecasts/'));
+    }
+
     final nonNullStillUrls = <String>[];
     for (final hill in HillsCatalog.allHills) {
       for (final cam in hill.webcams) {
@@ -148,9 +186,10 @@ void main() {
         }
       }
     }
+    expect(nonNullStillUrls.length, 24);
     expect(
       nonNullStillUrls,
-      unorderedEquals([
+      containsAll([
         'https://www.snowgatecameras.co.uk/braemar/image.jpg',
         'https://www.snowgatecameras.co.uk/strathdon/image.jpg',
       ]),
