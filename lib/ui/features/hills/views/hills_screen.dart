@@ -6,6 +6,7 @@ import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
+import 'package:scotsnow/ui/features/hills/widgets/alpine_card_backdrop.dart';
 
 enum _HillsUtilityAction {
   saveOfflinePack,
@@ -362,12 +363,16 @@ class _HillComparisonCard extends StatelessWidget {
     final verdictColor = StatusPill.forVerdict(item.assessment.verdictLabel);
     final liftColor = StatusPill.forLiftStatus(cov.operationStatus);
     final windColor = StatusPill.forWindRisk(item.assessment.windRisk);
+    final backdropTint = _backdropTint(item);
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
+      child: AlpineCardBackdrop(
+        seedKey: hill.id,
+        tintColor: backdropTint,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -502,7 +507,23 @@ class _HillComparisonCard extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
+  }
+
+  static Color _backdropTint(HillSummaryItem item) {
+    final windRisk = item.assessment.windRisk;
+    final snow72 = item.forecast?.consensus72hSnowCm ?? 0.0;
+    if (windRisk == WindHoldRisk.high) {
+      return const Color(0xFFF0B35A);
+    }
+    if (snow72 >= 5.0) {
+      return AppTheme.iceCyan;
+    }
+    if (windRisk == WindHoldRisk.moderate) {
+      return const Color(0xFFF0B35A);
+    }
+    return const Color(0xFFA8C4D0);
   }
 }
 
