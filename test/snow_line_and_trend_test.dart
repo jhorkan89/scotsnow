@@ -271,9 +271,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Base Temp'), findsWidgets);
-    expect(find.text('72h Snow'), findsWidgets);
-    expect(find.text('Wind'), findsWidgets);
+    expect(find.text('BASE TEMP'), findsWidgets);
+    expect(find.text('72H SNOW'), findsWidgets);
+    expect(find.text('WIND'), findsWidgets);
     expect(find.text('Rain to Summit'), findsNothing);
   });
 }

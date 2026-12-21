@@ -24,7 +24,7 @@ class AppTheme {
       scaffoldBackgroundColor: bg,
       colorScheme: const ColorScheme.dark(
         primary: iceCyan,
-        secondary: powderViolet,
+        secondary: iceCyan,
         surface: surface,
         surfaceContainerHighest: surfaceHigh,
         onPrimary: bg,
@@ -32,6 +32,24 @@ class AppTheme {
         onSurfaceVariant: mutedText,
         outline: borderSubtle,
         outlineVariant: borderSubtle,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surface,
+        selectedColor: iceCyan,
+        secondarySelectedColor: iceCyan,
+        labelStyle: const TextStyle(
+          color: primaryText,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          color: bg,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+        checkmarkColor: bg,
+        side: const BorderSide(color: borderSubtle, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       cardTheme: CardThemeData(
         color: surface,
@@ -77,7 +95,7 @@ class AppTheme {
       colorScheme: const ColorScheme.light(
         primary: primaryCyan,
         primaryContainer: iceCyan,
-        secondary: Color(0xFF6D28D9),
+        secondary: primaryCyan,
         surface: surface,
         surfaceContainerHighest: surfaceHigh,
         onPrimary: Colors.white,
@@ -86,6 +104,24 @@ class AppTheme {
         onSurfaceVariant: inkMuted,
         outline: borderSubtle,
         outlineVariant: borderSubtle,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surface,
+        selectedColor: primaryCyan,
+        secondarySelectedColor: primaryCyan,
+        labelStyle: const TextStyle(
+          color: inkPrimary,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+        checkmarkColor: Colors.white,
+        side: const BorderSide(color: borderSubtle, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       cardTheme: CardThemeData(
         color: surface,
