@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/domain/models/hill_coverage.dart';
+import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
@@ -473,7 +474,6 @@ class _HillComparisonCard extends StatelessWidget {
   }
 
   static (String, Color)? _pickSecondaryBadge(HillSummaryItem item) {
-    if (item.assessment.badges.isEmpty) return null;
     const roadDuplicates = {
       'Verify Road Gate',
       'Verify Gate',
@@ -493,12 +493,22 @@ class _HillComparisonCard extends StatelessWidget {
       return true;
     }).toList();
 
+    final fc = item.forecast;
+    if (item.hill.category.isRealSnow &&
+        fc != null &&
+        fc.isPrecipitationForecast &&
+        fc.snowLineForHill(item.hill).band == SnowLineBand.rainToSummit &&
+        !candidates.contains('Rain to Summit')) {
+      candidates.add('Rain to Summit');
+    }
+
     if (candidates.isEmpty) return null;
 
     const priorityColors = <(String, Color)>[
       ('LOWER LIFTS POSSIBLE', AppTheme.iceCyan),
       ('Lifts Running / Road Shut', AppTheme.amberWarn),
       ('Lift Hold Active', AppTheme.amberWarn),
+      ('Rain to Summit', AppTheme.crimsonAlert),
       ('Wind Telemetry Missing', Color(0xFF64748B)),
       ('High Wind Advisory', AppTheme.crimsonAlert),
       ('High Wind', AppTheme.crimsonAlert),

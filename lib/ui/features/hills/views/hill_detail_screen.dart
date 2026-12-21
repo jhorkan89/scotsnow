@@ -476,6 +476,25 @@ class _ForecastModelsTab extends StatelessWidget {
                     fontSize: 13,
                   ),
                 ),
+                if (hill.category.isRealSnow) ...[
+                  const SizedBox(height: 4),
+                  Builder(
+                    builder: (context) {
+                      final snowLine = fc.snowLineForHill(hill);
+                      final lineText = snowLine.estSnowLineM != null
+                          ? 'Est. Snow Line ~${snowLine.estSnowLineM} m • ${snowLine.band.label}'
+                          : 'Est. Snow Line -- • ${snowLine.band.label}';
+                      return Text(
+                        lineText,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: StatusPill.forSnowLineBand(snowLine.band),
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Text(
                   'Est. Wind Disruption: ${summary.assessment.windRisk.label} — verify with official lift report',
@@ -561,6 +580,10 @@ class _ForecastModelsTab extends StatelessWidget {
             ),
           ),
         ),
+        if (hill.category.isRealSnow) ...[
+          const SizedBox(height: 12),
+          _Past7dTrendCard(trend: fc.recentSnowTrend),
+        ],
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -615,7 +638,7 @@ class _ForecastModelsTab extends StatelessWidget {
                   ),
                 ),
                 const Divider(height: 20),
-                ...fc.daily.map((day) => _DailyModelBarRow(day: day)),
+                ...fc.daily.map((day) => _DailyModelBarRow(day: day, hill: hill)),
               ],
             ),
           ),
@@ -1033,10 +1056,76 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
+class _Past7dTrendCard extends StatelessWidget {
+  const _Past7dTrendCard({required this.trend});
+
+  final RecentSnowTrend? trend;
+
+  @override
+  Widget build(BuildContext context) {
+    final hint = trend?.surfaceHint ?? SnowSurfaceHint.unknown;
+    final snowText = trend?.past7dSnowfallCm != null
+        ? '+${trend!.past7dSnowfallCm!.toStringAsFixed(1)} cm past 7d'
+        : '-- cm past 7d';
+    final thawText = trend?.past7dThawHours != null
+        ? '${trend!.past7dThawHours} thaw hrs'
+        : '-- thaw hrs';
+    final lastSnowText = trend?.lastSnowLabel ?? 'Last snow: --';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Past 7d Model Trend',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                StatusPill(
+                  label: hint.label,
+                  color: StatusPill.forSurfaceHint(hint),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '$snowText • $thawText • $lastSnowText',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Model estimate from past 7d forecasts — check resort report for actual piste cover.',
+              style: TextStyle(
+                fontSize: 11,
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.65),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _DailyModelBarRow extends StatelessWidget {
-  const _DailyModelBarRow({required this.day});
+  const _DailyModelBarRow({required this.day, required this.hill});
 
   final DailyMountainSummary day;
+  final SkiHill hill;
 
   @override
   Widget build(BuildContext context) {
@@ -1045,6 +1134,8 @@ class _DailyModelBarRow extends StatelessWidget {
       math.max(day.ukmoSnowCm, math.max(day.ecmwfSnowCm, day.gfsSnowCm)),
     );
     final label = DateFormat('EEE d').format(day.date);
+    final daySnowLine =
+        hill.category.isRealSnow ? day.snowLineForHill(hill) : null;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -1077,13 +1168,32 @@ class _DailyModelBarRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: 90,
-            child: Text(
-              day.maxSummitGustMph != null
-                  ? '${day.averageSnowCm.toStringAsFixed(1)}cm • ${day.maxSummitGustMph!.round()}mph'
-                  : '${day.averageSnowCm.toStringAsFixed(1)}cm • --mph',
-              textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 11),
+            width: 96,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  day.maxSummitGustMph != null
+                      ? '${day.averageSnowCm.toStringAsFixed(1)}cm • ${day.maxSummitGustMph!.round()}mph'
+                      : '${day.averageSnowCm.toStringAsFixed(1)}cm • --mph',
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11),
+                ),
+                if (daySnowLine != null)
+                  Text(
+                    daySnowLine.band.shortLabel,
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: StatusPill.forSnowLineBand(daySnowLine.band),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

@@ -50,7 +50,7 @@ class HillsRepository {
     return HillsSnapshot(
       hills: HillsCatalog.allHills,
       coverageByHill: HillsCatalog.seedCoverage(),
-      forecastsByHill: parsed,
+      forecastsByHill: _mergeCachedTrends(parsed, cached.recentTrends),
       fetchedAt: cached.fetchedAt,
       isFromCache: true,
     );
@@ -74,7 +74,7 @@ class HillsRepository {
       return HillsSnapshot(
         hills: hills,
         coverageByHill: coverage,
-        forecastsByHill: parsed,
+        forecastsByHill: _mergeCachedTrends(parsed, cached.recentTrends),
         fetchedAt: cached.fetchedAt,
         isFromCache: true,
       );
@@ -83,16 +83,22 @@ class HillsRepository {
     try {
       final raw = await _openMeteoService.fetchRawBatches(hills);
       final now = DateTime.now();
-      await _preferencesService.saveForecastCache(
-        baseJson: raw.baseJson,
-        summitJson: raw.summitJson,
-        fetchedAt: now,
-      );
       final parsed = await _openMeteoService.parseBatches(
         baseJson: raw.baseJson,
         summitJson: raw.summitJson,
         hills: hills,
         fetchedAt: now,
+      );
+      final trends = <String, RecentSnowTrend>{
+        for (final entry in parsed.entries)
+          if (entry.value.recentSnowTrend != null)
+            entry.key: entry.value.recentSnowTrend!,
+      };
+      await _preferencesService.saveForecastCache(
+        baseJson: raw.baseJson,
+        summitJson: raw.summitJson,
+        fetchedAt: now,
+        recentTrends: trends,
       );
       return HillsSnapshot(
         hills: hills,
@@ -112,13 +118,27 @@ class HillsRepository {
         return HillsSnapshot(
           hills: hills,
           coverageByHill: coverage,
-          forecastsByHill: parsed,
+          forecastsByHill: _mergeCachedTrends(parsed, cached.recentTrends),
           fetchedAt: cached.fetchedAt,
           isFromCache: true,
         );
       }
       rethrow;
     }
+  }
+
+  static Map<String, HillForecast> _mergeCachedTrends(
+    Map<String, HillForecast> parsed,
+    Map<String, RecentSnowTrend>? cachedTrends,
+  ) {
+    if (cachedTrends == null || cachedTrends.isEmpty) return parsed;
+    return {
+      for (final entry in parsed.entries)
+        entry.key: entry.value.recentSnowTrend == null &&
+                cachedTrends.containsKey(entry.key)
+            ? entry.value.copyWith(recentSnowTrend: cachedTrends[entry.key])
+            : entry.value,
+    };
   }
 }
 

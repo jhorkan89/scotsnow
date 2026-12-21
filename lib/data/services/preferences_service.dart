@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../domain/models/hill_forecast.dart';
 
 /// Alert preferences stored locally per hill (triggers on-device background
 /// weather alerts in v0.2.0 and binds to FCM topics in Phase 2).
@@ -40,6 +44,7 @@ class PreferencesService {
   static const String _cacheBaseKey = 'om_cache_base_v1';
   static const String _cacheSummitKey = 'om_cache_summit_v1';
   static const String _cacheTimeKey = 'om_cache_time_v1';
+  static const String _cacheTrendsKey = 'om_cache_trends_v1';
   static const String _rvCacheJsonKey = 'rv_cache_json_v1';
   static const String _rvCacheTimeKey = 'rv_cache_time_v1';
   static const String _offlinePackTimeKey = 'offline_pack_time_v1';
@@ -86,25 +91,63 @@ class PreferencesService {
     await _prefs.setBool('alert_${hillId}_gate', prefs.snowGate);
   }
 
-  ({String baseJson, String summitJson, DateTime fetchedAt})?
-      getCachedForecasts() {
+  ({
+    String baseJson,
+    String summitJson,
+    DateTime fetchedAt,
+    Map<String, RecentSnowTrend>? recentTrends,
+  })? getCachedForecasts() {
     final base = _prefs.getString(_cacheBaseKey);
     final summit = _prefs.getString(_cacheSummitKey);
     final timeStr = _prefs.getString(_cacheTimeKey);
     if (base == null || summit == null || timeStr == null) return null;
     final fetchedAt = DateTime.tryParse(timeStr);
     if (fetchedAt == null) return null;
-    return (baseJson: base, summitJson: summit, fetchedAt: fetchedAt);
+    return (
+      baseJson: base,
+      summitJson: summit,
+      fetchedAt: fetchedAt,
+      recentTrends: getCachedRecentTrends(),
+    );
+  }
+
+  Map<String, RecentSnowTrend>? getCachedRecentTrends() {
+    final raw = _prefs.getString(_cacheTrendsKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      final out = <String, RecentSnowTrend>{};
+      for (final entry in decoded.entries) {
+        final value = entry.value;
+        if (value is Map<String, dynamic>) {
+          final parsed = RecentSnowTrend.fromJson(value);
+          if (parsed != null) {
+            out[entry.key] = parsed;
+          }
+        }
+      }
+      return out.isEmpty ? null : out;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> saveForecastCache({
     required String baseJson,
     required String summitJson,
     required DateTime fetchedAt,
+    Map<String, RecentSnowTrend>? recentTrends,
   }) async {
     await _prefs.setString(_cacheBaseKey, baseJson);
     await _prefs.setString(_cacheSummitKey, summitJson);
     await _prefs.setString(_cacheTimeKey, fetchedAt.toIso8601String());
+    if (recentTrends != null) {
+      final map = <String, dynamic>{
+        for (final e in recentTrends.entries) e.key: e.value.toJson(),
+      };
+      await _prefs.setString(_cacheTrendsKey, jsonEncode(map));
+    }
   }
 
   ({String rawJson, DateTime fetchedAt})? getCachedRadarJson() {

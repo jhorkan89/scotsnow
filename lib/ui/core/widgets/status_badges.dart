@@ -122,4 +122,34 @@ class StatusPill extends StatelessWidget {
         return AppTheme.powderViolet;
     }
   }
+
+  static Color forSnowLineBand(SnowLineBand band) {
+    switch (band) {
+      case SnowLineBand.snowToBase:
+        return AppTheme.iceCyan;
+      case SnowLineBand.mixedLowerSnowUpper:
+      case SnowLineBand.rainLowerSnowTop:
+        return AppTheme.amberWarn;
+      case SnowLineBand.rainToSummit:
+        return AppTheme.crimsonAlert;
+      case SnowLineBand.unknown:
+      case SnowLineBand.notApplicable:
+        return const Color(0xFF64748B);
+    }
+  }
+
+  static Color forSurfaceHint(SnowSurfaceHint hint) {
+    switch (hint) {
+      case SnowSurfaceHint.freshBuild:
+        return AppTheme.emeraldOpen;
+      case SnowSurfaceHint.freezeThawRisk:
+        return AppTheme.amberWarn;
+      case SnowSurfaceHint.thawCycle:
+        return AppTheme.crimsonAlert;
+      case SnowSurfaceHint.coldDry:
+        return AppTheme.iceCyan;
+      case SnowSurfaceHint.unknown:
+        return const Color(0xFF64748B);
+    }
+  }
 }

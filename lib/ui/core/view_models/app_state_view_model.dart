@@ -510,6 +510,9 @@ class AppStateViewModel extends ChangeNotifier {
             summitGustMph: 50.0,
             freezingLevelM: 520.0,
             visibility: SummitVisibility.poor,
+            past7dSnowfallCm: 14.0,
+            past7dThawHours: 22,
+            daysSinceLastSnow: 1,
           ),
         );
       default:
@@ -752,6 +755,9 @@ class AppStateViewModel extends ChangeNotifier {
     required double summitGustMph,
     required double freezingLevelM,
     required SummitVisibility visibility,
+    double? past7dSnowfallCm,
+    int? past7dThawHours,
+    int? daysSinceLastSnow,
   }) {
     final dailyPerDay = snow72hCm / 3.0;
     List<double> makeDaily(double factor) => [
@@ -791,9 +797,25 @@ class AppStateViewModel extends ChangeNotifier {
         minSummitTempC: summitTempC - (calmFuture ? 1.0 : 0.0),
         maxSummitGustMph: calmFuture ? 16.0 : summitGustMph,
         minFreezingLevelM: freezingLevelM,
+        daylightFreezingLevelM: freezingLevelM,
         visibility: calmFuture ? SummitVisibility.good : visibility,
       );
     });
+
+    final resolvedPastSnow = past7dSnowfallCm ?? (snow72hCm * 1.15);
+    final resolvedThawHrs = past7dThawHours ?? (summitTempC > 0 ? 28 : 4);
+    final resolvedDaysSince =
+        daysSinceLastSnow ?? (resolvedPastSnow >= 2.0 ? 0 : null);
+    final trend = RecentSnowTrend(
+      past7dSnowfallCm: resolvedPastSnow,
+      past7dThawHours: resolvedThawHrs,
+      daysSinceLastSnow: resolvedDaysSince,
+      surfaceHint: RecentSnowTrend.classifySurfaceHint(
+        past7dSnowfallCm: resolvedPastSnow,
+        past7dThawHours: resolvedThawHrs,
+        currentTempC: summitTempC,
+      ),
+    );
 
     return HillForecast(
       hillId: hillId,
@@ -817,6 +839,8 @@ class AppStateViewModel extends ChangeNotifier {
       modelSnowDepthCm: 40.0,
       models: [ukmo, ecmwf, gfs],
       daily: daily,
+      recentSnowTrend: trend,
+      hasPrecipNext24h: snow72hCm > 0,
     );
   }
 
@@ -881,6 +905,12 @@ class AppStateViewModel extends ChangeNotifier {
       modelSnowDepthCm: null,
       models: zeroModels,
       daily: daily,
+      recentSnowTrend: const RecentSnowTrend(
+        past7dSnowfallCm: null,
+        past7dThawHours: null,
+        daysSinceLastSnow: null,
+        surfaceHint: SnowSurfaceHint.unknown,
+      ),
     );
   }
 }

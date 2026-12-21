@@ -1,5 +1,160 @@
 import 'dart:math' as math;
 
+import 'ski_hill.dart';
+
+/// Elevation-relative snow/rain line classification for natural-snow venues.
+enum SnowLineBand {
+  snowToBase('Snow to base', 'Snow base'),
+  mixedLowerSnowUpper('Mixed lower / snow upper', 'Mixed low'),
+  rainLowerSnowTop('Rain lower / snow top', 'Snow top'),
+  rainToSummit('Rain to summit', 'Rain top'),
+  unknown('Snow line unknown', '—'),
+  notApplicable('Not applicable', '');
+
+  const SnowLineBand(this.label, this.shortLabel);
+
+  final String label;
+  final String shortLabel;
+}
+
+/// Pure snow/rain line assessment derived from freezing level and hill elevations.
+class SnowLineAssessment {
+  const SnowLineAssessment({
+    required this.band,
+    required this.estSnowLineM,
+  });
+
+  final SnowLineBand band;
+  final int? estSnowLineM;
+
+  static SnowLineAssessment evaluate({
+    required num? freezingLevelM,
+    required int baseElevationM,
+    required int summitElevationM,
+    bool isDrySlope = false,
+  }) {
+    if (isDrySlope) {
+      return const SnowLineAssessment(
+        band: SnowLineBand.notApplicable,
+        estSnowLineM: null,
+      );
+    }
+    if (freezingLevelM == null) {
+      return const SnowLineAssessment(
+        band: SnowLineBand.unknown,
+        estSnowLineM: null,
+      );
+    }
+
+    final estSnowLineM = (freezingLevelM - 200).round().clamp(0, 4000);
+    final midElevationM = ((baseElevationM + summitElevationM) / 2).round();
+
+    final SnowLineBand band;
+    if (estSnowLineM <= baseElevationM + 50) {
+      band = SnowLineBand.snowToBase;
+    } else if (estSnowLineM <= midElevationM) {
+      band = SnowLineBand.mixedLowerSnowUpper;
+    } else if (estSnowLineM <= summitElevationM - 50) {
+      band = SnowLineBand.rainLowerSnowTop;
+    } else {
+      band = SnowLineBand.rainToSummit;
+    }
+
+    return SnowLineAssessment(
+      band: band,
+      estSnowLineM: estSnowLineM,
+    );
+  }
+}
+
+/// Estimated surface condition hint derived from past-7-day NWP model snowfall & thaw hours.
+enum SnowSurfaceHint {
+  freshBuild('Fresh Build'),
+  freezeThawRisk('Freeze-Thaw Risk'),
+  thawCycle('Thaw Cycle'),
+  coldDry('Cold / Dry'),
+  unknown('Unknown');
+
+  const SnowSurfaceHint(this.label);
+
+  final String label;
+
+  static SnowSurfaceHint fromKey(String? raw) {
+    if (raw == null || raw.isEmpty) return SnowSurfaceHint.unknown;
+    return SnowSurfaceHint.values.firstWhere(
+      (v) => v.name == raw,
+      orElse: () => SnowSurfaceHint.unknown,
+    );
+  }
+}
+
+/// Past 168-hour (`< now`) model snowfall & thaw trend for a natural-snow hill.
+class RecentSnowTrend {
+  const RecentSnowTrend({
+    required this.past7dSnowfallCm,
+    required this.past7dThawHours,
+    required this.daysSinceLastSnow,
+    required this.surfaceHint,
+  });
+
+  final double? past7dSnowfallCm;
+  final int? past7dThawHours;
+  final int? daysSinceLastSnow;
+  final SnowSurfaceHint surfaceHint;
+
+  static SnowSurfaceHint classifySurfaceHint({
+    required double? past7dSnowfallCm,
+    required int? past7dThawHours,
+    required double? currentTempC,
+  }) {
+    if (past7dSnowfallCm == null || past7dThawHours == null) {
+      return SnowSurfaceHint.unknown;
+    }
+    if (past7dSnowfallCm >= 5.0 && past7dThawHours >= 18) {
+      if (currentTempC == null) return SnowSurfaceHint.unknown;
+      if (currentTempC <= 0.0) return SnowSurfaceHint.freezeThawRisk;
+    }
+    if (past7dSnowfallCm >= 10.0 && past7dThawHours < 18) {
+      return SnowSurfaceHint.freshBuild;
+    }
+    if (past7dThawHours >= 24 && past7dSnowfallCm < 10.0) {
+      return SnowSurfaceHint.thawCycle;
+    }
+    return SnowSurfaceHint.coldDry;
+  }
+
+  String get lastSnowLabel {
+    if (past7dSnowfallCm == null) return 'Last snow: --';
+    final d = daysSinceLastSnow;
+    if (d == null) return 'Last snow: 7d+ ago';
+    if (d <= 0) return 'Last snow: Today';
+    return 'Last snow: ${d}d ago';
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'past7dSnowfallCm': past7dSnowfallCm,
+      'past7dThawHours': past7dThawHours,
+      'daysSinceLastSnow': daysSinceLastSnow,
+      'surfaceHint': surfaceHint.name,
+    };
+  }
+
+  static RecentSnowTrend? fromJson(Map<String, dynamic>? json) {
+    if (json == null) return null;
+    final snowRaw = json['past7dSnowfallCm'];
+    final thawRaw = json['past7dThawHours'];
+    final daysRaw = json['daysSinceLastSnow'];
+    final hintRaw = json['surfaceHint'];
+    return RecentSnowTrend(
+      past7dSnowfallCm: snowRaw is num ? snowRaw.toDouble() : null,
+      past7dThawHours: thawRaw is num ? thawRaw.toInt() : null,
+      daysSinceLastSnow: daysRaw is num ? daysRaw.toInt() : null,
+      surfaceHint: SnowSurfaceHint.fromKey(hintRaw is String ? hintRaw : null),
+    );
+  }
+}
+
 /// 3-state NWP model agreement classification for a selected forecast window.
 enum SnowModelAgreement {
   trace('Light / Trace'),
@@ -97,6 +252,7 @@ class DailyMountainSummary {
     required this.minSummitTempC,
     required this.maxSummitGustMph,
     required this.minFreezingLevelM,
+    this.daylightFreezingLevelM,
     this.visibility = SummitVisibility.unknown,
   });
 
@@ -107,9 +263,19 @@ class DailyMountainSummary {
   final double? minSummitTempC;
   final double? maxSummitGustMph;
   final double? minFreezingLevelM;
+  final double? daylightFreezingLevelM;
   final SummitVisibility visibility;
 
   double get averageSnowCm => (ukmoSnowCm + ecmwfSnowCm + gfsSnowCm) / 3.0;
+
+  SnowLineAssessment snowLineForHill(SkiHill hill) {
+    return SnowLineAssessment.evaluate(
+      freezingLevelM: daylightFreezingLevelM ?? minFreezingLevelM,
+      baseElevationM: hill.baseElevationM,
+      summitElevationM: hill.summitElevationM,
+      isDrySlope: hill.category == HillCategory.drySlopes,
+    );
+  }
 }
 
 /// Complete Base + Summit multi-model forecast for one ski hill.
@@ -123,6 +289,8 @@ class HillForecast {
     required this.modelSnowDepthCm,
     required this.models,
     required this.daily,
+    this.recentSnowTrend,
+    this.hasPrecipNext24h = false,
   });
 
   final String hillId;
@@ -133,6 +301,42 @@ class HillForecast {
   final double? modelSnowDepthCm;
   final List<ModelSnowTotals> models;
   final List<DailyMountainSummary> daily;
+  final RecentSnowTrend? recentSnowTrend;
+  final bool hasPrecipNext24h;
+
+  SnowLineAssessment snowLineForHill(SkiHill hill) {
+    return SnowLineAssessment.evaluate(
+      freezingLevelM: currentFreezingLevelM,
+      baseElevationM: hill.baseElevationM,
+      summitElevationM: hill.summitElevationM,
+      isDrySlope: hill.category == HillCategory.drySlopes,
+    );
+  }
+
+  /// True when current WMO weather codes (>= 51) or next-24h series indicate precipitation.
+  bool get isPrecipitationForecast {
+    if (hasPrecipNext24h) return true;
+    final summitCode = summitCurrent.weatherCode;
+    final baseCode = baseCurrent.weatherCode;
+    if (summitCode != null && summitCode >= 51) return true;
+    if (baseCode != null && baseCode >= 51) return true;
+    return consensus24hSnowCm > 0.0;
+  }
+
+  HillForecast copyWith({RecentSnowTrend? recentSnowTrend}) {
+    return HillForecast(
+      hillId: hillId,
+      fetchedAt: fetchedAt,
+      baseCurrent: baseCurrent,
+      summitCurrent: summitCurrent,
+      currentFreezingLevelM: currentFreezingLevelM,
+      modelSnowDepthCm: modelSnowDepthCm,
+      models: models,
+      daily: daily,
+      recentSnowTrend: recentSnowTrend ?? this.recentSnowTrend,
+      hasPrecipNext24h: hasPrecipNext24h,
+    );
+  }
 
   double get consensus24hSnowCm => _average((m) => m.next24hCm);
 
