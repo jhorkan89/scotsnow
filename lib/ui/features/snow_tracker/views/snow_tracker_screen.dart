@@ -79,10 +79,16 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                     final item = hills[index];
                     final fc = item.forecast;
                     final avg = _windowSnow(item);
-                    final ukmo = fc == null ? 0.0 : _modelValue(fc.models[0]);
-                    final ecmwf = fc == null ? 0.0 : _modelValue(fc.models[1]);
-                    final gfs = fc == null ? 0.0 : _modelValue(fc.models[2]);
-                    final maxBar = math.max(15.0, math.max(ukmo, math.max(ecmwf, gfs)));
+                    final ukmo = fc == null ? null : _modelValue(fc.models[0]);
+                    final ecmwf = fc == null ? null : _modelValue(fc.models[1]);
+                    final gfs = fc == null ? null : _modelValue(fc.models[2]);
+                    final maxBar = math.max(
+                      15.0,
+                      math.max(
+                        ukmo ?? 0.0,
+                        math.max(ecmwf ?? 0.0, gfs ?? 0.0),
+                      ),
+                    );
 
                     return Card(
                       child: InkWell(
@@ -131,7 +137,9 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '${avg.toStringAsFixed(1)} cm',
+                                    avg != null
+                                        ? '${avg.toStringAsFixed(1)} cm'
+                                        : '—',
                                     style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w900,
@@ -209,9 +217,9 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
     );
   }
 
-  double _windowSnow(HillSummaryItem item) {
+  double? _windowSnow(HillSummaryItem item) {
     final fc = item.forecast;
-    if (fc == null) return 0;
+    if (fc == null) return null;
     switch (_window) {
       case SnowWindow.h24:
         return fc.consensus24hSnowCm;
@@ -259,7 +267,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
     if (fc.daily.isEmpty) {
       return fc.currentFreezingLevelM != null
           ? 'Freeze Now ${fc.currentFreezingLevelM!.round()}m'
-          : 'Freeze Now --';
+          : 'Freeze Now —';
     }
     double? minFreeze;
     for (final day in fc.daily.take(_windowDayCount)) {
@@ -268,7 +276,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
         minFreeze = f;
       }
     }
-    return minFreeze != null ? 'Min Freeze ${minFreeze.round()}m' : 'Min Freeze --';
+    return minFreeze != null ? 'Min Freeze ${minFreeze.round()}m' : 'Min Freeze —';
   }
 
   ({String label, WindHoldRisk risk}) _windowWindInfo(
@@ -305,13 +313,13 @@ class _ModelRow extends StatelessWidget {
   });
 
   final String label;
-  final double valueCm;
+  final double? valueCm;
   final double maxCm;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final frac = (valueCm / maxCm).clamp(0.0, 1.0);
+    final frac = ((valueCm ?? 0.0) / maxCm).clamp(0.0, 1.0);
     return Row(
       children: [
         SizedBox(
@@ -335,7 +343,7 @@ class _ModelRow extends StatelessWidget {
         SizedBox(
           width: 52,
           child: Text(
-            '${valueCm.toStringAsFixed(1)}cm',
+            valueCm != null ? '${valueCm!.toStringAsFixed(1)}cm' : '—',
             textAlign: TextAlign.right,
             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
           ),
