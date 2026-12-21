@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/repositories/hills_repository.dart';
 import '../ui/core/view_models/app_state_view_model.dart';
+import '../ui/core/widgets/qa_simulation_banner.dart';
 import '../ui/features/about/views/about_screen.dart';
 import '../ui/features/hills/views/hill_detail_screen.dart';
 import '../ui/features/hills/views/hills_screen.dart';
@@ -20,7 +21,10 @@ GoRouter createAppRouter({
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return _ScotSnowShell(navigationShell: navigationShell);
+          return _ScotSnowShell(
+            navigationShell: navigationShell,
+            viewModel: appState,
+          );
         },
         branches: [
           StatefulShellBranch(
@@ -70,22 +74,43 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: '/about',
-        builder: (context, state) => const AboutScreen(),
+        builder: (context, state) => AboutScreen(viewModel: appState),
       ),
     ],
   );
 }
 
 class _ScotSnowShell extends StatelessWidget {
-  const _ScotSnowShell({required this.navigationShell});
+  const _ScotSnowShell({
+    required this.navigationShell,
+    required this.viewModel,
+  });
 
   final StatefulNavigationShell navigationShell;
+  final AppStateViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        return Scaffold(
+          body: Column(
+            children: [
+              QaSimulationBanner(
+                viewModel: viewModel,
+                includeTopSafeArea: true,
+              ),
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: viewModel.isSimulating,
+                  child: navigationShell,
+                ),
+              ),
+            ],
+          ),
+          bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
           navigationShell.goBranch(
@@ -109,13 +134,15 @@ class _ScotSnowShell extends StatelessWidget {
             selectedIcon: Icon(Icons.radar),
             label: 'Radar',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.newspaper_outlined),
-            selectedIcon: Icon(Icons.newspaper),
-            label: 'News',
-          ),
-        ],
-      ),
-    );
-  }
+            NavigationDestination(
+              icon: Icon(Icons.newspaper_outlined),
+              selectedIcon: Icon(Icons.newspaper),
+              label: 'News',
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
 }

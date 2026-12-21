@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/hill_coverage.dart';
+import '../../../domain/models/hill_forecast.dart';
 import '../../../domain/use_cases/send_it_calculator.dart';
 import '../theme/app_theme.dart';
 
@@ -108,6 +109,17 @@ class StatusPill extends StatelessWidget {
         return AppTheme.crimsonAlert;
       case WindHoldRisk.unknown:
         return const Color(0xFF64748B);
+    }
+  }
+
+  static Color forSnowAgreement(SnowModelAgreement agreement) {
+    switch (agreement) {
+      case SnowModelAgreement.trace:
+        return const Color(0xFF64748B);
+      case SnowModelAgreement.agree:
+        return AppTheme.emeraldOpen;
+      case SnowModelAgreement.spread:
+        return AppTheme.powderViolet;
     }
   }
 }

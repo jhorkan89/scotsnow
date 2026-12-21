@@ -102,7 +102,8 @@ class HillCoverage {
 
   /// True once Phase 2 live lift scrapers populate verified counts.
   bool get hasLiveLiftData =>
-      operationStatus != LiftOperationStatus.unverified;
+      operationStatus != LiftOperationStatus.unverified &&
+      operationStatus != LiftOperationStatus.unknown;
 
   double get liftOpenFraction =>
       liftsTotal <= 0 ? 0.0 : (liftsOpen / liftsTotal).clamp(0.0, 1.0);

@@ -169,7 +169,7 @@ class SendItCalculator {
         verdictLabel: 'DRY SLOPE SESSION',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
-        verdictRank: 3,
+        verdictRank: 1,
         badges: windRisk == WindHoldRisk.high ? const ['High Wind Advisory'] : const [],
       );
     }

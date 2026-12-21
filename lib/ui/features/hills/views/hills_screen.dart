@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/domain/models/hill_coverage.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
@@ -305,6 +306,7 @@ class _HillComparisonCard extends StatelessWidget {
     final verdictColor = StatusPill.forVerdict(item.assessment.verdictLabel);
     final liftColor = StatusPill.forLiftStatus(cov.operationStatus);
     final windColor = StatusPill.forWindRisk(item.assessment.windRisk);
+    final secondaryBadge = _pickSecondaryBadge(item);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -400,6 +402,11 @@ class _HillComparisonCard extends StatelessWidget {
                       color: StatusPill.forRoadStatus(cov.roadStatus),
                       icon: Icons.add_road,
                     ),
+                  if (secondaryBadge != null)
+                    StatusPill(
+                      label: secondaryBadge.$1,
+                      color: secondaryBadge.$2,
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -463,6 +470,54 @@ class _HillComparisonCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static (String, Color)? _pickSecondaryBadge(HillSummaryItem item) {
+    if (item.assessment.badges.isEmpty) return null;
+    const roadDuplicates = {
+      'Verify Road Gate',
+      'Verify Gate',
+      'Road Caution',
+      'Road Shut',
+    };
+    final isSeedUnverified = item.coverage.isSeedData &&
+        item.coverage.operationStatus == LiftOperationStatus.unverified;
+
+    final candidates = item.assessment.badges.where((b) {
+      if (item.hill.category.isRealSnow && roadDuplicates.contains(b)) {
+        return false;
+      }
+      if (isSeedUnverified && b == 'Report Down') {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    if (candidates.isEmpty) return null;
+
+    const priorityColors = <(String, Color)>[
+      ('LOWER LIFTS POSSIBLE', AppTheme.iceCyan),
+      ('Lifts Running / Road Shut', AppTheme.amberWarn),
+      ('Lift Hold Active', AppTheme.amberWarn),
+      ('Wind Telemetry Missing', Color(0xFF64748B)),
+      ('High Wind Advisory', AppTheme.crimsonAlert),
+      ('High Wind', AppTheme.crimsonAlert),
+      ('Dump Incoming', AppTheme.iceCyan),
+      ('Incoming Snow', AppTheme.iceCyan),
+      ('Gusty — Surface Tows', AppTheme.amberWarn),
+      ('Gusty', AppTheme.amberWarn),
+      ('Check Club FB', AppTheme.powderViolet),
+      ("Awaiting Today's Report", AppTheme.powderViolet),
+      ('Pre-Open', AppTheme.powderViolet),
+      ('Check Reopen', AppTheme.powderViolet),
+    ];
+
+    for (final entry in priorityColors) {
+      if (candidates.contains(entry.$1)) {
+        return entry;
+      }
+    }
+    return (candidates.first, const Color(0xFF64748B));
   }
 }
 

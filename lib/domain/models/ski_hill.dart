@@ -17,13 +17,13 @@ enum HillCategory {
 class WebcamFeed {
   const WebcamFeed({
     required this.title,
-    required this.imageUrl,
+    this.imageUrl,
     required this.pageUrl,
     this.isRoadCam = false,
   });
 
   final String title;
-  final String imageUrl;
+  final String? imageUrl;
   final String pageUrl;
   final bool isRoadCam;
 }

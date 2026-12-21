@@ -77,10 +77,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Weardale Ski Club'), findsOneWidget);
 
-    // Tap Weardale Ski Club -> opens HillDetailScreen.
+    // Tap Weardale Ski Club -> opens HillDetailScreen (4 tabs for real snow).
     await tester.tap(find.text('Weardale Ski Club'));
     await tester.pumpAndSettle();
-    expect(find.text('Coverage & Piste'), findsOneWidget);
-    expect(find.text('Forecast & Models'), findsOneWidget);
+    expect(find.text('Forecast'), findsOneWidget);
+    expect(find.text('Lifts & Map'), findsOneWidget);
+    expect(find.text('Cams & Roads'), findsOneWidget);
+    expect(find.text('Socials & Alerts'), findsOneWidget);
+
+    await tester.tap(find.text('Lifts & Map'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('2 lifts • 3 runs total. Live lift scraping arrives in Phase 2.'),
+      findsOneWidget,
+    );
+
+    // Navigate back, filter to Dry Slopes, and verify 3-tab detail view.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dry Slopes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dry Slopes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Midlothian (Hillend)'), findsOneWidget);
+    await tester.tap(find.text('Midlothian (Hillend)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Forecast'), findsOneWidget);
+    expect(find.text('Venue & Map'), findsOneWidget);
+    expect(find.text('Socials & Alerts'), findsOneWidget);
+    expect(find.text('Cams & Roads'), findsNothing);
   });
 }

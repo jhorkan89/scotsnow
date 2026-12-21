@@ -14,6 +14,22 @@ class ResortLogoAvatar extends StatelessWidget {
   final SkiHill hill;
   final double size;
 
+  Widget _buildMonogramFallback(Color brandColor) {
+    return Container(
+      color: brandColor.withValues(alpha: 0.16),
+      alignment: Alignment.center,
+      child: Text(
+        hill.monogram,
+        style: TextStyle(
+          color: brandColor,
+          fontSize: size * 0.34,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final brandColor = Color(hill.brandColorValue);
@@ -32,19 +48,9 @@ class ResortLogoAvatar extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => Container(
-          color: brandColor.withValues(alpha: 0.16),
-          alignment: Alignment.center,
-          child: Text(
-            hill.monogram,
-            style: TextStyle(
-              color: brandColor,
-              fontSize: size * 0.34,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.4,
-            ),
-          ),
-        ),
+        loadingBuilder: (context, child, loadingProgress) =>
+            loadingProgress == null ? child : _buildMonogramFallback(brandColor),
+        errorBuilder: (_, _, _) => _buildMonogramFallback(brandColor),
       ),
     );
   }

@@ -160,6 +160,7 @@ void main() {
     final fc = _makeForecast(hill.id, summitGustMph: 58, baseGustMph: 45);
     final res = SendItCalculator.evaluate(hill: hill, coverage: cov, forecast: fc, hub: hub);
     expect(res.verdictLabel, 'DRY SLOPE SESSION');
+    expect(res.verdictRank, 1);
     expect(res.windRisk, WindHoldRisk.high);
     expect(res.score, 65);
     expect(res.badges, contains('High Wind Advisory'));
@@ -650,5 +651,99 @@ void main() {
     expect(outlook, isNotNull);
     expect(outlook!.dayIndex, 1);
     expect(outlook.dayLabel, 'Sat');
+  });
+
+  test('dry slope verdictRank 1 sorts below CHECK LIVE REPORT (2) and above ROAD CLOSED (0)', () {
+    final dry = HillsCatalog.findById('silksworth')!;
+    final natural = HillsCatalog.findById('glenshee')!;
+    final seed = HillsCatalog.seedCoverage();
+
+    final dryRes = SendItCalculator.evaluate(
+      hill: dry,
+      coverage: seed[dry.id]!,
+      forecast: null,
+      hub: hub,
+    );
+    final checkLiveRes = SendItCalculator.evaluate(
+      hill: natural,
+      coverage: seed[natural.id]!,
+      forecast: null,
+      hub: hub,
+    );
+    final closedRes = SendItCalculator.evaluate(
+      hill: natural,
+      coverage: _makeCoverage(
+        natural.id,
+        freshness: ScrapeFreshness.fresh,
+        operationStatus: LiftOperationStatus.closed,
+        liftsOpen: 0,
+        liftsTotal: 22,
+        roadStatus: RoadGateStatus.closed,
+      ),
+      forecast: null,
+      hub: hub,
+    );
+
+    expect(checkLiveRes.verdictRank, 2);
+    expect(dryRes.verdictRank, 1);
+    expect(closedRes.verdictRank, 0);
+
+    final ordered = [closedRes, dryRes, checkLiveRes]..sort((a, b) {
+        final cmp = b.verdictRank.compareTo(a.verdictRank);
+        return cmp != 0 ? cmp : b.score.compareTo(a.score);
+      });
+    expect(
+      ordered.map((e) => e.verdictLabel).toList(),
+      ['CHECK LIVE REPORT', 'DRY SLOPE SESSION', 'ROAD CLOSED'],
+    );
+  });
+
+  test('HillForecast SnowModelAgreement classifies trace, agree, and spread per window', () {
+    const snap = ElevationWeatherSnapshot(
+      tempC: -3,
+      feelsLikeC: -8,
+      windMph: 15,
+      gustMph: 22,
+      weatherCode: 73,
+    );
+    final fc = HillForecast(
+      hillId: 'cairngorm',
+      fetchedAt: DateTime(2026, 12, 21, 8, 0),
+      baseCurrent: snap,
+      summitCurrent: snap,
+      currentFreezingLevelM: 600,
+      modelSnowDepthCm: 20,
+      models: const [
+        ModelSnowTotals(
+          modelId: 'ukmo',
+          modelLabel: 'UK Met Office',
+          next24hCm: 1.5, // max < 3 -> trace
+          next72hCm: 8.0, // all >= 5 -> agree
+          next7dCm: 2.0, // min < 5 and spread (18 - 2 = 16 > 18*0.4) -> spread
+          dailyCm: [1.5, 6.5, 0, 0, 0, 0, 0],
+        ),
+        ModelSnowTotals(
+          modelId: 'ecmwf',
+          modelLabel: 'ECMWF',
+          next24hCm: 2.2,
+          next72hCm: 6.0,
+          next7dCm: 18.0,
+          dailyCm: [2.2, 3.8, 12.0, 0, 0, 0, 0],
+        ),
+        ModelSnowTotals(
+          modelId: 'gfs',
+          modelLabel: 'NOAA GFS',
+          next24hCm: 0.8,
+          next72hCm: 12.0,
+          next7dCm: 4.0,
+          dailyCm: [0.8, 11.2, 0, 0, 0, 0, 0],
+        ),
+      ],
+      daily: const [],
+    );
+
+    expect(fc.agreement24h, SnowModelAgreement.trace);
+    expect(fc.agreement72h, SnowModelAgreement.agree);
+    expect(fc.agreement7d, SnowModelAgreement.spread);
   });
 }

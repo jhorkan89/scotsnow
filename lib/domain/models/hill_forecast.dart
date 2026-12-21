@@ -1,5 +1,16 @@
 import 'dart:math' as math;
 
+/// 3-state NWP model agreement classification for a selected forecast window.
+enum SnowModelAgreement {
+  trace('Light / Trace'),
+  agree('Models Agree'),
+  spread('Model Spread');
+
+  const SnowModelAgreement(this.label);
+
+  final String label;
+}
+
 /// Coarse 3-tier + unknown summit visibility classification.
 enum SummitVisibility {
   good('Good', 'Clearer summit spells expected'),
@@ -135,16 +146,30 @@ class HillForecast {
     return values.reduce(math.max) - values.reduce(math.min);
   }
 
-  /// True when all 3 models agree on a meaningful snowfall (>5cm) or tight spread (<40%).
-  bool get modelsAgreeOnDump {
-    if (models.length < 2) return false;
-    final values = models.map((m) => m.next72hCm).toList();
-    final minVal = values.reduce(math.min);
+  /// Window-aware 3-state model snowfall agreement (`trace` / `agree` / `spread`).
+  SnowModelAgreement snowAgreementFor(
+    double Function(ModelSnowTotals) selector,
+  ) {
+    if (models.isEmpty) return SnowModelAgreement.trace;
+    final values = models.map(selector).toList();
     final maxVal = values.reduce(math.max);
-    if (maxVal < 3.0) return false;
-    if (minVal >= 5.0) return true;
-    return (maxVal - minVal) <= maxVal * 0.4;
+    if (maxVal < 3.0) return SnowModelAgreement.trace;
+    if (models.length < 2) return SnowModelAgreement.agree;
+    final minVal = values.reduce(math.min);
+    if (minVal >= 5.0 || (maxVal - minVal) <= maxVal * 0.4) {
+      return SnowModelAgreement.agree;
+    }
+    return SnowModelAgreement.spread;
   }
+
+  SnowModelAgreement get agreement24h => snowAgreementFor((m) => m.next24hCm);
+
+  SnowModelAgreement get agreement72h => snowAgreementFor((m) => m.next72hCm);
+
+  SnowModelAgreement get agreement7d => snowAgreementFor((m) => m.next7dCm);
+
+  /// True when all 3 models agree on a meaningful 72h snowfall (>5cm or <=40% spread).
+  bool get modelsAgreeOnDump => agreement72h == SnowModelAgreement.agree;
 
   double _average(double Function(ModelSnowTotals) selector) {
     if (models.isEmpty) return 0;

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/domain/models/hill_forecast.dart';
+import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
@@ -161,30 +163,35 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                               ),
                               if (fc != null) ...[
                                 const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  children: [
-                                    StatusPill(
-                                      label: fc.modelsAgreeOnDump
-                                          ? 'Models Agree'
-                                          : 'Model Spread',
-                                      color: fc.modelsAgreeOnDump
-                                          ? AppTheme.emeraldOpen
-                                          : AppTheme.powderViolet,
-                                    ),
-                                    StatusPill(
-                                      label: fc.currentFreezingLevelM != null
-                                          ? 'Freeze ${fc.currentFreezingLevelM!.round()}m'
-                                          : 'Freeze --',
-                                      color: AppTheme.iceCyan,
-                                    ),
-                                    StatusPill(
-                                      label: item.assessment.windRisk.label,
-                                      color: StatusPill.forWindRisk(
-                                        item.assessment.windRisk,
-                                      ),
-                                    ),
-                                  ],
+                                Builder(
+                                  builder: (context) {
+                                    final agreement = _windowAgreement(fc);
+                                    final freezeLabel = _windowFreezeLabel(fc);
+                                    final windInfo =
+                                        _windowWindInfo(item, fc);
+                                    return Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        StatusPill(
+                                          label: agreement.label,
+                                          color: StatusPill.forSnowAgreement(
+                                            agreement,
+                                          ),
+                                        ),
+                                        StatusPill(
+                                          label: freezeLabel,
+                                          color: AppTheme.iceCyan,
+                                        ),
+                                        StatusPill(
+                                          label: windInfo.label,
+                                          color: StatusPill.forWindRisk(
+                                            windInfo.risk,
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ],
                             ],
@@ -224,6 +231,68 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
       case SnowWindow.d7:
         return modelTotals.next7dCm as double;
     }
+  }
+
+  SnowModelAgreement _windowAgreement(HillForecast fc) {
+    switch (_window) {
+      case SnowWindow.h24:
+        return fc.agreement24h;
+      case SnowWindow.h72:
+        return fc.agreement72h;
+      case SnowWindow.d7:
+        return fc.agreement7d;
+    }
+  }
+
+  int get _windowDayCount {
+    switch (_window) {
+      case SnowWindow.h24:
+        return 1;
+      case SnowWindow.h72:
+        return 3;
+      case SnowWindow.d7:
+        return 7;
+    }
+  }
+
+  String _windowFreezeLabel(HillForecast fc) {
+    if (fc.daily.isEmpty) {
+      return fc.currentFreezingLevelM != null
+          ? 'Freeze Now ${fc.currentFreezingLevelM!.round()}m'
+          : 'Freeze Now --';
+    }
+    double? minFreeze;
+    for (final day in fc.daily.take(_windowDayCount)) {
+      final f = day.minFreezingLevelM;
+      if (f != null && (minFreeze == null || f < minFreeze)) {
+        minFreeze = f;
+      }
+    }
+    return minFreeze != null ? 'Min Freeze ${minFreeze.round()}m' : 'Min Freeze --';
+  }
+
+  ({String label, WindHoldRisk risk}) _windowWindInfo(
+    HillSummaryItem item,
+    HillForecast fc,
+  ) {
+    if (fc.daily.isEmpty) {
+      return (
+        label: 'Wind Now: ${item.assessment.windRisk.label}',
+        risk: item.assessment.windRisk,
+      );
+    }
+    double? maxGust;
+    for (final day in fc.daily.take(_windowDayCount)) {
+      final g = day.maxSummitGustMph;
+      if (g != null && (maxGust == null || g > maxGust)) {
+        maxGust = g;
+      }
+    }
+    final risk = SendItCalculator.classifyWindRisk(
+      maxGust,
+      profile: WindProfile.forHill(item.hill),
+    );
+    return (label: 'Peak Wind: ${risk.label}', risk: risk);
   }
 }
 
