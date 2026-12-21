@@ -322,6 +322,7 @@ class _CoverageTab extends StatelessWidget {
               SizedBox(
                 height: 220,
                 child: FlutterMap(
+                  key: ValueKey('map_${hill.id}'),
                   options: MapOptions(
                     initialCenter: LatLng(hill.latitude, hill.longitude),
                     initialZoom: 13.0,
@@ -575,7 +576,7 @@ class _ForecastModelsTab extends StatelessWidget {
                     TextButton(
                       onPressed: () => ExternalLauncher.openUrl(
                         context,
-                        hill.mwisUrl ?? 'https://www.mwis.org.uk/',
+                        hill.mwisUrl ?? 'https://www.mwis.org.uk/forecasts/scottish',
                       ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -668,7 +669,7 @@ class _WebcamsRoadsTab extends StatefulWidget {
 }
 
 class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
-  int _refreshNonce = 0;
+  int _refreshNonce = DateTime.now().millisecondsSinceEpoch;
 
   String _cacheBustedUrl(String rawUrl) {
     final uri = Uri.parse(rawUrl);
@@ -751,12 +752,29 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
             ),
             if (hasStillCam)
               TextButton.icon(
-                onPressed: () => setState(() => _refreshNonce++),
+                onPressed: () => setState(
+                  () => _refreshNonce = DateTime.now().millisecondsSinceEpoch,
+                ),
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('Reload Cams'),
               ),
           ],
         ),
+        if (hill.id == 'cairngorm')
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                onPressed: () => ExternalLauncher.openUrl(
+                  context,
+                  'https://www.cairngormmountain.co.uk/live-webcams/',
+                ),
+                icon: const Icon(Icons.live_tv, size: 16),
+                label: const Text('Watch Live Feed'),
+              ),
+            ),
+          ),
         if (hill.webcams.isEmpty)
           const Card(
             child: Padding(

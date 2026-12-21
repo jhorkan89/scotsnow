@@ -28,17 +28,71 @@ class HillsCatalog {
           'https://www.cairngormmountain.co.uk/wp-content/uploads/2020/06/Favicon-150x150.png',
       monogram: 'CG',
       brandColorValue: 0xFF0284C7,
-      pisteMapUrl: 'https://www.cairngormmountain.co.uk/piste-map/',
+      pisteMapUrl:
+          'https://www.cairngormmountain.co.uk/wp-content/uploads/2023/10/CM-Piste-Map-2023.pdf',
       saisRegionName: 'Northern Cairngorms',
       saisUrl: 'https://www.sais.gov.uk/northern-cairngorms/',
-      mwisUrl: 'https://www.mwis.org.uk/scottish-forecast/EH/',
+      mwisUrl:
+          'https://www.mwis.org.uk/forecasts/scottish/cairngorms-np-and-monadhliath',
       webcams: [
         WebcamFeed(
-          title: 'Ptarmigan Top Station (1,097m)',
+          title: 'Base Station',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/BaseStation-full.jpg',
           pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
         ),
         WebcamFeed(
-          title: 'Base Station & Coire Cas',
+          title: 'Lower Slopes',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/cottamsway-full.jpg',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+        ),
+        WebcamFeed(
+          title: 'Fiacaill Ridge',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/fiacaillridge-full.jpg',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+        ),
+        WebcamFeed(
+          title: 'Gunbarrel',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/gunbarrel-full.jpg',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+        ),
+        WebcamFeed(
+          title: 'Loch Morlich',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/morlich-full.jpg',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+        ),
+        WebcamFeed(
+          title: 'Lower Carpark',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/lowercarpark-full.jpg',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+        ),
+        WebcamFeed(
+          title: 'Main Carpark',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/maincarpark-full.jpg',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+        ),
+        WebcamFeed(
+          title: 'Zigzags',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/zigzags-full.jpg',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+        ),
+        WebcamFeed(
+          title: 'White Lady',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/whitelady-full.jpg',
+          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+        ),
+        WebcamFeed(
+          title: 'Sunkid',
+          imageUrl:
+              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/sunkid-full.jpg',
           pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
         ),
       ],
@@ -70,11 +124,12 @@ class HillsCatalog {
       pisteMapUrl: 'https://www.ski-glenshee.co.uk/',
       saisRegionName: 'Southern Cairngorms',
       saisUrl: 'https://www.sais.gov.uk/southern-cairngorms/',
-      mwisUrl: 'https://www.mwis.org.uk/scottish-forecast/EH/',
+      mwisUrl:
+          'https://www.mwis.org.uk/forecasts/scottish/southeastern-highlands',
       webcams: [
         WebcamFeed(
-          title: 'Glenshee Cairnwell Base',
-          pageUrl: 'https://www.ski-glenshee.co.uk/Webcam',
+          title: 'Glenshee Live Slope Cam',
+          pageUrl: 'https://app.webcam-hd.com/ski-scotland/glenshee?lang=en',
         ),
         WebcamFeed(
           title: 'A93 Spittal of Glenshee & Snowroads',
@@ -114,17 +169,76 @@ class HillsCatalog {
           'https://www.glencoemountain.co.uk/wp-content/uploads/2026/12/cropped-android-chrome-512x512-1-192x192.png',
       monogram: 'GC',
       brandColorValue: 0xFF6366F1,
-      pisteMapUrl: 'https://www.glencoemountain.co.uk/snow-report/',
+      pisteMapUrl:
+          'https://www.glencoemountain.co.uk/wp-content/uploads/2026/11/A4-PisteMapdownload.pdf',
       saisRegionName: 'Glencoe',
       saisUrl: 'https://www.sais.gov.uk/glencoe/',
-      mwisUrl: 'https://www.mwis.org.uk/scottish-forecast/WH/',
+      mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/west-highlands',
       webcams: [
         WebcamFeed(
-          title: 'Main Basin & Flypaper',
+          title: 'Flypaper & East Ridge',
+          imageUrl:
+              'https://www.winterhighland.info/cams/glencoe/flypaper.jpeg',
           pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
         ),
         WebcamFeed(
-          title: 'Plateau & Access Chair',
+          title: 'Base of Access Chair & Downhill Bike Tracks',
+          imageUrl: 'https://www.winterhighland.info/cams/glencoe/base.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'Base of Access Chair (366m)',
+          imageUrl:
+              'https://www.winterhighland.info/cams/glencoe/base1200.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'Plateau Cafe Sledge Park (717m)',
+          imageUrl: 'https://www.winterhighland.info/cams/glencoe/sledge.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'Dryslope & Creag Dhubh',
+          imageUrl:
+              'https://www.winterhighland.info/cams/glencoe/dryslope.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'Cliffhanger Chair & Canyon',
+          imageUrl: 'https://www.winterhighland.info/cams/glencoe/cliffy.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'Rannoch Chairlift & East Ridge',
+          imageUrl:
+              'https://www.winterhighland.info/cams/glencoe/newchair.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'Top of the Access (671m)',
+          imageUrl:
+              'https://www.winterhighland.info/cams/glencoe/access2200.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'The Wall & Wall T-bar',
+          imageUrl: 'https://www.winterhighland.info/cams/glencoe/wall.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'The Spring Run',
+          imageUrl: 'https://www.winterhighland.info/cams/glencoe/spring.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'The Main Basin',
+          imageUrl:
+              'https://www.winterhighland.info/cams/glencoe/mainbasin.jpeg',
+          pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
+        ),
+        WebcamFeed(
+          title: 'Top of the Rannoch Triple (792m)',
+          imageUrl: 'https://www.winterhighland.info/cams/glencoe/rannoch.jpeg',
           pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
         ),
       ],
@@ -154,16 +268,12 @@ class HillsCatalog {
           'https://www.google.com/s2/favicons?sz=128&domain=nevisrange.co.uk',
       monogram: 'NR',
       brandColorValue: 0xFF8B5CF6,
-      pisteMapUrl: 'https://www.nevisrange.co.uk/mountain-report/',
+      pisteMapUrl:
+          'https://www.nevisrange.co.uk/wp-content/uploads/2026/02/WhatsApp-Image-2026-02-07-at-15.02.38.jpeg',
       saisRegionName: 'Lochaber',
       saisUrl: 'https://www.sais.gov.uk/lochaber/',
-      mwisUrl: 'https://www.mwis.org.uk/scottish-forecast/WH/',
-      webcams: [
-        WebcamFeed(
-          title: 'Aonach Mor Gondola Top Station',
-          pageUrl: 'https://www.nevisrange.co.uk/webcams/',
-        ),
-      ],
+      mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/west-highlands',
+      webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'A82 / Torlundy Access Road',
         gateName: 'Torlundy Car Park',
@@ -189,14 +299,15 @@ class HillsCatalog {
       logoUrl: 'https://www.google.com/s2/favicons?sz=128&domain=lecht.co.uk',
       monogram: 'LT',
       brandColorValue: 0xFF06B6D4,
-      pisteMapUrl: 'https://www.lecht.co.uk/',
+      pisteMapUrl: 'https://static.visitscotland.com/pdf/lecht-piste-map.pdf',
       saisRegionName: 'Southern Cairngorms',
       saisUrl: 'https://www.sais.gov.uk/southern-cairngorms/',
-      mwisUrl: 'https://www.mwis.org.uk/scottish-forecast/EH/',
+      mwisUrl:
+          'https://www.mwis.org.uk/forecasts/scottish/cairngorms-np-and-monadhliath',
       webcams: [
         WebcamFeed(
           title: 'Lecht Base & Penguin Slope',
-          pageUrl: 'https://www.lecht.co.uk/webcams',
+          pageUrl: 'https://app.webcam-hd.com/ski-scotland/the-lecht?lang=en',
         ),
         WebcamFeed(
           title: 'A939 Cock Bridge / Strathdon Snow Gate',
@@ -236,7 +347,7 @@ class HillsCatalog {
       pisteMapUrl: 'https://www.lowtherhills.scot/',
       saisRegionName: null,
       saisUrl: null,
-      mwisUrl: null,
+      mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/southern-uplands',
       webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'B797 Mennock Pass / Wanlockhead',
@@ -267,7 +378,7 @@ class HillsCatalog {
       pisteMapUrl: 'https://www.skiweardale.com/',
       saisRegionName: null,
       saisUrl: null,
-      mwisUrl: null,
+      mwisUrl: 'https://www.mwis.org.uk/forecasts/english-and-welsh',
       webcams: [
         WebcamFeed(
           title: 'Swinhope Moor Tow Line',
@@ -307,7 +418,7 @@ class HillsCatalog {
       pisteMapUrl: 'https://www.yadmoss.co.uk/',
       saisRegionName: null,
       saisUrl: null,
-      mwisUrl: null,
+      mwisUrl: 'https://www.mwis.org.uk/forecasts/english-and-welsh',
       webcams: [
         WebcamFeed(
           title: 'Yad Moss Poma Tow & Moor',
@@ -343,7 +454,7 @@ class HillsCatalog {
       pisteMapUrl: 'https://www.ski-allenheads.co.uk/',
       saisRegionName: null,
       saisUrl: null,
-      mwisUrl: null,
+      mwisUrl: 'https://www.mwis.org.uk/forecasts/english-and-welsh',
       webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'B6295 Allenheads Village',
@@ -373,7 +484,7 @@ class HillsCatalog {
       pisteMapUrl: 'https://www.ldscsnowski.co.uk/',
       saisRegionName: null,
       saisUrl: null,
-      mwisUrl: 'https://www.mwis.org.uk/english-welsh-forecast/LD/',
+      mwisUrl: 'https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district',
       webcams: [
         WebcamFeed(
           title: 'Raise Hut & Tow (Requires 1hr Hike-In)',

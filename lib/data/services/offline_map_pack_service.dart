@@ -15,6 +15,7 @@ class OfflineMapPackService {
   /// Tests set this to `false` so no native cache isolates/storage are started.
   static bool diskCacheEnabled = true;
 
+  static final http.Client _sharedHttpClient = http.Client();
   static TileProvider? _sharedProvider;
 
   static MapCachingProvider? _cachingProvider() {
@@ -31,10 +32,12 @@ class OfflineMapPackService {
 
   /// Creates a [NetworkTileProvider] backed by flutter_map's 7-day disk cache.
   ///
-  /// A single shared instance is reused so map rebuilds never spawn new
-  /// providers or HTTP clients.
+  /// Passing a persistent [httpClient] prevents [TileLayer.dispose] from
+  /// closing the shared HTTP client when switching hills or tabs.
   static TileProvider createCachedTileProvider() {
     return _sharedProvider ??= NetworkTileProvider(
+      httpClient: _sharedHttpClient,
+      headers: {'User-Agent': 'ScotSnow/1.2 (uk.co.scotsnow.app)'},
       cachingProvider:
           diskCacheEnabled ? _cachingProvider() : DisabledMapCachingProvider(),
       silenceExceptions: true,
