@@ -41,40 +41,58 @@ class _RadarScreenState extends State<RadarScreen> {
   RadarLayerMode _layerMode = RadarLayerMode.liveRadar;
   bool _showPistes = false;
   bool _isPlaying = false;
+  bool _isLoadingRadar = true;
   String _host = 'https://tilecache.rainviewer.com';
   List<RadarFrame> _frames = const [];
   int _frameIndex = 0;
   String? _radarError;
   Timer? _animTimer;
   late final TileProvider _cachedTileProvider;
+  late final TileProvider _liveRadarTileProvider;
 
   @override
   void initState() {
     super.initState();
     _cachedTileProvider = OfflineMapPackService.createCachedTileProvider();
+    _liveRadarTileProvider = NetworkTileProvider(
+      cachingProvider: DisabledMapCachingProvider(),
+      silenceExceptions: true,
+    );
     _loadRadar();
   }
 
   @override
   void dispose() {
     _animTimer?.cancel();
+    _liveRadarTileProvider.dispose();
     super.dispose();
   }
 
   Future<void> _loadRadar() async {
+    setState(() {
+      _isLoadingRadar = true;
+    });
     try {
       final result = await widget.radarRepository.loadRadar();
       if (!mounted) return;
       setState(() {
+        _isLoadingRadar = false;
         _host = result.host;
         _frames = result.frames;
         _frameIndex = result.frames.isEmpty ? 0 : result.frames.length - 1;
-        _radarError = null;
+        _radarError = result.frames.isEmpty
+            ? 'No recent radar frames available — hill pins active.'
+            : null;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _radarError = 'Radar offline — cached map & hill pins active.';
+        _isLoadingRadar = false;
+        _frames = const [];
+        _isPlaying = false;
+        _animTimer?.cancel();
+        _radarError =
+            'Live radar offline or cache expired (>2h) — base map & hill pins active.';
       });
     }
   }
@@ -84,7 +102,7 @@ class _RadarScreenState extends State<RadarScreen> {
     setState(() => _isPlaying = !_isPlaying);
     _animTimer?.cancel();
     if (_isPlaying) {
-      _animTimer = Timer.periodic(const Duration(milliseconds: 700), (_) {
+      _animTimer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
         if (!mounted || _frames.isEmpty) return;
         setState(() {
           _frameIndex = (_frameIndex + 1) % _frames.length;
@@ -177,7 +195,7 @@ class _RadarScreenState extends State<RadarScreen> {
                       key: ValueKey(activeFrame.path),
                       urlTemplate: activeFrame.tileUrlTemplate(_host),
                       userAgentPackageName: 'uk.co.scotsnow.app',
-                      tileProvider: _cachedTileProvider,
+                      tileProvider: _liveRadarTileProvider,
                       maxNativeZoom: 7,
                       maxZoom: 13,
                       tileDisplay: const TileDisplay.fadeIn(
@@ -271,6 +289,16 @@ class _RadarScreenState extends State<RadarScreen> {
                         child: StatusPill(
                           label: _radarError!,
                           color: AppTheme.amberWarn,
+                        ),
+                      )
+                    else if (_layerMode == RadarLayerMode.liveRadar &&
+                        _isLoadingRadar &&
+                        _frames.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: StatusPill(
+                          label: 'Loading live radar...',
+                          color: AppTheme.iceCyan,
                         ),
                       ),
                   ],
@@ -375,8 +403,8 @@ class _RadarScreenState extends State<RadarScreen> {
         final snow = item.forecast?.consensus72hSnowCm ?? 0;
         return '$shortName ${snow.toStringAsFixed(0)}cm';
       case RadarLayerMode.windGusts:
-        final gust = item.forecast?.summitCurrent.gustMph ?? 0;
-        return '$shortName ${gust.round()}mph';
+        final gust = item.forecast?.summitCurrent.gustMph;
+        return gust != null ? '$shortName ${gust.round()}mph' : shortName;
     }
   }
 
@@ -418,8 +446,9 @@ class _RadarScreenState extends State<RadarScreen> {
                     ),
                   if (fc != null)
                     StatusPill(
-                      label:
-                          'Summit Gust: ${fc.summitCurrent.gustMph.round()}mph',
+                      label: fc.summitCurrent.gustMph != null
+                          ? 'Summit Gust: ${fc.summitCurrent.gustMph!.round()}mph'
+                          : 'Summit Gust: --',
                       color: StatusPill.forWindRisk(item.assessment.windRisk),
                     ),
                 ],

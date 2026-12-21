@@ -29,8 +29,10 @@ class OpenMeteoService {
 
   final http.Client _client;
 
-  static const String _hourlyVars =
+  static const String _baseHourlyVars =
       'temperature_2m,apparent_temperature,snowfall,snow_depth,wind_speed_10m,wind_gusts_10m,freezing_level_height,weather_code';
+  static const String _summitHourlyVars =
+      '$_baseHourlyVars,visibility,cloud_cover_low,cloud_cover';
   static const String _models = 'ukmo_seamless,ecmwf_ifs025,gfs_seamless';
 
   Future<({String baseJson, String summitJson})> fetchRawBatches(
@@ -85,12 +87,14 @@ class OpenMeteoService {
         .map((h) => (useSummit ? h.summitElevationM : h.baseElevationM).toString())
         .join(',');
 
+    final hourlyVars = useSummit ? _summitHourlyVars : _baseHourlyVars;
+
     return Uri.parse(
       'https://api.open-meteo.com/v1/forecast'
       '?latitude=$lats'
       '&longitude=$lons'
       '&elevation=$elevs'
-      '&hourly=$_hourlyVars'
+      '&hourly=$hourlyVars'
       '&models=$_models'
       '&forecast_days=7'
       '&wind_speed_unit=mph'
@@ -131,10 +135,11 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
     final currentIndex = _findCurrentHourIndex(times, fetchedAt);
 
     final baseSnapshot = _snapshotAt(baseHourly, currentIndex);
-    final summitSnapshot = _snapshotAt(summitHourly, currentIndex);
+    final summitSnapshot =
+        _snapshotAt(summitHourly, currentIndex, includeVisibility: true);
 
     // Verified live: freezing_level_height_ukmo_seamless is populated ~58h,
-    // ecmwf is null, gfs is 168h. Fall back from UKMO to GFS.
+    // ecmwf is null, gfs is 168h. Fall back from UKMO to GFS; keep null if missing.
     final freezingNow = _doubleAt(
           summitHourly['freezing_level_height_ukmo_seamless'],
           currentIndex,
@@ -142,8 +147,7 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
         _doubleAt(
           summitHourly['freezing_level_height_gfs_seamless'],
           currentIndex,
-        ) ??
-        900.0;
+        );
 
     // Verified live: snow_depth_ukmo_seamless is 100% null, and snow_depth is
     // returned in METRES (m), whereas snowfall is in CENTIMETRES (cm).
@@ -154,8 +158,7 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
         _doubleAt(
           summitHourly['snow_depth_gfs_seamless'],
           currentIndex,
-        ) ??
-        0.0;
+        );
 
     final ukmoTotals = _computeModelTotals(
       modelId: 'ukmo',
@@ -191,7 +194,7 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       baseCurrent: baseSnapshot,
       summitCurrent: summitSnapshot,
       currentFreezingLevelM: freezingNow,
-      modelSnowDepthCm: snowDepthM * 100.0,
+      modelSnowDepthCm: snowDepthM != null ? snowDepthM * 100.0 : null,
       models: [ukmoTotals, ecmwfTotals, gfsTotals],
       daily: daily,
     );
@@ -211,27 +214,49 @@ int _findCurrentHourIndex(List<String> times, DateTime reference) {
   return 0;
 }
 
-ElevationWeatherSnapshot _snapshotAt(Map<String, dynamic> hourly, int idx) {
+ElevationWeatherSnapshot _snapshotAt(
+  Map<String, dynamic> hourly,
+  int idx, {
+  bool includeVisibility = false,
+}) {
   final temp = _doubleAt(hourly['temperature_2m_ukmo_seamless'], idx) ??
       _doubleAt(hourly['temperature_2m_ecmwf_ifs025'], idx) ??
-      _doubleAt(hourly['temperature_2m_gfs_seamless'], idx) ??
-      0.0;
+      _doubleAt(hourly['temperature_2m_gfs_seamless'], idx);
   final feels = _doubleAt(hourly['apparent_temperature_ukmo_seamless'], idx) ??
       _doubleAt(hourly['apparent_temperature_ecmwf_ifs025'], idx) ??
-      _doubleAt(hourly['apparent_temperature_gfs_seamless'], idx) ??
-      temp;
+      _doubleAt(hourly['apparent_temperature_gfs_seamless'], idx);
   final wind = _doubleAt(hourly['wind_speed_10m_ukmo_seamless'], idx) ??
       _doubleAt(hourly['wind_speed_10m_ecmwf_ifs025'], idx) ??
-      _doubleAt(hourly['wind_speed_10m_gfs_seamless'], idx) ??
-      0.0;
+      _doubleAt(hourly['wind_speed_10m_gfs_seamless'], idx);
   final gust = _doubleAt(hourly['wind_gusts_10m_ukmo_seamless'], idx) ??
       _doubleAt(hourly['wind_gusts_10m_ecmwf_ifs025'], idx) ??
-      _doubleAt(hourly['wind_gusts_10m_gfs_seamless'], idx) ??
-      wind;
+      _doubleAt(hourly['wind_gusts_10m_gfs_seamless'], idx);
   final code = (_doubleAt(hourly['weather_code_ukmo_seamless'], idx) ??
           _doubleAt(hourly['weather_code_ecmwf_ifs025'], idx) ??
-          0.0)
-      .round();
+          _doubleAt(hourly['weather_code_gfs_seamless'], idx))
+      ?.round();
+
+  double? visibilityM;
+  double? cloudCoverLowPct;
+  double? cloudCoverPct;
+  var visibilityTier = SummitVisibility.unknown;
+
+  if (includeVisibility) {
+    // Verified live: visibility_ecmwf_ifs025 is 100% null; fall back UKMO -> GFS.
+    visibilityM = _doubleAt(hourly['visibility_ukmo_seamless'], idx) ??
+        _doubleAt(hourly['visibility_gfs_seamless'], idx);
+    cloudCoverLowPct =
+        _doubleAt(hourly['cloud_cover_low_ukmo_seamless'], idx) ??
+            _doubleAt(hourly['cloud_cover_low_ecmwf_ifs025'], idx) ??
+            _doubleAt(hourly['cloud_cover_low_gfs_seamless'], idx);
+    cloudCoverPct = _doubleAt(hourly['cloud_cover_ukmo_seamless'], idx) ??
+        _doubleAt(hourly['cloud_cover_ecmwf_ifs025'], idx) ??
+        _doubleAt(hourly['cloud_cover_gfs_seamless'], idx);
+    visibilityTier = SummitVisibility.classify(
+      visibilityM: visibilityM,
+      cloudCoverLowPct: cloudCoverLowPct,
+    );
+  }
 
   return ElevationWeatherSnapshot(
     tempC: temp,
@@ -239,6 +264,10 @@ ElevationWeatherSnapshot _snapshotAt(Map<String, dynamic> hourly, int idx) {
     windMph: wind,
     gustMph: gust,
     weatherCode: code,
+    visibilityM: visibilityM,
+    cloudCoverLowPct: cloudCoverLowPct,
+    cloudCoverPct: cloudCoverPct,
+    visibilityTier: visibilityTier,
   );
 }
 
@@ -299,26 +328,56 @@ List<DailyMountainSummary> _computeDailySummaries({
         ? (DateTime.tryParse(times[start]) ?? fallbackDate.add(Duration(days: day)))
         : fallbackDate.add(Duration(days: day));
 
-    var minTemp = 99.0;
-    var maxGust = 0.0;
-    var minFreeze = 9999.0;
+    double? minTemp;
+    double? maxGust;
+    double? minFreeze;
+    var visSum = 0.0;
+    var visCount = 0;
+    var lowCloudSum = 0.0;
+    var lowCloudCount = 0;
 
     for (var i = start; i < end; i++) {
+      // Filter riding metrics to UK daylight hours (09:00–16:00).
+      final hour = DateTime.tryParse(times[i])?.hour;
+      if (hour == null || hour < 9 || hour > 16) continue;
+
       final t = _doubleAt(summitHourly['temperature_2m_ukmo_seamless'], i) ??
           _doubleAt(summitHourly['temperature_2m_ecmwf_ifs025'], i) ??
           _doubleAt(summitHourly['temperature_2m_gfs_seamless'], i);
-      if (t != null && t < minTemp) minTemp = t;
+      if (t != null && (minTemp == null || t < minTemp)) minTemp = t;
 
       final g = _doubleAt(summitHourly['wind_gusts_10m_ukmo_seamless'], i) ??
           _doubleAt(summitHourly['wind_gusts_10m_ecmwf_ifs025'], i) ??
           _doubleAt(summitHourly['wind_gusts_10m_gfs_seamless'], i);
-      if (g != null && g > maxGust) maxGust = g;
+      if (g != null && (maxGust == null || g > maxGust)) maxGust = g;
 
       final f =
           _doubleAt(summitHourly['freezing_level_height_ukmo_seamless'], i) ??
               _doubleAt(summitHourly['freezing_level_height_gfs_seamless'], i);
-      if (f != null && f < minFreeze) minFreeze = f;
+      if (f != null && (minFreeze == null || f < minFreeze)) minFreeze = f;
+
+      final v = _doubleAt(summitHourly['visibility_ukmo_seamless'], i) ??
+          _doubleAt(summitHourly['visibility_gfs_seamless'], i);
+      if (v != null) {
+        visSum += v;
+        visCount++;
+      }
+
+      final lc =
+          _doubleAt(summitHourly['cloud_cover_low_ukmo_seamless'], i) ??
+              _doubleAt(summitHourly['cloud_cover_low_ecmwf_ifs025'], i) ??
+              _doubleAt(summitHourly['cloud_cover_low_gfs_seamless'], i);
+      if (lc != null) {
+        lowCloudSum += lc;
+        lowCloudCount++;
+      }
     }
+
+    final daylightVisibility = SummitVisibility.classify(
+      visibilityM: visCount > 0 ? visSum / visCount : null,
+      cloudCoverLowPct:
+          lowCloudCount > 0 ? lowCloudSum / lowCloudCount : null,
+    );
 
     summaries.add(
       DailyMountainSummary(
@@ -326,9 +385,10 @@ List<DailyMountainSummary> _computeDailySummaries({
         ukmoSnowCm: ukmoDaily[day],
         ecmwfSnowCm: ecmwfDaily[day],
         gfsSnowCm: gfsDaily[day],
-        minSummitTempC: minTemp == 99.0 ? 0.0 : minTemp,
+        minSummitTempC: minTemp,
         maxSummitGustMph: maxGust,
-        minFreezingLevelM: minFreeze == 9999.0 ? 800.0 : minFreeze,
+        minFreezingLevelM: minFreeze,
+        visibility: daylightVisibility,
       ),
     );
   }

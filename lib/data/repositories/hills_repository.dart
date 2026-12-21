@@ -129,6 +129,8 @@ class RadarRepository {
     this._preferencesService,
   });
 
+  static const Duration _maxRadarCacheAge = Duration(hours: 2);
+
   final RainViewerService _rainViewerService;
   final PreferencesService? _preferencesService;
 
@@ -142,7 +144,8 @@ class RadarRepository {
       return _rainViewerService.parseRadarJson(rawJson);
     } catch (_) {
       final cached = _preferencesService?.getCachedRadarJson();
-      if (cached != null) {
+      if (cached != null &&
+          DateTime.now().difference(cached.fetchedAt) <= _maxRadarCacheAge) {
         return _rainViewerService.parseRadarJson(cached.rawJson);
       }
       rethrow;

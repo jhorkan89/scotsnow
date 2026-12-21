@@ -2,26 +2,53 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scotsnow/data/catalog/hills_catalog.dart';
+import 'package:scotsnow/data/repositories/hills_repository.dart';
 import 'package:scotsnow/data/services/home_widget_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
+import 'package:scotsnow/data/services/rainviewer_service.dart';
 import 'package:scotsnow/domain/models/hill_coverage.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FailingRainViewerService extends RainViewerService {
+  @override
+  Future<String> fetchRawRadarJson() => Future.error(Exception('offline'));
+}
 
 void main() {
-  test('All 10 natural-snow hills report honest unverified lift status', () {
+  test('All 10 natural-snow hills report honest unverified lift & unknown road status', () {
     final seed = HillsCatalog.seedCoverage();
     for (final hill in HillsCatalog.allHills) {
       final cov = seed[hill.id]!;
       if (hill.category.isRealSnow) {
         expect(cov.operationStatus, LiftOperationStatus.unverified);
+        expect(cov.roadStatus, RoadGateStatus.unknown);
         expect(cov.hasLiveLiftData, isFalse);
         expect(cov.liftsOpen, 0);
       } else {
         expect(cov.operationStatus, LiftOperationStatus.open);
+        expect(cov.roadStatus, RoadGateStatus.open);
         expect(cov.hasLiveLiftData, isTrue);
       }
     }
+
+    final unknownCov = HillCoverage(
+      hillId: 'glenshee',
+      operationStatus: LiftOperationStatus.unknown,
+      liftsOpen: 0,
+      liftsTotal: 22,
+      runsOpen: 0,
+      runsTotal: 36,
+      baseDepthCm: 0,
+      upperDepthCm: 0,
+      surfaceSummary: '',
+      reporterNote: '',
+      roadStatus: RoadGateStatus.unknown,
+      roadNote: '',
+      updatedAt: DateTime(2026, 12, 21),
+    );
+    expect(unknownCov.hasLiveLiftData, isFalse);
   });
 
   test('Verified Instagram handles & logos are populated accurately', () {
@@ -83,5 +110,76 @@ void main() {
     final rules = rulesJson['rules'] as List<dynamic>;
     expect(rules.length, 1);
     expect((rules.first as Map<String, dynamic>)['id'], 'glenshee');
+  });
+
+  test('Webcam & road catalog cleans placeholder JPGs and keeps verified Snow Gate stills', () {
+    for (final emptyId in const [
+      'lowther_hills',
+      'allenheads',
+      'hillend',
+      'aberdeen',
+      'bearsden',
+      'silksworth',
+    ]) {
+      expect(HillsCatalog.findById(emptyId)!.webcams, isEmpty);
+    }
+
+    final weardale = HillsCatalog.findById('weardale')!;
+    final yadMoss = HillsCatalog.findById('yad_moss')!;
+    expect(
+      weardale.roadAccess.trafficUrl,
+      'https://www.durham.gov.uk/weathercameras',
+    );
+    expect(
+      yadMoss.roadAccess.trafficUrl,
+      'https://www.durham.gov.uk/weathercameras',
+    );
+    expect(
+      weardale.webcams.first.pageUrl,
+      'https://www.skiweardale.com/ski/current.aspx',
+    );
+    expect(yadMoss.webcams.first.pageUrl, 'https://yadmoss.co.uk/webcams');
+
+    final nonNullStillUrls = <String>[];
+    for (final hill in HillsCatalog.allHills) {
+      for (final cam in hill.webcams) {
+        if (cam.imageUrl != null) {
+          nonNullStillUrls.add(cam.imageUrl!);
+        }
+      }
+    }
+    expect(
+      nonNullStillUrls,
+      unorderedEquals([
+        'https://www.snowgatecameras.co.uk/braemar/image.jpg',
+        'https://www.snowgatecameras.co.uk/strathdon/image.jpg',
+      ]),
+    );
+  });
+
+  test('RadarRepository enforces 2-hour max age on cached RainViewer manifest', () async {
+    const sampleJson =
+        '{"host":"https://tilecache.rainviewer.com","radar":{"past":[{"time":1700000000,"path":"/v2/radar/1700000000"}]}}';
+    SharedPreferences.setMockInitialValues({});
+    final prefs = PreferencesService(await SharedPreferences.getInstance());
+    final repo = RadarRepository(
+      rainViewerService: _FailingRainViewerService(),
+      preferencesService: prefs,
+    );
+
+    // Fresh (< 2h) cache succeeds when offline.
+    await prefs.saveRadarCache(
+      rawJson: sampleJson,
+      fetchedAt: DateTime.now().subtract(const Duration(minutes: 45)),
+    );
+    final fresh = await repo.loadRadar();
+    expect(fresh.frames.length, 1);
+
+    // Stale (> 2h) cache rethrows so stale 404 paths are not used.
+    await prefs.saveRadarCache(
+      rawJson: sampleJson,
+      fetchedAt: DateTime.now().subtract(const Duration(hours: 3)),
+    );
+    await expectLater(repo.loadRadar(), throwsException);
   });
 }

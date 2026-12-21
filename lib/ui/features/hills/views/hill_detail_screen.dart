@@ -6,11 +6,13 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
-import 'package:scotsnow/domain/models/hill_coverage.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
+import 'package:scotsnow/domain/models/ski_hill.dart';
+import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/qa_simulation_banner.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 
@@ -40,8 +42,10 @@ class HillDetailScreen extends StatelessWidget {
         }
 
         final hill = summary.hill;
+        final isRealSnow = hill.category.isRealSnow;
         return DefaultTabController(
-          length: 4,
+          key: ValueKey('${hill.id}_${isRealSnow ? 4 : 3}'),
+          length: isRealSnow ? 4 : 3,
           child: Scaffold(
             appBar: AppBar(
               title: Row(
@@ -79,22 +83,47 @@ class HillDetailScreen extends StatelessWidget {
                   onPressed: () => viewModel.toggleFavourite(hill.id),
                 ),
               ],
-              bottom: const TabBar(
+              bottom: TabBar(
                 isScrollable: true,
-                tabs: [
-                  Tab(text: 'Coverage & Piste'),
-                  Tab(text: 'Forecast & Models'),
-                  Tab(text: 'Webcams & Roads'),
-                  Tab(text: 'Socials & Alerts'),
-                ],
+                tabs: isRealSnow
+                    ? const [
+                        Tab(text: 'Forecast'),
+                        Tab(text: 'Lifts & Map'),
+                        Tab(text: 'Cams & Roads'),
+                        Tab(text: 'Socials & Alerts'),
+                      ]
+                    : const [
+                        Tab(text: 'Forecast'),
+                        Tab(text: 'Venue & Map'),
+                        Tab(text: 'Socials & Alerts'),
+                      ],
               ),
             ),
-            body: TabBarView(
+            body: Column(
               children: [
-                _CoverageTab(summary: summary),
-                _ForecastModelsTab(summary: summary),
-                _WebcamsRoadsTab(summary: summary),
-                _SocialsAlertsTab(summary: summary, viewModel: viewModel),
+                QaSimulationBanner(viewModel: viewModel),
+                Expanded(
+                  child: TabBarView(
+                    children: isRealSnow
+                        ? [
+                            _ForecastModelsTab(summary: summary),
+                            _CoverageTab(summary: summary),
+                            _WebcamsRoadsTab(summary: summary),
+                            _SocialsAlertsTab(
+                              summary: summary,
+                              viewModel: viewModel,
+                            ),
+                          ]
+                        : [
+                            _ForecastModelsTab(summary: summary),
+                            _CoverageTab(summary: summary),
+                            _SocialsAlertsTab(
+                              summary: summary,
+                              viewModel: viewModel,
+                            ),
+                          ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -130,12 +159,6 @@ class _CoverageTab extends StatelessWidget {
                       label: cov.operationStatus.label,
                       color: liftColor,
                     ),
-                    const SizedBox(width: 8),
-                    if (!cov.hasLiveLiftData)
-                      const StatusPill(
-                        label: 'Scraper Coming Phase 2',
-                        color: AppTheme.powderViolet,
-                      ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -165,14 +188,11 @@ class _CoverageTab extends StatelessWidget {
                   ),
                 ] else ...[
                   Text(
-                    'Total Venue Infrastructure: ${hill.totalLifts} lifts/tows • ${hill.totalRuns} runs',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'We removed placeholder lift numbers so you never see inaccurate counts. '
-                    'Open-Meteo weather, gusts & snowfall are 100% live; tap below to check today\'s official resort lift list.',
-                    style: TextStyle(fontSize: 12),
+                    '${hill.totalLifts} lifts • ${hill.totalRuns} runs total. Live lift scraping arrives in Phase 2.',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
                 if (cov.hasLiveLiftData && hill.category.isRealSnow) ...[
@@ -195,23 +215,25 @@ class _CoverageTab extends StatelessWidget {
                     ],
                   ),
                 ],
-                const SizedBox(height: 12),
-                Text(
-                  cov.surfaceSummary,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                if (cov.reporterNote.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                if (cov.hasLiveLiftData) ...[
+                  const SizedBox(height: 12),
                   Text(
-                    cov.reporterNote,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.72),
-                    ),
+                    cov.surfaceSummary,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
+                  if (cov.reporterNote.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      cov.reporterNote,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ],
                 ],
                 const SizedBox(height: 12),
                 Wrap(
@@ -353,15 +375,70 @@ class _ForecastModelsTab extends StatelessWidget {
       );
     }
 
-    final freezeRatio = hill.verticalDropM <= 0
+    final freezeM = fc.currentFreezingLevelM;
+    final freezeRatio = (freezeM == null || hill.verticalDropM <= 0)
         ? 0.5
-        : ((fc.currentFreezingLevelM - hill.baseElevationM) /
-                hill.verticalDropM)
+        : ((freezeM - hill.baseElevationM) / hill.verticalDropM)
             .clamp(0.0, 1.0);
+    final freezeLabel = freezeM != null ? '${freezeM.round()}m' : '--';
+    final depthLabel = fc.modelSnowDepthCm != null
+        ? '${fc.modelSnowDepthCm!.toStringAsFixed(0)} cm'
+        : '--';
+    final outlook = SendItCalculator.bestDayOutlook(
+      hill: hill,
+      forecast: fc,
+      coverage: summary.coverage,
+      liveAssessment: summary.assessment,
+    );
+    final visibilityTier = fc.summitCurrent.visibilityTier;
+    final visColor = switch (visibilityTier) {
+      SummitVisibility.good => AppTheme.emeraldOpen,
+      SummitVisibility.patchy => AppTheme.amberWarn,
+      SummitVisibility.poor => AppTheme.crimsonAlert,
+      SummitVisibility.unknown => const Color(0xFF64748B),
+    };
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (outlook != null) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Best Weather Day',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      StatusPill(
+                        label: 'Weather Outlook Only',
+                        color: AppTheme.iceCyan,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    outlook.bannerSummary,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -392,11 +469,20 @@ class _ForecastModelsTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Freezing Level: ${fc.currentFreezingLevelM.round()}m  '
-                  '(Model snow depth: ${fc.modelSnowDepthCm.toStringAsFixed(0)} cm)',
+                  'Freezing Level: $freezeLabel  '
+                  '(Est. model snow depth: $depthLabel — not measured)',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Est. Wind Disruption: ${summary.assessment.windRisk.label} — verify with official lift report',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: StatusPill.forWindRisk(summary.assessment.windRisk),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -404,7 +490,7 @@ class _ForecastModelsTab extends StatelessWidget {
                   value: freezeRatio,
                   minHeight: 10,
                   borderRadius: BorderRadius.circular(8),
-                  color: fc.currentFreezingLevelM <= hill.baseElevationM
+                  color: (freezeM != null && freezeM <= hill.baseElevationM)
                       ? AppTheme.iceCyan
                       : AppTheme.amberWarn,
                 ),
@@ -416,6 +502,59 @@ class _ForecastModelsTab extends StatelessWidget {
                         style: const TextStyle(fontSize: 11)),
                     Text('Summit ${hill.summitElevationM}m',
                         style: const TextStyle(fontSize: 11)),
+                  ],
+                ),
+                const Divider(height: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Est. Summit Visibility',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${visibilityTier.label} — ${visibilityTier.description}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: visColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (hill.category != HillCategory.drySlopes)
+                      TextButton(
+                        onPressed: () {
+                          DefaultTabController.maybeOf(context)?.animateTo(2);
+                        },
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('Webcams', style: TextStyle(fontSize: 12)),
+                      ),
+                    TextButton(
+                      onPressed: () => ExternalLauncher.openUrl(
+                        context,
+                        hill.mwisUrl ?? 'https://www.mwis.org.uk/',
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text('MWIS', style: TextStyle(fontSize: 12)),
+                    ),
                   ],
                 ),
               ],
@@ -441,12 +580,8 @@ class _ForecastModelsTab extends StatelessWidget {
                       ),
                     ),
                     StatusPill(
-                      label: fc.modelsAgreeOnDump
-                          ? 'Models Agree'
-                          : 'Spread ${fc.modelSpread7dCm.toStringAsFixed(0)}cm',
-                      color: fc.modelsAgreeOnDump
-                          ? AppTheme.emeraldOpen
-                          : AppTheme.powderViolet,
+                      label: fc.agreement7d.label,
+                      color: StatusPill.forSnowAgreement(fc.agreement7d),
                     ),
                   ],
                 ),
@@ -502,10 +637,35 @@ class _WebcamsRoadsTab extends StatefulWidget {
 class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
   int _refreshNonce = 0;
 
+  String _cacheBustedUrl(String rawUrl) {
+    final uri = Uri.parse(rawUrl);
+    return uri.replace(
+      queryParameters: {
+        ...uri.queryParameters,
+        't': '$_refreshNonce',
+      },
+    ).toString();
+  }
+
+  Widget _buildOpenCamRow(BuildContext context, WebcamFeed cam) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton.tonalIcon(
+          onPressed: () => ExternalLauncher.openUrl(context, cam.pageUrl),
+          icon: const Icon(Icons.open_in_new, size: 16),
+          label: const Text('Open Live Cam'),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hill = widget.summary.hill;
     final cov = widget.summary.coverage;
+    final hasStillCam = hill.webcams.any((c) => c.imageUrl != null);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -531,9 +691,7 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                 const SizedBox(height: 8),
                 StatusPill(
                   label: cov.roadStatus.label,
-                  color: cov.roadStatus == RoadGateStatus.open
-                      ? AppTheme.emeraldOpen
-                      : AppTheme.amberWarn,
+                  color: StatusPill.forRoadStatus(cov.roadStatus),
                 ),
                 const SizedBox(height: 8),
                 Text(hill.roadAccess.statusSummary),
@@ -558,18 +716,21 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
               'Slope & Pass Webcams',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
-            TextButton.icon(
-              onPressed: () => setState(() => _refreshNonce++),
-              icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('Reload Cams'),
-            ),
+            if (hasStillCam)
+              TextButton.icon(
+                onPressed: () => setState(() => _refreshNonce++),
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Reload Cams'),
+              ),
           ],
         ),
         if (hill.webcams.isEmpty)
           const Card(
             child: Padding(
               padding: EdgeInsets.all(16),
-              child: Text('No live slope webcams listed for this dry slope.'),
+              child: Text(
+                'No public slope webcams listed for this venue — check club socials or the road feed above.',
+              ),
             ),
           )
         else
@@ -591,45 +752,25 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                         cam.title,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      trailing: TextButton(
-                        onPressed: () =>
-                            ExternalLauncher.openUrl(context, cam.pageUrl),
-                        child: const Text('Live Page'),
-                      ),
+                      trailing: cam.imageUrl != null
+                          ? TextButton(
+                              onPressed: () =>
+                                  ExternalLauncher.openUrl(context, cam.pageUrl),
+                              child: const Text('Live Page'),
+                            )
+                          : null,
                     ),
-                    AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Image.network(
-                        '${cam.imageUrl}?t=$_refreshNonce',
+                    if (cam.imageUrl == null)
+                      _buildOpenCamRow(context, cam)
+                    else
+                      Image.network(
+                        _cacheBustedUrl(cam.imageUrl!),
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.videocam_off_outlined, size: 28),
-                              const SizedBox(height: 6),
-                              const Text(
-                                'Direct camera image protected or stream-only.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              const SizedBox(height: 6),
-                              OutlinedButton(
-                                onPressed: () => ExternalLauncher.openUrl(
-                                  context,
-                                  cam.pageUrl,
-                                ),
-                                child: const Text('Open Live Webcam Page'),
-                              ),
-                            ],
-                          ),
-                        ),
+                        frameBuilder: (context, child, frame, _) =>
+                            AspectRatio(aspectRatio: 16 / 9, child: child),
+                        errorBuilder: (context, _, _) =>
+                            _buildOpenCamRow(context, cam),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -847,16 +988,20 @@ class _ElevationBox extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${snapshot.tempC.toStringAsFixed(1)}°C',
+            snapshot.tempC != null
+                ? '${snapshot.tempC!.toStringAsFixed(1)}°C'
+                : '--',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
           Text(
-            'Feels ${snapshot.feelsLikeC.round()}°C',
+            snapshot.feelsLikeC != null
+                ? 'Feels ${snapshot.feelsLikeC!.round()}°C'
+                : 'Feels --',
             style: const TextStyle(fontSize: 11),
           ),
           const SizedBox(height: 4),
           Text(
-            'Wind ${snapshot.windMph.round()} mph (Gust ${snapshot.gustMph.round()})',
+            'Wind ${snapshot.windMph?.round() ?? '--'} mph (Gust ${snapshot.gustMph?.round() ?? '--'})',
             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
           ),
         ],
@@ -934,7 +1079,9 @@ class _DailyModelBarRow extends StatelessWidget {
           SizedBox(
             width: 90,
             child: Text(
-              '${day.averageSnowCm.toStringAsFixed(1)}cm • ${day.maxSummitGustMph.round()}mph',
+              day.maxSummitGustMph != null
+                  ? '${day.averageSnowCm.toStringAsFixed(1)}cm • ${day.maxSummitGustMph!.round()}mph'
+                  : '${day.averageSnowCm.toStringAsFixed(1)}cm • --mph',
               textAlign: TextAlign.right,
               style: const TextStyle(fontSize: 11),
             ),

@@ -31,6 +31,17 @@ enum HillSortMode {
   final String label;
 }
 
+/// In-memory QA scenario presets for testing extreme mountain verdicts on device.
+enum QaSimulationPreset {
+  live('Live Data'),
+  bigSnowDump('Big Snow Dump'),
+  stormLockout('Storm Lockout'),
+  brokenTelemetry('Broken Telemetry');
+
+  const QaSimulationPreset(this.label);
+  final String label;
+}
+
 /// Combined view model item for a single hill.
 class HillSummaryItem {
   const HillSummaryItem({
@@ -82,6 +93,7 @@ class AppStateViewModel extends ChangeNotifier {
 
   HillFilterMode _filterMode = HillFilterMode.all;
   HillSortMode _sortMode = HillSortMode.bestConditions;
+  QaSimulationPreset _qaPreset = QaSimulationPreset.live;
 
   bool _isLoading = false;
   bool _isDownloadingPack = false;
@@ -102,6 +114,8 @@ class AppStateViewModel extends ChangeNotifier {
   HomeHub get homeHub => _homeHub;
   HillFilterMode get filterMode => _filterMode;
   HillSortMode get sortMode => _sortMode;
+  QaSimulationPreset get qaPreset => _qaPreset;
+  bool get isSimulating => _qaPreset != QaSimulationPreset.live;
   List<NewsItem> get newsItems => _newsItems;
   List<SkiHill> get allHills => _hills;
 
@@ -150,7 +164,8 @@ class AppStateViewModel extends ChangeNotifier {
     notifyListeners();
 
     var forecastOk = false;
-    var tiles = 0;
+    var totalCached = 0;
+    var newlyDownloaded = 0;
 
     try {
       final snapshot = await _hillsRepository.loadAll(forceRefresh: true);
@@ -158,33 +173,40 @@ class AppStateViewModel extends ChangeNotifier {
       _coverageByHill = snapshot.coverageByHill;
       _forecastsByHill = snapshot.forecastsByHill;
       _lastUpdated = snapshot.fetchedAt;
-      _isFromCache = false;
-      _errorMessage = null;
-      forecastOk = true;
+      _isFromCache = snapshot.isFromCache;
+      if (!snapshot.isFromCache) {
+        _errorMessage = null;
+      }
+      forecastOk = !snapshot.isFromCache;
     } catch (_) {
-      forecastOk = _forecastsByHill.isNotEmpty;
+      forecastOk = false;
     }
 
     try {
-      tiles = await OfflineMapPackService.preWarmScotlandAndPenninesTiles();
+      final tileResult =
+          await OfflineMapPackService.preWarmScotlandAndPenninesTiles();
+      totalCached = tileResult.totalCached;
+      newlyDownloaded = tileResult.newlyDownloaded;
     } catch (_) {
-      tiles = 0;
+      totalCached = 0;
+      newlyDownloaded = 0;
     }
 
-    if (forecastOk || tiles > 0) {
+    final didFreshDownload = forecastOk || newlyDownloaded > 0;
+    if (didFreshDownload) {
       final now = DateTime.now();
       _offlinePackSavedAt = now;
-      _offlinePackTileCount = tiles;
+      _offlinePackTileCount = totalCached;
       await _preferencesService.saveOfflinePackStatus(
         savedAt: now,
-        tileCount: tiles,
+        tileCount: totalCached,
       );
     }
 
     await _syncNativeWidgetAndAlerts(requestPermission: false);
     _isDownloadingPack = false;
     notifyListeners();
-    return (success: forecastOk || tiles > 0, tileCount: tiles);
+    return (success: didFreshDownload, tileCount: totalCached);
   }
 
   void setFilterMode(HillFilterMode mode) {
@@ -194,6 +216,14 @@ class AppStateViewModel extends ChangeNotifier {
 
   void setSortMode(HillSortMode mode) {
     _sortMode = mode;
+    notifyListeners();
+  }
+
+  /// Switches the strictly in-memory QA scenario preset without touching disk caches
+  /// or syncing mock data to native home-screen widgets / background alerts.
+  void setQaPreset(QaSimulationPreset preset) {
+    if (_qaPreset == preset) return;
+    _qaPreset = preset;
     notifyListeners();
   }
 
@@ -241,6 +271,7 @@ class AppStateViewModel extends ChangeNotifier {
   Future<void> _syncNativeWidgetAndAlerts({
     required bool requestPermission,
   }) async {
+    if (isSimulating) return;
     final starred = _hills
         .where((h) => _favouriteIds.contains(h.id))
         .map(_buildSummary)
@@ -285,6 +316,10 @@ class AppStateViewModel extends ChangeNotifier {
     filtered.sort((a, b) {
       switch (_sortMode) {
         case HillSortMode.bestConditions:
+          final rankCmp = b.assessment.verdictRank.compareTo(
+            a.assessment.verdictRank,
+          );
+          if (rankCmp != 0) return rankCmp;
           return b.assessment.score.compareTo(a.assessment.score);
         case HillSortMode.incomingSnow:
           final snowB = b.forecast?.consensus72hSnowCm ?? 0.0;
@@ -308,23 +343,9 @@ class AppStateViewModel extends ChangeNotifier {
   }
 
   HillSummaryItem _buildSummary(SkiHill hill) {
-    final coverage = _coverageByHill[hill.id] ??
-        HillCoverage(
-          hillId: hill.id,
-          operationStatus: LiftOperationStatus.unverified,
-          liftsOpen: 0,
-          liftsTotal: hill.totalLifts,
-          runsOpen: 0,
-          runsTotal: hill.totalRuns,
-          baseDepthCm: 0,
-          upperDepthCm: 0,
-          surfaceSummary: 'No report yet',
-          reporterNote: '',
-          roadStatus: RoadGateStatus.open,
-          roadNote: '',
-          updatedAt: DateTime.now(),
-        );
-    final forecast = _forecastsByHill[hill.id];
+    final resolved = _resolveHillData(hill);
+    final coverage = resolved.coverage;
+    final forecast = resolved.forecast;
     final assessment = SendItCalculator.evaluate(
       hill: hill,
       coverage: coverage,
@@ -337,6 +358,529 @@ class AppStateViewModel extends ChangeNotifier {
       forecast: forecast,
       assessment: assessment,
       isFavourite: _favouriteIds.contains(hill.id),
+    );
+  }
+
+  ({HillCoverage coverage, HillForecast? forecast}) _resolveHillData(
+    SkiHill hill,
+  ) {
+    final liveCoverage = _coverageByHill[hill.id] ??
+        HillCoverage(
+          hillId: hill.id,
+          operationStatus: LiftOperationStatus.unknown,
+          liftsOpen: 0,
+          liftsTotal: hill.totalLifts,
+          runsOpen: 0,
+          runsTotal: hill.totalRuns,
+          baseDepthCm: 0,
+          upperDepthCm: 0,
+          surfaceSummary: 'No report yet',
+          reporterNote: '',
+          roadStatus: RoadGateStatus.unknown,
+          roadNote: '',
+          updatedAt: DateTime.now(),
+        );
+    final liveForecast = _forecastsByHill[hill.id];
+
+    switch (_qaPreset) {
+      case QaSimulationPreset.live:
+        return (coverage: liveCoverage, forecast: liveForecast);
+      case QaSimulationPreset.bigSnowDump:
+        return _simulateBigSnowDump(hill, liveCoverage);
+      case QaSimulationPreset.stormLockout:
+        return _simulateStormLockout(hill, liveCoverage);
+      case QaSimulationPreset.brokenTelemetry:
+        return _simulateBrokenTelemetry(hill, liveCoverage);
+    }
+  }
+
+  ({HillCoverage coverage, HillForecast? forecast}) _simulateBigSnowDump(
+    SkiHill hill,
+    HillCoverage fallbackCoverage,
+  ) {
+    final now = DateTime.now();
+    if (hill.category == HillCategory.drySlopes) {
+      return (
+        coverage: fallbackCoverage,
+        forecast: _buildSimulatedForecast(
+          hillId: hill.id,
+          now: now,
+          snow72hCm: 2.0,
+          baseTempC: 2.0,
+          summitTempC: 1.0,
+          baseGustMph: 14.0,
+          summitGustMph: 18.0,
+          freezingLevelM: 450.0,
+          visibility: SummitVisibility.good,
+        ),
+      );
+    }
+
+    switch (hill.id) {
+      case 'glenshee':
+        return (
+          coverage: HillCoverage(
+            hillId: hill.id,
+            operationStatus: LiftOperationStatus.open,
+            liftsOpen: 20,
+            liftsTotal: hill.totalLifts,
+            runsOpen: 32,
+            runsTotal: hill.totalRuns,
+            baseDepthCm: 45,
+            upperDepthCm: 85,
+            surfaceSummary: 'SIMULATED: Fresh packed powder across all 4 valleys.',
+            reporterNote: 'QA Simulator preset: Big Snow Dump.',
+            roadStatus: RoadGateStatus.open,
+            roadNote: 'A93 ploughed and open.',
+            updatedAt: now,
+            isSeedData: false,
+            freshness: ScrapeFreshness.fresh,
+            reportUpdatedAt: now.subtract(const Duration(minutes: 25)),
+          ),
+          forecast: _buildSimulatedForecast(
+            hillId: hill.id,
+            now: now,
+            snow72hCm: 24.0,
+            baseTempC: -2.0,
+            summitTempC: -6.0,
+            baseGustMph: 12.0,
+            summitGustMph: 18.0,
+            freezingLevelM: 450.0,
+            visibility: SummitVisibility.good,
+          ),
+        );
+      case 'cairngorm':
+        return (
+          coverage: HillCoverage(
+            hillId: hill.id,
+            operationStatus: LiftOperationStatus.unverified,
+            liftsOpen: 0,
+            liftsTotal: hill.totalLifts,
+            runsOpen: 0,
+            runsTotal: hill.totalRuns,
+            baseDepthCm: 35,
+            upperDepthCm: 70,
+            surfaceSummary: 'SIMULATED: Heavy overnight dump — awaiting morning report.',
+            reporterNote: 'QA Simulator preset: Big Snow Dump.',
+            roadStatus: RoadGateStatus.open,
+            roadNote: 'Ski road open.',
+            updatedAt: now,
+            isSeedData: false,
+            freshness: ScrapeFreshness.awaitingUpdate,
+          ),
+          forecast: _buildSimulatedForecast(
+            hillId: hill.id,
+            now: now,
+            snow72hCm: 18.0,
+            baseTempC: -2.0,
+            summitTempC: -7.0,
+            baseGustMph: 14.0,
+            summitGustMph: 24.0,
+            freezingLevelM: 480.0,
+            visibility: SummitVisibility.patchy,
+          ),
+        );
+      case 'glencoe':
+        return (
+          coverage: HillCoverage(
+            hillId: hill.id,
+            operationStatus: LiftOperationStatus.partial,
+            liftsOpen: 4,
+            liftsTotal: hill.totalLifts,
+            runsOpen: 10,
+            runsTotal: hill.totalRuns,
+            baseDepthCm: 30,
+            upperDepthCm: 65,
+            surfaceSummary: 'SIMULATED: Upper summit exposed; sheltered lower runs open.',
+            reporterNote: 'QA Simulator preset: Big Snow Dump.',
+            roadStatus: RoadGateStatus.open,
+            roadNote: 'A82 passable with winter tyres.',
+            updatedAt: now,
+            isSeedData: false,
+            freshness: ScrapeFreshness.fresh,
+            reportUpdatedAt: now.subtract(const Duration(minutes: 20)),
+          ),
+          forecast: _buildSimulatedForecast(
+            hillId: hill.id,
+            now: now,
+            snow72hCm: 12.0,
+            baseTempC: 0.0,
+            summitTempC: -5.0,
+            baseGustMph: 28.0,
+            summitGustMph: 50.0,
+            freezingLevelM: 520.0,
+            visibility: SummitVisibility.poor,
+          ),
+        );
+      default:
+        final isClub = hill.category == HillCategory.clubHills;
+        return (
+          coverage: HillCoverage(
+            hillId: hill.id,
+            operationStatus:
+                isClub ? LiftOperationStatus.unverified : LiftOperationStatus.partial,
+            liftsOpen: isClub ? 0 : (hill.totalLifts ~/ 2),
+            liftsTotal: hill.totalLifts,
+            runsOpen: isClub ? 0 : (hill.totalRuns ~/ 2),
+            runsTotal: hill.totalRuns,
+            baseDepthCm: 25,
+            upperDepthCm: 50,
+            surfaceSummary: 'SIMULATED: Fresh snow accumulation.',
+            reporterNote: 'QA Simulator preset: Big Snow Dump.',
+            roadStatus: isClub ? RoadGateStatus.caution : RoadGateStatus.open,
+            roadNote: 'Check winter conditions.',
+            updatedAt: now,
+            isSeedData: false,
+            freshness:
+                isClub ? ScrapeFreshness.manualLinkOnly : ScrapeFreshness.fresh,
+          ),
+          forecast: _buildSimulatedForecast(
+            hillId: hill.id,
+            now: now,
+            snow72hCm: 14.0,
+            baseTempC: -1.0,
+            summitTempC: -5.0,
+            baseGustMph: 16.0,
+            summitGustMph: 26.0,
+            freezingLevelM: 500.0,
+            visibility: SummitVisibility.good,
+          ),
+        );
+    }
+  }
+
+  ({HillCoverage coverage, HillForecast? forecast}) _simulateStormLockout(
+    SkiHill hill,
+    HillCoverage fallbackCoverage,
+  ) {
+    final now = DateTime.now();
+    if (hill.category == HillCategory.drySlopes) {
+      return (
+        coverage: fallbackCoverage,
+        forecast: _buildSimulatedForecast(
+          hillId: hill.id,
+          now: now,
+          snow72hCm: 4.0,
+          baseTempC: 1.0,
+          summitTempC: 0.0,
+          baseGustMph: 42.0,
+          summitGustMph: 58.0,
+          freezingLevelM: 350.0,
+          visibility: SummitVisibility.poor,
+        ),
+      );
+    }
+
+    switch (hill.id) {
+      case 'glenshee':
+        return (
+          coverage: HillCoverage(
+            hillId: hill.id,
+            operationStatus: LiftOperationStatus.open,
+            liftsOpen: 22,
+            liftsTotal: hill.totalLifts,
+            runsOpen: 36,
+            runsTotal: hill.totalRuns,
+            baseDepthCm: 55,
+            upperDepthCm: 95,
+            surfaceSummary: 'SIMULATED: Lifts ready, A93 snow gates closed by drifting.',
+            reporterNote: 'QA Simulator preset: Storm Lockout.',
+            roadStatus: RoadGateStatus.closed,
+            roadNote: 'A93 Spittal & Braemar snow gates CLOSED.',
+            updatedAt: now,
+            isSeedData: false,
+            freshness: ScrapeFreshness.fresh,
+            reportUpdatedAt: now.subtract(const Duration(minutes: 15)),
+          ),
+          forecast: _buildSimulatedForecast(
+            hillId: hill.id,
+            now: now,
+            snow72hCm: 16.0,
+            baseTempC: -2.0,
+            summitTempC: -6.0,
+            baseGustMph: 14.0,
+            summitGustMph: 22.0,
+            freezingLevelM: 450.0,
+            visibility: SummitVisibility.patchy,
+          ),
+        );
+      case 'lecht':
+        return (
+          coverage: HillCoverage(
+            hillId: hill.id,
+            operationStatus: LiftOperationStatus.partial,
+            liftsOpen: 6,
+            liftsTotal: hill.totalLifts,
+            runsOpen: 9,
+            runsTotal: hill.totalRuns,
+            baseDepthCm: 40,
+            upperDepthCm: 65,
+            surfaceSummary: 'SIMULATED: Blowing snow — lower surface tows operating.',
+            reporterNote: 'QA Simulator preset: Storm Lockout.',
+            roadStatus: RoadGateStatus.caution,
+            roadNote: 'A939 open with heavy winter caution.',
+            updatedAt: now,
+            isSeedData: false,
+            freshness: ScrapeFreshness.fresh,
+          ),
+          forecast: _buildSimulatedForecast(
+            hillId: hill.id,
+            now: now,
+            snow72hCm: 15.0,
+            baseTempC: -3.0,
+            summitTempC: -6.0,
+            baseGustMph: 26.0,
+            summitGustMph: 40.0,
+            freezingLevelM: 420.0,
+            visibility: SummitVisibility.poor,
+          ),
+        );
+      case 'cairngorm':
+        return (
+          coverage: HillCoverage(
+            hillId: hill.id,
+            operationStatus: LiftOperationStatus.windHold,
+            liftsOpen: 0,
+            liftsTotal: hill.totalLifts,
+            runsOpen: 0,
+            runsTotal: hill.totalRuns,
+            baseDepthCm: 45,
+            upperDepthCm: 80,
+            surfaceSummary: 'SIMULATED: Storm-force gusts — lifts on wind hold.',
+            reporterNote: 'QA Simulator preset: Storm Lockout.',
+            roadStatus: RoadGateStatus.unknown,
+            roadNote: 'Verify Glenmore gate before travel.',
+            updatedAt: now,
+            isSeedData: false,
+            freshness: ScrapeFreshness.fresh,
+          ),
+          forecast: _buildSimulatedForecast(
+            hillId: hill.id,
+            now: now,
+            snow72hCm: 20.0,
+            baseTempC: -3.0,
+            summitTempC: -8.0,
+            baseGustMph: 42.0,
+            summitGustMph: 64.0,
+            freezingLevelM: 400.0,
+            visibility: SummitVisibility.poor,
+          ),
+        );
+      default:
+        return (
+          coverage: HillCoverage(
+            hillId: hill.id,
+            operationStatus: LiftOperationStatus.closed,
+            liftsOpen: 0,
+            liftsTotal: hill.totalLifts,
+            runsOpen: 0,
+            runsTotal: hill.totalRuns,
+            baseDepthCm: 20,
+            upperDepthCm: 40,
+            surfaceSummary: 'SIMULATED: Severe gale lockout.',
+            reporterNote: 'QA Simulator preset: Storm Lockout.',
+            roadStatus: RoadGateStatus.closed,
+            roadNote: 'Pass closed due to severe drifting.',
+            updatedAt: now,
+            isSeedData: false,
+            freshness: ScrapeFreshness.fresh,
+          ),
+          forecast: _buildSimulatedForecast(
+            hillId: hill.id,
+            now: now,
+            snow72hCm: 10.0,
+            baseTempC: -1.0,
+            summitTempC: -5.0,
+            baseGustMph: 38.0,
+            summitGustMph: 58.0,
+            freezingLevelM: 450.0,
+            visibility: SummitVisibility.poor,
+          ),
+        );
+    }
+  }
+
+  ({HillCoverage coverage, HillForecast? forecast}) _simulateBrokenTelemetry(
+    SkiHill hill,
+    HillCoverage fallbackCoverage,
+  ) {
+    final now = DateTime.now();
+    final fiveHoursAgo = now.subtract(const Duration(hours: 5));
+    if (hill.category == HillCategory.drySlopes) {
+      return (coverage: fallbackCoverage, forecast: null);
+    }
+
+    final useStale = hill.id == 'glenshee' ||
+        hill.id == 'cairngorm' ||
+        hill.id == 'lecht';
+    final hasNullTelemetryForecast =
+        hill.id == 'glenshee' || hill.id == 'cairngorm';
+
+    return (
+      coverage: HillCoverage(
+        hillId: hill.id,
+        operationStatus: LiftOperationStatus.unknown,
+        liftsOpen: 0,
+        liftsTotal: hill.totalLifts,
+        runsOpen: 0,
+        runsTotal: hill.totalRuns,
+        baseDepthCm: 0,
+        upperDepthCm: 0,
+        surfaceSummary: 'SIMULATED: Telemetry feed stale or unreachable.',
+        reporterNote: 'QA Simulator preset: Broken Telemetry.',
+        roadStatus:
+            hill.id == 'cairngorm' ? RoadGateStatus.open : RoadGateStatus.unknown,
+        roadNote: 'Verify road gate manually.',
+        updatedAt: fiveHoursAgo,
+        isSeedData: false,
+        freshness: useStale ? ScrapeFreshness.stale : ScrapeFreshness.unavailable,
+        reportUpdatedAt: fiveHoursAgo,
+      ),
+      forecast: hasNullTelemetryForecast
+          ? _buildNullTelemetryForecast(hillId: hill.id, now: now)
+          : null,
+    );
+  }
+
+  static HillForecast _buildSimulatedForecast({
+    required String hillId,
+    required DateTime now,
+    required double snow72hCm,
+    required double baseTempC,
+    required double summitTempC,
+    required double baseGustMph,
+    required double summitGustMph,
+    required double freezingLevelM,
+    required SummitVisibility visibility,
+  }) {
+    final dailyPerDay = snow72hCm / 3.0;
+    List<double> makeDaily(double factor) => [
+          dailyPerDay * factor,
+          dailyPerDay * factor,
+          dailyPerDay * factor,
+          1.5 * factor,
+          1.0 * factor,
+          0.0,
+          0.0,
+        ];
+
+    ModelSnowTotals makeModel(String id, String label, double factor) {
+      final d = makeDaily(factor);
+      return ModelSnowTotals(
+        modelId: id,
+        modelLabel: label,
+        next24hCm: d[0],
+        next72hCm: d[0] + d[1] + d[2],
+        next7dCm: d.fold<double>(0, (a, b) => a + b),
+        dailyCm: d,
+      );
+    }
+
+    final ukmo = makeModel('ukmo', 'UK Met Office', 1.05);
+    final ecmwf = makeModel('ecmwf', 'ECMWF', 1.0);
+    final gfs = makeModel('gfs', 'NOAA GFS', 0.95);
+
+    final startDay = DateTime(now.year, now.month, now.day);
+    final daily = List<DailyMountainSummary>.generate(7, (i) {
+      final calmFuture = i == 2;
+      return DailyMountainSummary(
+        date: startDay.add(Duration(days: i)),
+        ukmoSnowCm: ukmo.dailyCm[i],
+        ecmwfSnowCm: ecmwf.dailyCm[i],
+        gfsSnowCm: gfs.dailyCm[i],
+        minSummitTempC: summitTempC - (calmFuture ? 1.0 : 0.0),
+        maxSummitGustMph: calmFuture ? 16.0 : summitGustMph,
+        minFreezingLevelM: freezingLevelM,
+        visibility: calmFuture ? SummitVisibility.good : visibility,
+      );
+    });
+
+    return HillForecast(
+      hillId: hillId,
+      fetchedAt: now,
+      baseCurrent: ElevationWeatherSnapshot(
+        tempC: baseTempC,
+        feelsLikeC: baseTempC - 3.0,
+        windMph: baseGustMph * 0.65,
+        gustMph: baseGustMph,
+        weatherCode: 73,
+      ),
+      summitCurrent: ElevationWeatherSnapshot(
+        tempC: summitTempC,
+        feelsLikeC: summitTempC - 6.0,
+        windMph: summitGustMph * 0.65,
+        gustMph: summitGustMph,
+        weatherCode: 75,
+        visibilityTier: visibility,
+      ),
+      currentFreezingLevelM: freezingLevelM,
+      modelSnowDepthCm: 40.0,
+      models: [ukmo, ecmwf, gfs],
+      daily: daily,
+    );
+  }
+
+  static HillForecast _buildNullTelemetryForecast({
+    required String hillId,
+    required DateTime now,
+  }) {
+    const emptySnap = ElevationWeatherSnapshot(
+      tempC: null,
+      feelsLikeC: null,
+      windMph: null,
+      gustMph: null,
+      weatherCode: null,
+      visibilityTier: SummitVisibility.unknown,
+    );
+    const zeroModels = [
+      ModelSnowTotals(
+        modelId: 'ukmo',
+        modelLabel: 'UK Met Office',
+        next24hCm: 0,
+        next72hCm: 0,
+        next7dCm: 0,
+        dailyCm: [0, 0, 0, 0, 0, 0, 0],
+      ),
+      ModelSnowTotals(
+        modelId: 'ecmwf',
+        modelLabel: 'ECMWF',
+        next24hCm: 0,
+        next72hCm: 0,
+        next7dCm: 0,
+        dailyCm: [0, 0, 0, 0, 0, 0, 0],
+      ),
+      ModelSnowTotals(
+        modelId: 'gfs',
+        modelLabel: 'NOAA GFS',
+        next24hCm: 0,
+        next72hCm: 0,
+        next7dCm: 0,
+        dailyCm: [0, 0, 0, 0, 0, 0, 0],
+      ),
+    ];
+    final startDay = DateTime(now.year, now.month, now.day);
+    final daily = List<DailyMountainSummary>.generate(
+      7,
+      (i) => DailyMountainSummary(
+        date: startDay.add(Duration(days: i)),
+        ukmoSnowCm: 0,
+        ecmwfSnowCm: 0,
+        gfsSnowCm: 0,
+        minSummitTempC: null,
+        maxSummitGustMph: null,
+        minFreezingLevelM: null,
+        visibility: SummitVisibility.unknown,
+      ),
+    );
+    return HillForecast(
+      hillId: hillId,
+      fetchedAt: now,
+      baseCurrent: emptySnap,
+      summitCurrent: emptySnap,
+      currentFreezingLevelM: null,
+      modelSnowDepthCm: null,
+      models: zeroModels,
+      daily: daily,
     );
   }
 }

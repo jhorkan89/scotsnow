@@ -35,15 +35,13 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Ptarmigan Top Station (1,097m)',
-          imageUrl:
-              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/ptarmigan.jpg',
-          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+          pageUrl:
+              'https://www.cairngormmountain.co.uk/weather-webcams/live-webcams/',
         ),
         WebcamFeed(
           title: 'Base Station & Coire Cas',
-          imageUrl:
-              'https://www.cairngormmountain.co.uk/wp-content/uploads/webcams/base.jpg',
-          pageUrl: 'https://www.cairngormmountain.co.uk/live-webcams/',
+          pageUrl:
+              'https://www.cairngormmountain.co.uk/weather-webcams/live-webcams/',
         ),
       ],
       roadAccess: RoadAccessInfo(
@@ -78,18 +76,16 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Glenshee Cairnwell Base',
-          imageUrl: 'https://www.ski-glenshee.co.uk/webcam/cam1.jpg',
-          pageUrl: 'https://www.ski-glenshee.co.uk/',
+          pageUrl: 'https://www.ski-glenshee.co.uk/Webcam',
         ),
         WebcamFeed(
-          title: 'A93 Spittal of Glenshee Snow Gate',
-          imageUrl: 'https://www.snowgatecameras.co.uk/cameras/spittal.jpg',
-          pageUrl: 'https://www.snowgatecameras.co.uk/',
+          title: 'A93 Spittal of Glenshee & Snowroads',
+          pageUrl: 'https://www.ski-glenshee.co.uk/Snowroad-webcams',
           isRoadCam: true,
         ),
         WebcamFeed(
           title: 'A93 Braemar Snow Gate',
-          imageUrl: 'https://www.snowgatecameras.co.uk/cameras/braemar.jpg',
+          imageUrl: 'https://www.snowgatecameras.co.uk/braemar/image.jpg',
           pageUrl: 'https://www.snowgatecameras.co.uk/',
           isRoadCam: true,
         ),
@@ -127,12 +123,10 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Main Basin & Flypaper',
-          imageUrl: 'https://www.glencoemountain.co.uk/webcams/basin.jpg',
           pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
         ),
         WebcamFeed(
           title: 'Plateau & Access Chair',
-          imageUrl: 'https://www.glencoemountain.co.uk/webcams/plateau.jpg',
           pageUrl: 'https://www.glencoemountain.co.uk/webcams/',
         ),
       ],
@@ -169,7 +163,6 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Aonach Mor Gondola Top Station',
-          imageUrl: 'https://www.nevisrange.co.uk/webcams/topstation.jpg',
           pageUrl: 'https://www.nevisrange.co.uk/webcams/',
         ),
       ],
@@ -205,12 +198,11 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Lecht Base & Penguin Slope',
-          imageUrl: 'https://www.lecht.co.uk/webcam/lecht1.jpg',
           pageUrl: 'https://www.lecht.co.uk/',
         ),
         WebcamFeed(
-          title: 'A939 Cock Bridge Snow Gate',
-          imageUrl: 'https://www.snowgatecameras.co.uk/cameras/cockbridge.jpg',
+          title: 'A939 Cock Bridge / Strathdon Snow Gate',
+          imageUrl: 'https://www.snowgatecameras.co.uk/strathdon/image.jpg',
           pageUrl: 'https://www.snowgatecameras.co.uk/',
           isRoadCam: true,
         ),
@@ -247,13 +239,7 @@ class HillsCatalog {
       saisRegionName: null,
       saisUrl: null,
       mwisUrl: null,
-      webcams: [
-        WebcamFeed(
-          title: 'Lowther Hill Radar Dome Slope',
-          imageUrl: 'https://www.lowtherhills.scot/webcam/lowther.jpg',
-          pageUrl: 'https://www.lowtherhills.scot/',
-        ),
-      ],
+      webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'B797 Mennock Pass / Wanlockhead',
         gateName: 'Wanlockhead Village Approach',
@@ -287,13 +273,11 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Swinhope Moor Tow Line',
-          imageUrl: 'https://www.skiweardale.com/webcam/cam.jpg',
-          pageUrl: 'https://www.skiweardale.com/',
+          pageUrl: 'https://www.skiweardale.com/ski/current.aspx',
         ),
         WebcamFeed(
           title: 'Durham CC Killhope Cross (A689)',
-          imageUrl: 'https://www.durham.gov.uk/cameras/killhope.jpg',
-          pageUrl: 'https://www.durham.gov.uk/article/1901/Weather-cameras',
+          pageUrl: 'https://www.durham.gov.uk/weathercameras',
           isRoadCam: true,
         ),
       ],
@@ -301,7 +285,7 @@ class HillsCatalog {
         routeName: 'A689 / Swinhope Moor Track',
         gateName: 'St John’s Chapel / Swinhope',
         statusSummary: '4x4 / winter tyres helpful on moorland track',
-        trafficUrl: 'https://www.durham.gov.uk/article/1901/Weather-cameras',
+        trafficUrl: 'https://www.durham.gov.uk/weathercameras',
       ),
     ),
     SkiHill(
@@ -329,15 +313,14 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Yad Moss Poma Tow & Moor',
-          imageUrl: 'https://www.yadmoss.co.uk/webcam/yadmoss.jpg',
-          pageUrl: 'https://www.yadmoss.co.uk/',
+          pageUrl: 'https://yadmoss.co.uk/webcams',
         ),
       ],
       roadAccess: RoadAccessInfo(
         routeName: 'B6277 Alston – Middleton',
         gateName: 'Yad Moss Roadside Layby',
         statusSummary: 'High exposed moorland road — check gritters',
-        trafficUrl: 'https://www.durham.gov.uk/article/1901/Weather-cameras',
+        trafficUrl: 'https://www.durham.gov.uk/weathercameras',
       ),
     ),
     SkiHill(
@@ -363,13 +346,7 @@ class HillsCatalog {
       saisRegionName: null,
       saisUrl: null,
       mwisUrl: null,
-      webcams: [
-        WebcamFeed(
-          title: 'Allenheads Club Slope',
-          imageUrl: 'https://www.ski-allenheads.co.uk/webcam/slope.jpg',
-          pageUrl: 'https://www.ski-allenheads.co.uk/',
-        ),
-      ],
+      webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'B6295 Allenheads Village',
         gateName: 'Allenheads Moor Approach',
@@ -402,8 +379,7 @@ class HillsCatalog {
       webcams: [
         WebcamFeed(
           title: 'Raise Hut & Tow (Requires 1hr Hike-In)',
-          imageUrl: 'https://www.ldscsnowski.co.uk/webcam/raise.jpg',
-          pageUrl: 'https://www.ldscsnowski.co.uk/',
+          pageUrl: 'https://www.ldscsnowski.co.uk/news',
         ),
       ],
       roadAccess: RoadAccessInfo(
@@ -570,7 +546,7 @@ class HillsCatalog {
             'Weather, gusts, snow forecast & radar are 100% live — tap Official Snow Report for today\'s live lift list.',
         reporterNote:
             'Live lift & run scraping arrives in Phase 2 (no fake placeholder lift counts shown).',
-        roadStatus: RoadGateStatus.open,
+        roadStatus: RoadGateStatus.unknown,
         roadNote: roadNote,
         updatedAt: now,
       );

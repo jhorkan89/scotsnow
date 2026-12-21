@@ -43,17 +43,19 @@ class OfflineMapPackService {
 
   /// Pre-fetches Scotland & North Pennines OSM overview tiles (zoom 6 & 7)
   /// directly into the disk cache so the Radar tab base map works offline.
-  static Future<int> preWarmScotlandAndPenninesTiles({
+  static Future<({int totalCached, int newlyDownloaded})>
+      preWarmScotlandAndPenninesTiles({
     http.Client? client,
   }) async {
     final provider = _cachingProvider();
     if (provider == null || !provider.isSupported) {
-      return 0;
+      return (totalCached: 0, newlyDownloaded: 0);
     }
 
     final ownedClient = client == null;
     final httpClient = client ?? http.Client();
-    var cachedCount = 0;
+    var totalCached = 0;
+    var newlyDownloaded = 0;
 
     try {
       final urls = _scotlandOverviewTileUrls();
@@ -61,7 +63,7 @@ class OfflineMapPackService {
         try {
           final existing = await provider.getTile(url);
           if (existing != null && !existing.metadata.isStale) {
-            cachedCount++;
+            totalCached++;
             continue;
           }
           final response = await httpClient
@@ -80,7 +82,8 @@ class OfflineMapPackService {
                 etag: null,
               ),
             );
-            cachedCount++;
+            totalCached++;
+            newlyDownloaded++;
           }
         } catch (_) {
           // Skip individual tile errors silently so offline pack stays resilient.
@@ -91,7 +94,7 @@ class OfflineMapPackService {
         httpClient.close();
       }
     }
-    return cachedCount;
+    return (totalCached: totalCached, newlyDownloaded: newlyDownloaded);
   }
 
   static List<String> _scotlandOverviewTileUrls() {
