@@ -4,11 +4,13 @@ import '../../../data/catalog/hills_catalog.dart';
 import '../../../data/repositories/hills_repository.dart';
 import '../../../data/services/home_widget_service.dart';
 import '../../../data/services/offline_map_pack_service.dart';
+import '../../../data/services/postcode_travel_service.dart';
 import '../../../data/services/preferences_service.dart';
 import '../../../domain/models/hill_coverage.dart';
 import '../../../domain/models/hill_forecast.dart';
 import '../../../domain/models/radar_and_news.dart';
 import '../../../domain/models/ski_hill.dart';
+import '../../../domain/models/travel_origin.dart';
 import '../../../domain/use_cases/send_it_calculator.dart';
 
 enum HillFilterMode {
@@ -67,9 +69,18 @@ class AppStateViewModel extends ChangeNotifier {
     required this._preferencesService,
     this._newsRepository = const NewsRepository(),
     this._homeWidgetService = const HomeWidgetService(),
-  }) {
+    PostcodeTravelService? postcodeTravelService,
+  }) : _postcodeTravelService = postcodeTravelService ??
+            PostcodeTravelService(preferencesService: _preferencesService) {
     _favouriteIds = _preferencesService.getFavouriteIds().toSet();
-    _homeHub = HomeHub.byName(_preferencesService.getHomeHubName());
+    _persistedOrigin = _preferencesService.getOriginPostcode();
+    _persistedOnboardingCompleted =
+        _preferencesService.getHasCompletedOnboarding();
+    if (_persistedOrigin != null) {
+      _routeEstimates =
+          _preferencesService.getCachedRoutes(_persistedOrigin!.postcode) ??
+              const {};
+    }
     _isDarkMode = _preferencesService.getDarkMode();
     _newsItems = _newsRepository.loadSeedNews();
     final pack = _preferencesService.getOfflinePackStatus();
@@ -81,6 +92,7 @@ class AppStateViewModel extends ChangeNotifier {
   final PreferencesService _preferencesService;
   final NewsRepository _newsRepository;
   final HomeWidgetService _homeWidgetService;
+  final PostcodeTravelService _postcodeTravelService;
 
   List<SkiHill> _hills = HillsCatalog.allHills;
   Map<String, HillCoverage> _coverageByHill = HillsCatalog.seedCoverage();
@@ -88,7 +100,16 @@ class AppStateViewModel extends ChangeNotifier {
   List<NewsItem> _newsItems = const [];
 
   late Set<String> _favouriteIds;
-  late HomeHub _homeHub;
+  TravelOrigin? _persistedOrigin;
+  bool _persistedOnboardingCompleted = false;
+  Map<String, RouteEstimate> _routeEstimates = const {};
+
+  // Strictly in-memory QA overrides (never persisted to SharedPreferences).
+  bool _qaForceFirstTimeSetup = false;
+  TravelOrigin? _qaOriginOverride;
+  bool _qaClearedOrigin = false;
+  Map<String, RouteEstimate> _qaRouteOverrides = const {};
+
   late bool _isDarkMode;
 
   HillFilterMode _filterMode = HillFilterMode.all;
@@ -111,13 +132,29 @@ class AppStateViewModel extends ChangeNotifier {
   int get offlinePackTileCount => _offlinePackTileCount;
   String? get errorMessage => _errorMessage;
   bool get isDarkMode => _isDarkMode;
-  HomeHub get homeHub => _homeHub;
+  TravelOrigin? get origin =>
+      _qaClearedOrigin ? null : (_qaOriginOverride ?? _persistedOrigin);
+  String get originLabel => origin?.postcode ?? 'Set Postcode';
+  bool get hasCompletedOnboarding => _persistedOnboardingCompleted;
+  bool get qaForceFirstTimeSetup => _qaForceFirstTimeSetup;
+  bool get shouldShowOnboarding =>
+      _qaForceFirstTimeSetup || !_persistedOnboardingCompleted;
   HillFilterMode get filterMode => _filterMode;
   HillSortMode get sortMode => _sortMode;
   QaSimulationPreset get qaPreset => _qaPreset;
-  bool get isSimulating => _qaPreset != QaSimulationPreset.live;
+  bool get isSimulating =>
+      _qaPreset != QaSimulationPreset.live ||
+      _qaForceFirstTimeSetup ||
+      _qaOriginOverride != null ||
+      _qaClearedOrigin;
   List<NewsItem> get newsItems => _newsItems;
   List<SkiHill> get allHills => _hills;
+
+  RouteEstimate? routeEstimateFor(String hillId) {
+    if (_qaClearedOrigin) return null;
+    if (_qaOriginOverride != null) return _qaRouteOverrides[hillId];
+    return _routeEstimates[hillId];
+  }
 
   Future<void> initialize() async {
     final cachedSnapshot = await _hillsRepository.loadCachedSnapshot();
@@ -130,7 +167,22 @@ class AppStateViewModel extends ChangeNotifier {
       notifyListeners();
       await _syncNativeWidgetAndAlerts(requestPermission: false);
     }
+    if (_persistedOrigin != null && _routeEstimates.isEmpty) {
+      _loadPersistedRoutes(_persistedOrigin!);
+    }
     await refresh(forceRefresh: false);
+  }
+
+  Future<void> _loadPersistedRoutes(TravelOrigin targetOrigin) async {
+    final routes = await _postcodeTravelService.getRoutesForOrigin(
+      targetOrigin,
+      _hills,
+      persistCache: true,
+    );
+    if (_persistedOrigin?.postcode == targetOrigin.postcode) {
+      _routeEstimates = routes;
+      notifyListeners();
+    }
   }
 
   Future<void> refresh({bool forceRefresh = true}) async {
@@ -227,9 +279,79 @@ class AppStateViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setHomeHub(HomeHub hub) async {
-    _homeHub = hub;
-    await _preferencesService.setHomeHubName(hub.name);
+  /// Launches the first-time postcode onboarding flow strictly in memory
+  /// without resetting [_qaPreset] or mutating SharedPreferences.
+  void startQaFirstTimeSetup() {
+    _qaForceFirstTimeSetup = true;
+    notifyListeners();
+  }
+
+  /// Clears all in-memory QA overrides (weather preset + postcode/onboarding)
+  /// and restores the user's real persisted state untouched.
+  void exitQaMode() {
+    _qaPreset = QaSimulationPreset.live;
+    _qaForceFirstTimeSetup = false;
+    _qaOriginOverride = null;
+    _qaClearedOrigin = false;
+    _qaRouteOverrides = const {};
+    notifyListeners();
+  }
+
+  Future<PostcodeLookupResult> lookupPostcode(String rawPostcode) {
+    return _postcodeTravelService.lookupPostcode(rawPostcode);
+  }
+
+  Future<void> completeOnboardingWithOrigin(TravelOrigin newOrigin) async {
+    final inQa = _qaForceFirstTimeSetup;
+    final routes = await _postcodeTravelService.getRoutesForOrigin(
+      newOrigin,
+      _hills,
+      persistCache: !inQa,
+    );
+    if (inQa) {
+      _qaOriginOverride = newOrigin;
+      _qaRouteOverrides = routes;
+      _qaClearedOrigin = false;
+      _qaForceFirstTimeSetup = false;
+    } else {
+      _persistedOrigin = newOrigin;
+      _routeEstimates = routes;
+      _persistedOnboardingCompleted = true;
+      await _preferencesService.saveOriginPostcode(newOrigin);
+      await _preferencesService.setHasCompletedOnboarding(true);
+    }
+    notifyListeners();
+  }
+
+  Future<void> skipOnboarding() async {
+    if (_qaForceFirstTimeSetup) {
+      _qaOriginOverride = null;
+      _qaRouteOverrides = const {};
+      _qaClearedOrigin = true;
+      _qaForceFirstTimeSetup = false;
+    } else {
+      _persistedOnboardingCompleted = true;
+      await _preferencesService.setHasCompletedOnboarding(true);
+    }
+    notifyListeners();
+  }
+
+  Future<void> updateOriginPostcode(TravelOrigin newOrigin) async {
+    final inQa = isSimulating;
+    final routes = await _postcodeTravelService.getRoutesForOrigin(
+      newOrigin,
+      _hills,
+      persistCache: !inQa,
+    );
+    if (inQa) {
+      _qaOriginOverride = newOrigin;
+      _qaRouteOverrides = routes;
+      _qaClearedOrigin = false;
+    } else {
+      _persistedOrigin = newOrigin;
+      _routeEstimates = routes;
+      await _preferencesService.saveOriginPostcode(newOrigin);
+    }
     notifyListeners();
   }
 
@@ -326,8 +448,9 @@ class AppStateViewModel extends ChangeNotifier {
           final snowA = a.forecast?.consensus72hSnowCm ?? 0.0;
           return snowB.compareTo(snowA);
         case HillSortMode.nearest:
-          return a.assessment.distanceMiles
-              .compareTo(b.assessment.distanceMiles);
+          final distA = a.assessment.distanceMiles ?? 999999;
+          final distB = b.assessment.distanceMiles ?? 999999;
+          return distA.compareTo(distB);
       }
     });
 
@@ -350,7 +473,8 @@ class AppStateViewModel extends ChangeNotifier {
       hill: hill,
       coverage: coverage,
       forecast: forecast,
-      hub: _homeHub,
+      origin: origin,
+      routeEstimate: routeEstimateFor(hill.id),
     );
     return HillSummaryItem(
       hill: hill,

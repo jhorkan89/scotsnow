@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/hill_forecast.dart';
+import '../../domain/models/travel_origin.dart';
 
 /// Alert preferences stored locally per hill (triggers on-device background
 /// weather alerts in v0.2.0 and binds to FCM topics in Phase 2).
@@ -49,6 +50,11 @@ class PreferencesService {
   static const String _rvCacheTimeKey = 'rv_cache_time_v1';
   static const String _offlinePackTimeKey = 'offline_pack_time_v1';
   static const String _offlinePackTilesKey = 'offline_pack_tiles_v1';
+  static const String _originPostcodeKey = 'origin_postcode';
+  static const String _originLatKey = 'origin_postcode_lat';
+  static const String _originLonKey = 'origin_postcode_lon';
+  static const String _onboardingDoneKey = 'has_completed_onboarding';
+  static const String _routeCacheKey = 'route_estimates_cache_v1';
 
   static const List<String> defaultFavourites = [
     'glenshee',
@@ -69,6 +75,78 @@ class PreferencesService {
 
   Future<void> setHomeHubName(String name) async {
     await _prefs.setString(_hubKey, name);
+  }
+
+  bool getHasCompletedOnboarding() => _prefs.getBool(_onboardingDoneKey) ?? false;
+
+  Future<void> setHasCompletedOnboarding(bool value) async {
+    await _prefs.setBool(_onboardingDoneKey, value);
+  }
+
+  TravelOrigin? getOriginPostcode() {
+    final postcode = _prefs.getString(_originPostcodeKey);
+    final lat = _prefs.getDouble(_originLatKey);
+    final lon = _prefs.getDouble(_originLonKey);
+    if (postcode == null || postcode.isEmpty || lat == null || lon == null) {
+      return null;
+    }
+    return TravelOrigin(postcode: postcode, latitude: lat, longitude: lon);
+  }
+
+  Future<void> saveOriginPostcode(TravelOrigin? origin) async {
+    if (origin == null) {
+      await _prefs.remove(_originPostcodeKey);
+      await _prefs.remove(_originLatKey);
+      await _prefs.remove(_originLonKey);
+      return;
+    }
+    await _prefs.setString(_originPostcodeKey, origin.postcode);
+    await _prefs.setDouble(_originLatKey, origin.latitude);
+    await _prefs.setDouble(_originLonKey, origin.longitude);
+  }
+
+  Map<String, RouteEstimate>? getCachedRoutes(String postcode) {
+    final raw = _prefs.getString(_routeCacheKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      final entry = decoded[postcode];
+      if (entry is! Map<String, dynamic>) return null;
+      final out = <String, RouteEstimate>{};
+      for (final item in entry.entries) {
+        if (item.value is Map<String, dynamic>) {
+          final parsed =
+              RouteEstimate.fromJson(item.value as Map<String, dynamic>);
+          if (parsed != null) {
+            out[item.key] = parsed;
+          }
+        }
+      }
+      return out.isEmpty ? null : out;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveCachedRoutes(
+    String postcode,
+    Map<String, RouteEstimate> routes,
+  ) async {
+    Map<String, dynamic> all = {};
+    final raw = _prefs.getString(_routeCacheKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          all = decoded;
+        }
+      } catch (_) {}
+    }
+    all[postcode] = {
+      for (final e in routes.entries) e.key: e.value.toJson(),
+    };
+    await _prefs.setString(_routeCacheKey, jsonEncode(all));
   }
 
   bool getDarkMode() => _prefs.getBool(_darkKey) ?? true;

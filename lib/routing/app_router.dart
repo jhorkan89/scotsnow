@@ -8,6 +8,7 @@ import '../ui/features/about/views/about_screen.dart';
 import '../ui/features/hills/views/hill_detail_screen.dart';
 import '../ui/features/hills/views/hills_screen.dart';
 import '../ui/features/news/views/news_screen.dart';
+import '../ui/features/onboarding/views/postcode_onboarding_screen.dart';
 import '../ui/features/radar/views/radar_screen.dart';
 import '../ui/features/snow_tracker/views/snow_tracker_screen.dart';
 
@@ -17,8 +18,25 @@ GoRouter createAppRouter({
   required RadarRepository radarRepository,
 }) {
   return GoRouter(
-    initialLocation: '/hills',
+    initialLocation: appState.shouldShowOnboarding ? '/onboarding' : '/hills',
+    refreshListenable: appState,
+    redirect: (context, state) {
+      final needsOnboarding = appState.shouldShowOnboarding;
+      final atOnboarding = state.matchedLocation == '/onboarding';
+      if (needsOnboarding && !atOnboarding) {
+        return '/onboarding';
+      }
+      if (!needsOnboarding && atOnboarding) {
+        return '/hills';
+      }
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) =>
+            PostcodeOnboardingScreen(viewModel: appState),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _ScotSnowShell(

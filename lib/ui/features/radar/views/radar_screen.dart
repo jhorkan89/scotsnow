@@ -426,7 +426,10 @@ class _RadarScreenState extends State<RadarScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${item.hill.region} • ${item.assessment.distanceMiles} mi from ${widget.viewModel.homeHub.name}',
+                item.assessment.distanceMiles != null &&
+                        widget.viewModel.origin != null
+                    ? '${item.hill.region} • ${item.assessment.distanceMiles} mi from ${widget.viewModel.origin!.postcode}'
+                    : item.hill.region,
                 style: const TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 12),

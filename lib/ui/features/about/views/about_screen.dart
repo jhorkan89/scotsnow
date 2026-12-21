@@ -76,6 +76,16 @@ class _AboutScreenState extends State<AboutScreen> {
         'A93 / A939 snow gate updates and North Pennine pass cameras.',
         'https://www.traffic.gov.scot/',
       ),
+      (
+        'postcodes.io',
+        'Open UK postcode geocoding used to resolve origin coordinates.',
+        'https://postcodes.io/',
+      ),
+      (
+        'OSRM (Open Source Routing Machine)',
+        'Single-request driving distance and travel time estimates.',
+        'https://project-osrm.org/',
+      ),
     ];
 
     return ListenableBuilder(
@@ -99,7 +109,7 @@ class _AboutScreenState extends State<AboutScreen> {
                         child: Padding(
                           padding: EdgeInsets.all(14),
                           child: Text(
-                            'ScotSnow is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
+                            'ScotSnow v1.3.0 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
                             'Always verify avalanche forecasts (SAIS) and live road snow gates before mountain travel.',
                             style: TextStyle(fontSize: 13),
                           ),
@@ -150,6 +160,16 @@ class _AboutScreenState extends State<AboutScreen> {
                                         widget.viewModel.setQaPreset(preset),
                                   );
                                 }).toList(),
+                              ),
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                key: const ValueKey('qa_test_onboarding_button'),
+                                onPressed: () =>
+                                    widget.viewModel.startQaFirstTimeSetup(),
+                                icon: const Icon(Icons.pin_drop_outlined, size: 16),
+                                label: const Text(
+                                  'Test First-Time Postcode Setup',
+                                ),
                               ),
                             ],
                           ),

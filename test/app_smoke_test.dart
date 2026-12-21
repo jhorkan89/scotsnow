@@ -51,7 +51,7 @@ void main() {
       const MethodChannel('uk.co.scotsnow/home_widget'),
       (call) async => null,
     );
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'has_completed_onboarding': true});
     final prefs = PreferencesService(await SharedPreferences.getInstance());
     final appState = AppStateViewModel(
       hillsRepository: _StubHillsRepository(prefs),

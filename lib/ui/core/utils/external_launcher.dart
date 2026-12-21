@@ -36,4 +36,81 @@ class ExternalLauncher {
       );
     }
   }
+
+  static Uri googleMapsNavigationUri(double lat, double lng) {
+    return Uri.parse('google.navigation:q=$lat,$lng');
+  }
+
+  static Uri googleMapsWebFallbackUri(double lat, double lng) {
+    return Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng',
+    );
+  }
+
+  static Uri wazeNavigationUri(double lat, double lng) {
+    return Uri.parse('waze://?ll=$lat,$lng&navigate=yes');
+  }
+
+  static Uri wazeWebFallbackUri(double lat, double lng) {
+    return Uri.parse('https://waze.com/ul?ll=$lat,$lng&navigate=yes');
+  }
+
+  static Future<void> openGoogleMapsNavigation(
+    BuildContext context,
+    double lat,
+    double lng,
+  ) {
+    return _launchWithFallback(
+      context,
+      primary: googleMapsNavigationUri(lat, lng),
+      fallback: googleMapsWebFallbackUri(lat, lng),
+      label: 'Google Maps',
+    );
+  }
+
+  static Future<void> openWazeNavigation(
+    BuildContext context,
+    double lat,
+    double lng,
+  ) {
+    return _launchWithFallback(
+      context,
+      primary: wazeNavigationUri(lat, lng),
+      fallback: wazeWebFallbackUri(lat, lng),
+      label: 'Waze',
+    );
+  }
+
+  static Future<void> _launchWithFallback(
+    BuildContext context, {
+    required Uri primary,
+    required Uri fallback,
+    required String label,
+  }) async {
+    try {
+      final launched = await launchUrl(
+        primary,
+        mode: LaunchMode.externalApplication,
+      );
+      if (launched) return;
+    } catch (_) {
+      // Fall through to HTTPS fallback.
+    }
+
+    try {
+      final launchedFallback = await launchUrl(
+        fallback,
+        mode: LaunchMode.externalApplication,
+      );
+      if (launchedFallback) return;
+    } catch (_) {
+      // Fall through to SnackBar.
+    }
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open $label')),
+      );
+    }
+  }
 }

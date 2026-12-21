@@ -12,6 +12,7 @@ import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
 import 'package:scotsnow/ui/core/widgets/qa_simulation_banner.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
@@ -66,7 +67,9 @@ class HillDetailScreen extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          '${hill.category.label} • ${hill.region} • ${hill.baseElevationM}m–${hill.summitElevationM}m (${summary.assessment.distanceMiles} mi)',
+                          summary.assessment.distanceMiles != null
+                              ? '${hill.category.label} • ${hill.region} • ${hill.baseElevationM}m–${hill.summitElevationM}m (${summary.assessment.distanceMiles} mi)'
+                              : '${hill.category.label} • ${hill.region} • ${hill.baseElevationM}m–${hill.summitElevationM}m',
                           style: TextStyle(
                             fontSize: 11,
                             color: colors.onSurfaceVariant,
@@ -117,7 +120,10 @@ class HillDetailScreen extends StatelessWidget {
                     children: isRealSnow
                         ? [
                             _ForecastModelsTab(summary: summary),
-                            _CoverageTab(summary: summary),
+                            _CoverageTab(
+                              summary: summary,
+                              viewModel: viewModel,
+                            ),
                             _WebcamsRoadsTab(summary: summary),
                             _SocialsAlertsTab(
                               summary: summary,
@@ -126,7 +132,10 @@ class HillDetailScreen extends StatelessWidget {
                           ]
                         : [
                             _ForecastModelsTab(summary: summary),
-                            _CoverageTab(summary: summary),
+                            _CoverageTab(
+                              summary: summary,
+                              viewModel: viewModel,
+                            ),
                             _SocialsAlertsTab(
                               summary: summary,
                               viewModel: viewModel,
@@ -144,19 +153,109 @@ class HillDetailScreen extends StatelessWidget {
 }
 
 class _CoverageTab extends StatelessWidget {
-  const _CoverageTab({required this.summary});
+  const _CoverageTab({
+    required this.summary,
+    required this.viewModel,
+  });
 
   final HillSummaryItem summary;
+  final AppStateViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
     final hill = summary.hill;
     final cov = summary.coverage;
     final liftColor = StatusPill.forLiftStatus(cov.operationStatus);
+    final route = viewModel.routeEstimateFor(hill.id);
+    final origin = viewModel.origin;
+    final colors = Theme.of(context).colorScheme;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.directions_outlined, color: AppTheme.iceCyan, size: 18),
+                    SizedBox(width: 8),
+                    Text(
+                      'Journey & Navigation',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (origin == null)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Set your UK postcode to calculate drive time and distance.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () =>
+                            showPostcodePickerSheet(context, viewModel),
+                        child: const Text('Set Postcode'),
+                      ),
+                    ],
+                  )
+                else if (route != null)
+                  Text(
+                    'From ${origin.postcode}: ${route.formattedSummary}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
+                else if (summary.assessment.distanceMiles != null)
+                  Text(
+                    'From ${origin.postcode}: ~${summary.assessment.distanceMiles} mi ~approx',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => ExternalLauncher.openGoogleMapsNavigation(
+                        context,
+                        hill.latitude,
+                        hill.longitude,
+                      ),
+                      icon: const Icon(Icons.navigation_outlined, size: 16),
+                      label: const Text('Google Maps'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => ExternalLauncher.openWazeNavigation(
+                        context,
+                        hill.latitude,
+                        hill.longitude,
+                      ),
+                      icon: const Icon(Icons.directions_car_outlined, size: 16),
+                      label: const Text('Waze'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),

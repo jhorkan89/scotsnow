@@ -5,6 +5,8 @@ import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
+import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 import 'package:scotsnow/ui/features/hills/widgets/alpine_card_backdrop.dart';
 
@@ -45,27 +47,17 @@ class HillsScreen extends StatelessWidget {
               ],
             ),
             actions: [
-              PopupMenuButton<HomeHub>(
-                tooltip: 'Drive distance origin',
-                onSelected: viewModel.setHomeHub,
-                itemBuilder: (context) => HomeHub.presets
-                    .map(
-                      (hub) => PopupMenuItem(
-                        value: hub,
-                        child: Text('From ${hub.name}'),
-                      ),
-                    )
-                    .toList(),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Chip(
-                    avatar: const Icon(Icons.directions_car, size: 15),
-                    label: Text(
-                      viewModel.homeHub.name,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    visualDensity: VisualDensity.compact,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: ActionChip(
+                  avatar: const Icon(Icons.location_on_outlined, size: 15),
+                  label: Text(
+                    viewModel.originLabel,
+                    style: const TextStyle(fontSize: 12),
                   ),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Origin UK postcode',
+                  onPressed: () => showPostcodePickerSheet(context, viewModel),
                 ),
               ),
               PopupMenuButton<_HillsUtilityAction>(
@@ -380,16 +372,31 @@ class _HillComparisonCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  ResortLogoAvatar(hill: hill, size: 34),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      hill.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hill.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          '${hill.baseElevationM}m–${hill.summitElevationM}m',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   IconButton(

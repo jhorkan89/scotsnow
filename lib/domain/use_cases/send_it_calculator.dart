@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../models/hill_coverage.dart';
 import '../models/hill_forecast.dart';
 import '../models/ski_hill.dart';
+import '../models/travel_origin.dart';
 
 /// Wind-hold risk tier derived from summit wind gusts.
 enum WindHoldRisk {
@@ -79,6 +80,8 @@ class SendItAssessment {
     required this.verdictLabel,
     required this.windRisk,
     required this.distanceMiles,
+    this.durationMinutes,
+    this.isDistanceApprox = false,
     this.verdictRank = 0,
     this.badges = const [],
   });
@@ -86,7 +89,9 @@ class SendItAssessment {
   final int score;
   final String verdictLabel;
   final WindHoldRisk windRisk;
-  final int distanceMiles;
+  final int? distanceMiles;
+  final int? durationMinutes;
+  final bool isDistanceApprox;
   final int verdictRank;
   final List<String> badges;
 }
@@ -145,7 +150,9 @@ class SendItCalculator {
     required SkiHill hill,
     required HillCoverage coverage,
     required HillForecast? forecast,
-    required HomeHub hub,
+    HomeHub? hub,
+    TravelOrigin? origin,
+    RouteEstimate? routeEstimate,
     WindProfile? windProfile,
     DateTime? now,
   }) {
@@ -154,12 +161,25 @@ class SendItCalculator {
       forecast?.summitCurrent.gustMph,
       profile: profile,
     );
-    final distanceMiles = haversineMiles(
-      hub.latitude,
-      hub.longitude,
-      hill.latitude,
-      hill.longitude,
-    );
+    final int? distanceMiles = routeEstimate?.distanceMiles ??
+        (origin != null
+            ? haversineMiles(
+                origin.latitude,
+                origin.longitude,
+                hill.latitude,
+                hill.longitude,
+              )
+            : (hub != null
+                ? haversineMiles(
+                    hub.latitude,
+                    hub.longitude,
+                    hill.latitude,
+                    hill.longitude,
+                  )
+                : null));
+    final int? durationMinutes = routeEstimate?.durationMinutes;
+    final bool isDistanceApprox =
+        routeEstimate?.isApprox ?? (origin != null || hub != null);
 
     // 1. Dry slopes
     if (hill.category == HillCategory.drySlopes) {
@@ -169,6 +189,8 @@ class SendItCalculator {
         verdictLabel: 'DRY SLOPE SESSION',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
         verdictRank: 1,
         badges: windRisk == WindHoldRisk.high ? const ['High Wind Advisory'] : const [],
       );
@@ -183,12 +205,22 @@ class SendItCalculator {
 
     // 2. Hard access blocker
     if (coverage.roadStatus == RoadGateStatus.closed) {
-      return _evaluateRoadClosed(
+      final base = _evaluateRoadClosed(
         coverage: coverage,
         snow72: snow72,
         windRisk: windRisk,
         rawScore: rawScore,
         distanceMiles: distanceMiles,
+      );
+      return SendItAssessment(
+        score: base.score,
+        verdictLabel: base.verdictLabel,
+        windRisk: base.windRisk,
+        distanceMiles: base.distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
+        verdictRank: base.verdictRank,
+        badges: base.badges,
       );
     }
 
@@ -202,6 +234,8 @@ class SendItCalculator {
         verdictLabel: 'CLOSED / NO COVER',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
         verdictRank: 0,
         badges: windRisk == WindHoldRisk.high ? const ['High Wind'] : const [],
       );
@@ -229,6 +263,8 @@ class SendItCalculator {
         verdictLabel: 'WATCH THE DUMP',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
         verdictRank: 4,
         badges: badges,
       );
@@ -262,6 +298,8 @@ class SendItCalculator {
         verdictLabel: 'WIND-HOLD RISK',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
         verdictRank: 1,
         badges: badges,
       );
@@ -269,12 +307,22 @@ class SendItCalculator {
 
     // 6. Unverified / stale / club-only
     if (coverage.freshness != ScrapeFreshness.fresh) {
-      return _evaluateUnverified(
+      final base = _evaluateUnverified(
         coverage: coverage,
         windRisk: windRisk,
         rawScore: rawScore,
         distanceMiles: distanceMiles,
         now: now ?? DateTime.now(),
+      );
+      return SendItAssessment(
+        score: base.score,
+        verdictLabel: base.verdictLabel,
+        windRisk: base.windRisk,
+        distanceMiles: base.distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
+        verdictRank: base.verdictRank,
+        badges: base.badges,
       );
     }
 
@@ -285,6 +333,8 @@ class SendItCalculator {
         verdictLabel: 'WORTH A LOOK',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
         verdictRank: 5,
         badges: const ['Wind Telemetry Missing'],
       );
@@ -297,6 +347,8 @@ class SendItCalculator {
           verdictLabel: 'SEND IT',
           windRisk: windRisk,
           distanceMiles: distanceMiles,
+          durationMinutes: durationMinutes,
+          isDistanceApprox: isDistanceApprox,
           verdictRank: 6,
         );
       }
@@ -305,6 +357,8 @@ class SendItCalculator {
         verdictLabel: 'WORTH A LOOK',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
         verdictRank: 5,
         badges: windRisk == WindHoldRisk.moderate
             ? const ['Gusty — Surface Tows']
@@ -319,6 +373,8 @@ class SendItCalculator {
         verdictLabel: isSendIt ? 'SEND IT' : 'WORTH A LOOK',
         windRisk: windRisk,
         distanceMiles: distanceMiles,
+        durationMinutes: durationMinutes,
+        isDistanceApprox: isDistanceApprox,
         verdictRank: isSendIt ? 6 : 5,
         badges: const ['Road Caution'],
       );
@@ -330,6 +386,8 @@ class SendItCalculator {
       verdictLabel: 'WORTH A LOOK',
       windRisk: windRisk,
       distanceMiles: distanceMiles,
+      durationMinutes: durationMinutes,
+      isDistanceApprox: isDistanceApprox,
       verdictRank: 5,
       badges: const ['Verify Road Gate'],
     );
@@ -378,7 +436,7 @@ class SendItCalculator {
     required double snow72,
     required WindHoldRisk windRisk,
     required int rawScore,
-    required int distanceMiles,
+    required int? distanceMiles,
   }) {
     late final int cap;
     final badges = <String>[];
@@ -429,7 +487,7 @@ class SendItCalculator {
     required HillCoverage coverage,
     required WindHoldRisk windRisk,
     required int rawScore,
-    required int distanceMiles,
+    required int? distanceMiles,
     required DateTime now,
   }) {
     late final int cap;

@@ -51,8 +51,7 @@ class QaSimulationBanner extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   TextButton(
-                    onPressed: () =>
-                        viewModel.setQaPreset(QaSimulationPreset.live),
+                    onPressed: viewModel.exitQaMode,
                     style: TextButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: AppTheme.crimsonAlert,
