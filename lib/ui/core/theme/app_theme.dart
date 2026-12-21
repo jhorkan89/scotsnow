@@ -1,151 +1,398 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Scottish Alpine (default) & High-Contrast Daylight Snow themes for ScotSnow.
+/// ScotSnow v1.4.0 Design System:
+/// - Dark Mode: "Atmospheric Glass" (deep nocturnal slate, condition glows, 1px specular rims)
+/// - Light Mode: "Crisp Glacial Daylight" (high-contrast snow-glare legibility)
+/// - Typography: Space Grotesk (display/headers/verdicts) + Plus Jakarta Sans (metrics/body)
 class AppTheme {
   const AppTheme._();
 
+  // --- Core Brand & Condition Tokens ---
   static const Color iceCyan = Color(0xFF58D5E8);
+  static const Color deepGlacialCyan = Color(0xFF0B7285);
   static const Color powderViolet = Color(0xFFA78BFA);
-  static const Color emeraldOpen = Color(0xFF10B981);
-  static const Color amberWarn = Color(0xFFF59E0B);
-  static const Color crimsonAlert = Color(0xFFEF4444);
+  static const Color emeraldOpen = Color(0xFF12C48B);
+  static const Color amberWarn = Color(0xFFF5A524);
+  static const Color ochreGlow = Color(0xFFF0B35A);
+  static const Color crimsonAlert = Color(0xFFF04444);
+  static const Color frostSlate = Color(0xFFA8C4D0);
+  static const Color stormSlate = Color(0xFF64748B);
+
+  // --- Dark "Atmospheric Glass" Surface Tokens ---
+  static const Color abyssBg = Color(0xFF070C12);
+  static const Color darkDockBg = Color(0xCC0D1620);
+  static const Color alpineSurface = Color(0xFF111C27);
+  static const Color alpineSurfaceGlassTop = Color(0xFF1A2A3A);
+  static const Color alpineSurfaceHigh = Color(0xFF182736);
+  static const Color darkPrimaryText = Color(0xFFF4F8FB);
+  static const Color darkMutedText = Color(0xFF96ACBE);
+  static const Color darkBorderSubtle = Color(0xFF25384B);
+
+  // --- Light "Crisp Glacial Daylight" Surface Tokens ---
+  static const Color glacialBg = Color(0xFFEEF4F8);
+  static const Color lightDockBg = Color(0xD9FFFFFF);
+  static const Color glacialSurface = Color(0xFFFFFFFF);
+  static const Color glacialSurfaceGlassTop = Color(0xFFF8FBFE);
+  static const Color glacialSurfaceHigh = Color(0xFFE3EDF4);
+  static const Color lightInkPrimary = Color(0xFF09131C);
+  static const Color lightInkMuted = Color(0xFF415668);
+  static const Color lightBorderSubtle = Color(0xFFC8D8E4);
+
+  /// Standard expressive motion constants across the app.
+  static const Duration motionFast = Duration(milliseconds: 180);
+  static const Duration motionBase = Duration(milliseconds: 260);
+  static const Duration motionEntrance = Duration(milliseconds: 320);
+  static const Curve motionCurve = Curves.easeOutCubic;
+
+  static const List<String> _displayFallbacks = [
+    'Space Grotesk',
+    'Roboto',
+    'sans-serif',
+  ];
+  static const List<String> _bodyFallbacks = [
+    'Plus Jakarta Sans',
+    'Inter',
+    'Roboto',
+    'sans-serif',
+  ];
+
+  static bool get _isFlutterTest {
+    if (kIsWeb) return false;
+    try {
+      return Platform.environment.containsKey('FLUTTER_TEST');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Disables live HTTP font fetching in widget/unit tests so offline test
+  /// runners never hit the network or throw unhandled font-loader futures.
+  static void ensureFontSafety() {
+    if (_isFlutterTest) {
+      GoogleFonts.config.allowRuntimeFetching = false;
+    }
+  }
+
+  static bool get _shouldUseRuntimeGoogleFonts {
+    ensureFontSafety();
+    return !_isFlutterTest && GoogleFonts.config.allowRuntimeFetching;
+  }
+
+  /// Tight-tracked Space Grotesk style for resort names, screen headers, and verdicts.
+  static TextStyle displayStyle({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w800,
+    double letterSpacing = -0.4,
+    double? height,
+    Color? color,
+  }) {
+    final fallback = TextStyle(
+      fontFamilyFallback: _displayFallbacks,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: height,
+      color: color,
+    );
+    if (!_shouldUseRuntimeGoogleFonts) return fallback;
+    try {
+      final style = GoogleFonts.spaceGrotesk(
+        textStyle: fallback,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        letterSpacing: letterSpacing,
+        height: height,
+        color: color,
+      );
+      GoogleFonts.pendingFonts().ignore();
+      return style;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  /// Clean geometric sans style for body copy, captions, and UI controls.
+  static TextStyle bodyStyle({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w500,
+    double? letterSpacing,
+    double? height,
+    Color? color,
+  }) {
+    final fallback = TextStyle(
+      fontFamilyFallback: _bodyFallbacks,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: height,
+      color: color,
+    );
+    if (!_shouldUseRuntimeGoogleFonts) return fallback;
+    try {
+      final style = GoogleFonts.plusJakartaSans(
+        textStyle: fallback,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        letterSpacing: letterSpacing,
+        height: height,
+        color: color,
+      );
+      GoogleFonts.pendingFonts().ignore();
+      return style;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  /// Tabular-numeral geometric sans style for all temperatures, snow depths,
+  /// wind speeds, elevations, lift counts, and drive times.
+  static TextStyle telemetryStyle({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w800,
+    double letterSpacing = -0.3,
+    double? height,
+    Color? color,
+  }) {
+    return bodyStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: height,
+      color: color,
+    ).copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+
+  static TextTheme _buildTextTheme(Color primary, Color muted) {
+    return TextTheme(
+      displaySmall: displayStyle(
+        fontSize: 30,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.7,
+        color: primary,
+      ),
+      headlineMedium: displayStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.5,
+        color: primary,
+      ),
+      titleLarge: displayStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.45,
+        color: primary,
+      ),
+      titleMedium: displayStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        color: primary,
+      ),
+      titleSmall: displayStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.15,
+        color: primary,
+      ),
+      bodyLarge: bodyStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        color: primary,
+      ),
+      bodyMedium: bodyStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+        color: primary,
+      ),
+      bodySmall: bodyStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: muted,
+      ),
+      labelLarge: bodyStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.1,
+        color: primary,
+      ),
+      labelMedium: bodyStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.3,
+        color: muted,
+      ),
+      labelSmall: bodyStyle(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.6,
+        color: muted,
+      ),
+    );
+  }
 
   static ThemeData darkAlpine() {
-    const bg = Color(0xFF0B1119);
-    const surface = Color(0xFF17232E);
-    const surfaceHigh = Color(0xFF1F2F3D);
-    const primaryText = Color(0xFFF4F7F9);
-    const mutedText = Color(0xFF9FB0BE);
-    const borderSubtle = Color(0xFF263847);
+    final textTheme = _buildTextTheme(darkPrimaryText, darkMutedText);
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: bg,
+      scaffoldBackgroundColor: abyssBg,
+      textTheme: textTheme,
       colorScheme: const ColorScheme.dark(
         primary: iceCyan,
+        primaryContainer: alpineSurfaceHigh,
         secondary: iceCyan,
-        surface: surface,
-        surfaceContainerHighest: surfaceHigh,
-        onPrimary: bg,
-        onSurface: primaryText,
-        onSurfaceVariant: mutedText,
-        outline: borderSubtle,
-        outlineVariant: borderSubtle,
+        surface: alpineSurface,
+        surfaceContainerHighest: alpineSurfaceHigh,
+        onPrimary: abyssBg,
+        onPrimaryContainer: iceCyan,
+        onSurface: darkPrimaryText,
+        onSurfaceVariant: darkMutedText,
+        outline: darkBorderSubtle,
+        outlineVariant: darkBorderSubtle,
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: surface,
+        backgroundColor: alpineSurface,
         selectedColor: iceCyan,
         secondarySelectedColor: iceCyan,
-        labelStyle: const TextStyle(
-          color: primaryText,
+        labelStyle: bodyStyle(
+          color: darkPrimaryText,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
-        secondaryLabelStyle: const TextStyle(
-          color: bg,
+        secondaryLabelStyle: bodyStyle(
+          color: abyssBg,
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
         ),
-        checkmarkColor: bg,
-        side: const BorderSide(color: borderSubtle, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        checkmarkColor: abyssBg,
+        side: const BorderSide(color: darkBorderSubtle, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: alpineSurface,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: darkBorderSubtle, width: 1),
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: borderSubtle,
+        color: darkBorderSubtle,
         thickness: 1,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: bg,
-        foregroundColor: primaryText,
+      appBarTheme: AppBarTheme(
+        backgroundColor: abyssBg,
+        foregroundColor: darkPrimaryText,
         elevation: 0,
         scrolledUnderElevation: 0,
+        titleTextStyle: displayStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.45,
+          color: darkPrimaryText,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: alpineSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF101923),
-        indicatorColor: iceCyan.withValues(alpha: 0.16),
+        backgroundColor: Colors.transparent,
+        indicatorColor: iceCyan.withValues(alpha: 0.18),
         labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          bodyStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
         ),
       ),
     );
   }
 
   static ThemeData daylightSnow() {
-    const bg = Color(0xFFF4F7F9);
-    const surface = Colors.white;
-    const surfaceHigh = Color(0xFFE6EDF2);
-    const primaryCyan = Color(0xFF0E7C90);
-    const inkPrimary = Color(0xFF0B1119);
-    const inkMuted = Color(0xFF435565);
-    const borderSubtle = Color(0xFFD0DCE4);
+    final textTheme = _buildTextTheme(lightInkPrimary, lightInkMuted);
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      scaffoldBackgroundColor: bg,
+      scaffoldBackgroundColor: glacialBg,
+      textTheme: textTheme,
       colorScheme: const ColorScheme.light(
-        primary: primaryCyan,
-        primaryContainer: iceCyan,
-        secondary: primaryCyan,
-        surface: surface,
-        surfaceContainerHighest: surfaceHigh,
+        primary: deepGlacialCyan,
+        primaryContainer: glacialSurfaceHigh,
+        secondary: deepGlacialCyan,
+        surface: glacialSurface,
+        surfaceContainerHighest: glacialSurfaceHigh,
         onPrimary: Colors.white,
-        onPrimaryContainer: inkPrimary,
-        onSurface: inkPrimary,
-        onSurfaceVariant: inkMuted,
-        outline: borderSubtle,
-        outlineVariant: borderSubtle,
+        onPrimaryContainer: deepGlacialCyan,
+        onSurface: lightInkPrimary,
+        onSurfaceVariant: lightInkMuted,
+        outline: lightBorderSubtle,
+        outlineVariant: lightBorderSubtle,
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: surface,
-        selectedColor: primaryCyan,
-        secondarySelectedColor: primaryCyan,
-        labelStyle: const TextStyle(
-          color: inkPrimary,
+        backgroundColor: glacialSurface,
+        selectedColor: deepGlacialCyan,
+        secondarySelectedColor: deepGlacialCyan,
+        labelStyle: bodyStyle(
+          color: lightInkPrimary,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
-        secondaryLabelStyle: const TextStyle(
+        secondaryLabelStyle: bodyStyle(
           color: Colors.white,
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
         ),
         checkmarkColor: Colors.white,
-        side: const BorderSide(color: borderSubtle, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: const BorderSide(color: lightBorderSubtle, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: glacialSurface,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: lightBorderSubtle, width: 1),
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: borderSubtle,
+        color: lightBorderSubtle,
         thickness: 1,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: bg,
-        foregroundColor: inkPrimary,
+      appBarTheme: AppBarTheme(
+        backgroundColor: glacialBg,
+        foregroundColor: lightInkPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
+        titleTextStyle: displayStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.45,
+          color: lightInkPrimary,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: glacialSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface,
-        indicatorColor: primaryCyan.withValues(alpha: 0.14),
+        backgroundColor: Colors.transparent,
+        indicatorColor: deepGlacialCyan.withValues(alpha: 0.14),
         labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          bodyStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
         ),
       ),
     );

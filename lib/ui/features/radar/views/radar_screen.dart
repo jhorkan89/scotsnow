@@ -11,6 +11,7 @@ import 'package:scotsnow/domain/models/radar_and_news.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 
 enum RadarLayerMode {
@@ -305,15 +306,15 @@ class _RadarScreenState extends State<RadarScreen> {
                 ),
               ),
               Positioned(
-                left: 12,
-                right: 12,
-                bottom: 12,
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                left: 14,
+                right: 14,
+                bottom: MediaQuery.paddingOf(context).bottom + 10,
+                child: FrostedGlassBar(
+                  borderRadius: 20,
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                         if (_layerMode == RadarLayerMode.liveRadar &&
                             _frames.isNotEmpty) ...[
                           Row(
@@ -370,7 +371,6 @@ class _RadarScreenState extends State<RadarScreen> {
                         ),
                       ],
                     ),
-                  ),
                 ),
               ),
             ],
@@ -388,7 +388,7 @@ class _RadarScreenState extends State<RadarScreen> {
         final snow = item.forecast?.consensus72hSnowCm ?? 0;
         if (snow >= 10) return AppTheme.powderViolet;
         if (snow >= 3) return AppTheme.iceCyan;
-        return Colors.blueGrey;
+        return AppTheme.stormSlate;
       case RadarLayerMode.windGusts:
         return StatusPill.forWindRisk(item.assessment.windRisk);
     }

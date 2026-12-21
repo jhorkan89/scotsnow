@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/qa_simulation_banner.dart';
 
 /// Play Store–compliant data source credits and licensing attributions,
@@ -99,94 +99,108 @@ class _AboutScreenState extends State<AboutScreen> {
               QaSimulationBanner(viewModel: widget.viewModel),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                   children: [
                     GestureDetector(
                       key: const ValueKey('about_disclaimer_card'),
                       behavior: HitTestBehavior.opaque,
                       onTap: _handleDisclaimerTap,
-                      child: const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(14),
-                          child: Text(
-                            'ScotSnow v1.3.0 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
-                            'Always verify avalanche forecasts (SAIS) and live road snow gates before mountain travel.',
-                            style: TextStyle(fontSize: 13),
+                      child: AtmosphericGlassCard(
+                        glowColor: AppTheme.iceCyan,
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          'ScotSnow v1.4.0 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
+                          'Always verify avalanche forecasts (SAIS) and live road snow gates before mountain travel.',
+                          style: AppTheme.bodyStyle(
+                            fontSize: 13.5,
+                            height: 1.45,
                           ),
                         ),
                       ),
                     ),
                     if (showQaCard) ...[
-                      const SizedBox(height: 12),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.science_outlined,
-                                    size: 18,
-                                    color: AppTheme.powderViolet,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'QA Scenario Simulator',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'In-memory only — never overwrites cached data, home widgets, or alerts.',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: QaSimulationPreset.values.map((preset) {
-                                  final selected =
-                                      widget.viewModel.qaPreset == preset;
-                                  return ChoiceChip(
-                                    label: Text(preset.label),
-                                    selected: selected,
-                                    onSelected: (_) =>
-                                        widget.viewModel.setQaPreset(preset),
-                                  );
-                                }).toList(),
-                              ),
-                              const SizedBox(height: 10),
-                              OutlinedButton.icon(
-                                key: const ValueKey('qa_test_onboarding_button'),
-                                onPressed: () =>
-                                    widget.viewModel.startQaFirstTimeSetup(),
-                                icon: const Icon(Icons.pin_drop_outlined, size: 16),
-                                label: const Text(
-                                  'Test First-Time Postcode Setup',
+                      const SizedBox(height: 14),
+                      AtmosphericGlassCard(
+                        glowColor: AppTheme.powderViolet,
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.science_outlined,
+                                  size: 18,
+                                  color: AppTheme.powderViolet,
                                 ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'QA Scenario Simulator',
+                                  style: AppTheme.displayStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'In-memory only — never overwrites cached data, home widgets, or alerts.',
+                              style: AppTheme.bodyStyle(fontSize: 12),
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: QaSimulationPreset.values.map((preset) {
+                                final selected =
+                                    widget.viewModel.qaPreset == preset;
+                                return ChoiceChip(
+                                  label: Text(preset.label),
+                                  selected: selected,
+                                  onSelected: (_) =>
+                                      widget.viewModel.setQaPreset(preset),
+                                );
+                              }).toList(),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              key: const ValueKey('qa_test_onboarding_button'),
+                              onPressed: () =>
+                                  widget.viewModel.startQaFirstTimeSetup(),
+                              icon: const Icon(
+                                Icons.pin_drop_outlined,
+                                size: 16,
                               ),
-                            ],
-                          ),
+                              label: const Text(
+                                'Test First-Time Postcode Setup',
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     ...credits.map(
-                      (c) => Card(
-                        child: ListTile(
-                          title: Text(
-                            c.$1,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: Text(c.$2),
-                          trailing: const Icon(Icons.open_in_new, size: 18),
+                      (c) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: AtmosphericGlassCard(
+                          glowColor: AppTheme.frostSlate,
                           onTap: () => ExternalLauncher.openUrl(context, c.$3),
+                          child: ListTile(
+                            title: Text(
+                              c.$1,
+                              style: AppTheme.displayStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              c.$2,
+                              style: AppTheme.bodyStyle(fontSize: 12.5),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 18),
+                          ),
                         ),
                       ),
                     ),

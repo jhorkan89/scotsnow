@@ -11,35 +11,74 @@ class StatusPill extends StatelessWidget {
     required this.label,
     required this.color,
     this.icon,
+    this.prominent = false,
   });
 
   final String label;
   final Color color;
   final IconData? icon;
+  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveColor = (!isDark && color == AppTheme.iceCyan)
+        ? AppTheme.deepGlacialCyan
+        : color;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(
+        horizontal: prominent ? 11 : 9,
+        vertical: prominent ? 6 : 4,
+      ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            effectiveColor.withValues(alpha: prominent ? 0.24 : 0.16),
+            effectiveColor.withValues(alpha: prominent ? 0.12 : 0.09),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(prominent ? 10 : 8),
+        border: Border.all(
+          color: effectiveColor.withValues(alpha: prominent ? 0.55 : 0.42),
+          width: 1,
+        ),
+        boxShadow: prominent && isDark
+            ? [
+                BoxShadow(
+                  color: effectiveColor.withValues(alpha: 0.18),
+                  blurRadius: 12,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
-            const SizedBox(width: 4),
+            Icon(icon, size: prominent ? 14 : 13, color: effectiveColor),
+            const SizedBox(width: 5),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: prominent
+                  ? AppTheme.displayStyle(
+                      color: effectiveColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.45,
+                    )
+                  : AppTheme.bodyStyle(
+                      color: effectiveColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                    ),
             ),
           ),
         ],
@@ -57,9 +96,9 @@ class StatusPill extends StatelessWidget {
       case LiftOperationStatus.standby:
         return AppTheme.amberWarn;
       case LiftOperationStatus.unverified:
-        return const Color(0xFFA8C4D0);
+        return AppTheme.frostSlate;
       case LiftOperationStatus.unknown:
-        return const Color(0xFF64748B);
+        return AppTheme.stormSlate;
       case LiftOperationStatus.closed:
         return AppTheme.crimsonAlert;
     }
@@ -74,7 +113,7 @@ class StatusPill extends StatelessWidget {
       case RoadGateStatus.closed:
         return AppTheme.crimsonAlert;
       case RoadGateStatus.unknown:
-        return const Color(0xFF64748B);
+        return AppTheme.stormSlate;
     }
   }
 
@@ -90,7 +129,7 @@ class StatusPill extends StatelessWidget {
       case 'POWDER WATCH':
         return AppTheme.iceCyan;
       case 'CHECK LIVE REPORT':
-        return const Color(0xFFA8C4D0);
+        return AppTheme.frostSlate;
       case 'WIND-HOLD RISK':
       case 'MILD / CHECK REPORT':
         return AppTheme.amberWarn;
@@ -109,14 +148,14 @@ class StatusPill extends StatelessWidget {
       case WindHoldRisk.high:
         return AppTheme.crimsonAlert;
       case WindHoldRisk.unknown:
-        return const Color(0xFF64748B);
+        return AppTheme.stormSlate;
     }
   }
 
   static Color forSnowAgreement(SnowModelAgreement agreement) {
     switch (agreement) {
       case SnowModelAgreement.trace:
-        return const Color(0xFF64748B);
+        return AppTheme.stormSlate;
       case SnowModelAgreement.agree:
         return AppTheme.emeraldOpen;
       case SnowModelAgreement.spread:
@@ -135,7 +174,7 @@ class StatusPill extends StatelessWidget {
         return AppTheme.crimsonAlert;
       case SnowLineBand.unknown:
       case SnowLineBand.notApplicable:
-        return const Color(0xFF64748B);
+        return AppTheme.stormSlate;
     }
   }
 
@@ -150,7 +189,7 @@ class StatusPill extends StatelessWidget {
       case SnowSurfaceHint.coldDry:
         return AppTheme.iceCyan;
       case SnowSurfaceHint.unknown:
-        return const Color(0xFF64748B);
+        return AppTheme.stormSlate;
     }
   }
 }

@@ -6,6 +6,7 @@ import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 
@@ -72,9 +73,9 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
               ),
               Expanded(
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
                   itemCount: hills.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final item = hills[index];
                     final fc = item.forecast;
@@ -84,12 +85,16 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                     final gfs = fc == null ? 0.0 : _modelValue(fc.models[2]);
                     final maxBar = math.max(15.0, math.max(ukmo, math.max(ecmwf, gfs)));
 
-                    return Card(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => context.push('/hills/${item.hill.id}'),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
+                    return StaggeredEntrance(
+                      key: ValueKey('${_window.name}_${item.hill.id}'),
+                      index: index,
+                      child: TactilePressScale(
+                        child: AtmosphericGlassCard(
+                          glowColor: avg >= 5.0
+                              ? AppTheme.iceCyan
+                              : AppTheme.frostSlate,
+                          onTap: () => context.push('/hills/${item.hill.id}'),
+                          padding: const EdgeInsets.all(16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -101,7 +106,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                         AppTheme.iceCyan.withValues(alpha: 0.16),
                                     child: Text(
                                       '${index + 1}',
-                                      style: const TextStyle(
+                                      style: AppTheme.telemetryStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800,
                                         color: AppTheme.iceCyan,
@@ -109,7 +114,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  ResortLogoAvatar(hill: item.hill, size: 34),
+                                  ResortLogoAvatar(hill: item.hill, size: 36),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Column(
@@ -118,43 +123,52 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                       children: [
                                         Text(
                                           item.hill.name,
-                                          style: const TextStyle(
+                                          style: AppTheme.displayStyle(
                                             fontWeight: FontWeight.w800,
-                                            fontSize: 15,
+                                            fontSize: 16,
                                           ),
                                         ),
                                         Text(
                                           '${item.hill.category.label} • Summit ${item.hill.summitElevationM}m',
-                                          style: const TextStyle(fontSize: 11),
+                                          style: AppTheme.telemetryStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: 0,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
                                   Text(
                                     '${avg.toStringAsFixed(1)} cm',
-                                    style: const TextStyle(
-                                      fontSize: 18,
+                                    style: AppTheme.telemetryStyle(
+                                      fontSize: 19,
                                       fontWeight: FontWeight.w900,
-                                      color: AppTheme.iceCyan,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
                               _ModelRow(
                                 label: 'UKMO',
                                 valueCm: ukmo,
                                 maxCm: maxBar,
                                 color: AppTheme.iceCyan,
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 5),
                               _ModelRow(
                                 label: 'ECMWF',
                                 valueCm: ecmwf,
                                 maxCm: maxBar,
                                 color: AppTheme.powderViolet,
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 5),
                               _ModelRow(
                                 label: 'GFS',
                                 valueCm: gfs,
@@ -162,7 +176,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                 color: AppTheme.emeraldOpen,
                               ),
                               if (fc != null) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 10),
                                 Builder(
                                   builder: (context) {
                                     final agreement = _windowAgreement(fc);
@@ -318,26 +332,28 @@ class _ModelRow extends StatelessWidget {
           width: 48,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-          ),
-        ),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: frac == 0 ? 0.01 : frac,
-              minHeight: 7,
-              color: color,
-              backgroundColor: color.withValues(alpha: 0.14),
+            style: AppTheme.bodyStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
+        Expanded(
+          child: AnimatedTelemetryBar(
+            fraction: frac,
+            color: color,
+            height: 6.5,
+          ),
+        ),
         SizedBox(
-          width: 52,
+          width: 54,
           child: Text(
             '${valueCm.toStringAsFixed(1)}cm',
             textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            style: AppTheme.telemetryStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],

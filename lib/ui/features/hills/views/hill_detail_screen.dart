@@ -12,6 +12,7 @@ import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
 import 'package:scotsnow/ui/core/widgets/qa_simulation_banner.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
@@ -60,9 +61,11 @@ class HillDetailScreen extends StatelessWidget {
                       children: [
                         Text(
                           hill.name,
-                          style: const TextStyle(
-                            fontSize: 16,
+                          style: AppTheme.displayStyle(
+                            fontSize: 17,
                             fontWeight: FontWeight.w800,
+                            letterSpacing: -0.35,
+                            color: colors.onSurface,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -70,8 +73,10 @@ class HillDetailScreen extends StatelessWidget {
                           summary.assessment.distanceMiles != null
                               ? '${hill.category.label} • ${hill.region} • ${hill.baseElevationM}m–${hill.summitElevationM}m (${summary.assessment.distanceMiles} mi)'
                               : '${hill.category.label} • ${hill.region} • ${hill.baseElevationM}m–${hill.summitElevationM}m',
-                          style: TextStyle(
+                          style: AppTheme.telemetryStyle(
                             fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0,
                             color: colors.onSurfaceVariant,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -171,139 +176,186 @@ class _CoverageTab extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.directions_outlined, color: AppTheme.iceCyan, size: 18),
-                    SizedBox(width: 8),
-                    Text(
-                      'Journey & Navigation',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+        AtmosphericGlassCard(
+          glowColor: AppTheme.iceCyan,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: colors.primary.withValues(alpha: 0.35),
+                      ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                if (origin == null)
-                  Row(
-                    children: [
-                      Expanded(
+                    child: Icon(
+                      Icons.directions_outlined,
+                      color: colors.primary,
+                      size: 17,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Journey & Navigation',
+                      style: AppTheme.displayStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (origin != null)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => showPostcodePickerSheet(context, viewModel),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
                         child: Text(
-                          'Set your UK postcode to calculate drive time and distance.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colors.onSurfaceVariant,
+                          origin.postcode,
+                          style: AppTheme.telemetryStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: colors.primary,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () =>
-                            showPostcodePickerSheet(context, viewModel),
-                        child: const Text('Set Postcode'),
-                      ),
-                    ],
-                  )
-                else if (route != null)
-                  Text(
-                    'From ${origin.postcode}: ${route.formattedSummary}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
                     ),
-                  )
-                else if (summary.assessment.distanceMiles != null)
-                  Text(
-                    'From ${origin.postcode}: ~${summary.assessment.distanceMiles} mi ~approx',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.tonalIcon(
-                      onPressed: () => ExternalLauncher.openGoogleMapsNavigation(
-                        context,
-                        hill.latitude,
-                        hill.longitude,
-                      ),
-                      icon: const Icon(Icons.navigation_outlined, size: 16),
-                      label: const Text('Google Maps'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => ExternalLauncher.openWazeNavigation(
-                        context,
-                        hill.latitude,
-                        hill.longitude,
-                      ),
-                      icon: const Icon(Icons.directions_car_outlined, size: 16),
-                      label: const Text('Waze'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (origin == null)
                 Row(
                   children: [
-                    StatusPill(
-                      label: cov.operationStatus.label,
-                      color: liftColor,
+                    Expanded(
+                      child: Text(
+                        'Set your UK postcode to calculate drive time and distance.',
+                        style: AppTheme.bodyStyle(
+                          fontSize: 12.5,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: () =>
+                          showPostcodePickerSheet(context, viewModel),
+                      child: const Text('Set Postcode'),
                     ),
                   ],
+                )
+              else if (route != null)
+                Text(
+                  'From ${origin.postcode}: ${route.formattedSummary}',
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.1,
+                    color: colors.onSurface,
+                  ),
+                )
+              else if (summary.assessment.distanceMiles != null)
+                Text(
+                  'From ${origin.postcode}: ~${summary.assessment.distanceMiles} mi ~approx',
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.1,
+                    color: colors.onSurface,
+                  ),
                 ),
-                const SizedBox(height: 12),
-                if (cov.hasLiveLiftData) ...[
-                  Text(
-                    'Lifts & Tows: ${cov.liftsOpen} / ${cov.liftsTotal} open',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: cov.liftOpenFraction,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(8),
-                    color: liftColor,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Runs & Pistes: ${cov.runsOpen} / ${cov.runsTotal} open',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: cov.runOpenFraction,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(8),
-                    color: AppTheme.iceCyan,
-                  ),
-                ] else ...[
-                  Text(
-                    '${hill.totalLifts} lifts • ${hill.totalRuns} runs total. Live lift scraping arrives in Phase 2.',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: () => ExternalLauncher.openGoogleMapsNavigation(
+                      context,
+                      hill.latitude,
+                      hill.longitude,
                     ),
+                    icon: const Icon(Icons.navigation_outlined, size: 16),
+                    label: const Text('Google Maps'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => ExternalLauncher.openWazeNavigation(
+                      context,
+                      hill.latitude,
+                      hill.longitude,
+                    ),
+                    icon: const Icon(Icons.directions_car_outlined, size: 16),
+                    label: const Text('Waze'),
                   ),
                 ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        AtmosphericGlassCard(
+          glowColor: liftColor,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  StatusPill(
+                    label: cov.operationStatus.label,
+                    color: liftColor,
+                    prominent: true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (cov.hasLiveLiftData) ...[
+                Text(
+                  'Lifts & Tows: ${cov.liftsOpen} / ${cov.liftsTotal} open',
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                AnimatedTelemetryBar(
+                  fraction: cov.liftOpenFraction,
+                  color: liftColor,
+                  height: 7,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Runs & Pistes: ${cov.runsOpen} / ${cov.runsTotal} open',
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                AnimatedTelemetryBar(
+                  fraction: cov.runOpenFraction,
+                  color: AppTheme.iceCyan,
+                  height: 7,
+                ),
+              ] else ...[
+                Text(
+                  '${hill.totalLifts} lifts • ${hill.totalRuns} runs total. Live lift scraping arrives in Phase 2.',
+                  style: AppTheme.bodyStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
                 if (cov.hasLiveLiftData && hill.category.isRealSnow) ...[
                   const SizedBox(height: 14),
                   Row(
@@ -366,56 +418,60 @@ class _CoverageTab extends StatelessWidget {
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         if (hill.saisUrl != null || hill.mwisUrl != null) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Mountain Safety & Avalanche',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+          AtmosphericGlassCard(
+            glowColor: AppTheme.amberWarn,
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mountain Safety & Avalanche',
+                  style: AppTheme.displayStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (hill.saisUrl != null)
-                        OutlinedButton.icon(
-                          onPressed: () =>
-                              ExternalLauncher.openUrl(context, hill.saisUrl!),
-                          icon: const Icon(Icons.warning_amber, size: 16),
-                          label: Text('SAIS ${hill.saisRegionName}'),
-                        ),
-                      if (hill.mwisUrl != null)
-                        OutlinedButton.icon(
-                          onPressed: () =>
-                              ExternalLauncher.openUrl(context, hill.mwisUrl!),
-                          icon: const Icon(Icons.terrain, size: 16),
-                          label: const Text('MWIS Mountain Forecast'),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (hill.saisUrl != null)
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            ExternalLauncher.openUrl(context, hill.saisUrl!),
+                        icon: const Icon(Icons.warning_amber, size: 16),
+                        label: Text('SAIS ${hill.saisRegionName}'),
+                      ),
+                    if (hill.mwisUrl != null)
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            ExternalLauncher.openUrl(context, hill.mwisUrl!),
+                        icon: const Icon(Icons.terrain, size: 16),
+                        label: const Text('MWIS Mountain Forecast'),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
         ],
-        Card(
-          clipBehavior: Clip.antiAlias,
+        AtmosphericGlassCard(
+          glowColor: AppTheme.frostSlate,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(14, 12, 14, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                 child: Text(
                   'OpenSnowMap Piste & Terrain Preview (Cached Offline)',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: AppTheme.displayStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                  ),
                 ),
               ),
               SizedBox(
@@ -505,60 +561,63 @@ class _ForecastModelsTab extends StatelessWidget {
       SummitVisibility.good => AppTheme.emeraldOpen,
       SummitVisibility.patchy => AppTheme.amberWarn,
       SummitVisibility.poor => AppTheme.crimsonAlert,
-      SummitVisibility.unknown => const Color(0xFF64748B),
+      SummitVisibility.unknown => AppTheme.stormSlate,
     };
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
         if (outlook != null) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Best Weather Day',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      StatusPill(
-                        label: 'Weather Outlook Only',
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    outlook.bannerSummary,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+          AtmosphericGlassCard(
+            glowColor: AppTheme.iceCyan,
+            padding: const EdgeInsets.all(15),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Base vs Summit Right Now',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Best Weather Day',
+                        style: AppTheme.displayStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    StatusPill(
+                      label: 'Weather Outlook Only',
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 6),
+                Text(
+                  outlook.bannerSummary,
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        AtmosphericGlassCard(
+          glowColor: StatusPill.forVerdict(summary.assessment.verdictLabel),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Base vs Summit Right Now',
+                style: AppTheme.displayStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -614,14 +673,13 @@ class _ForecastModelsTab extends StatelessWidget {
                     color: StatusPill.forWindRisk(summary.assessment.windRisk),
                   ),
                 ),
-                const SizedBox(height: 6),
-                LinearProgressIndicator(
-                  value: freezeRatio,
-                  minHeight: 10,
-                  borderRadius: BorderRadius.circular(8),
+                const SizedBox(height: 8),
+                AnimatedTelemetryBar(
+                  fraction: freezeRatio,
                   color: (freezeM != null && freezeM <= hill.baseElevationM)
                       ? AppTheme.iceCyan
                       : AppTheme.amberWarn,
+                  height: 8,
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -688,36 +746,35 @@ class _ForecastModelsTab extends StatelessWidget {
                 ),
               ],
             ),
-          ),
         ),
         if (hill.category.isRealSnow) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           _Past7dTrendCard(trend: fc.recentSnowTrend),
         ],
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        '7-Day Multi-Model Snowfall (cm)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
-                        ),
+        const SizedBox(height: 14),
+        AtmosphericGlassCard(
+          glowColor: StatusPill.forSnowAgreement(fc.agreement7d),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '7-Day Multi-Model Snowfall (cm)',
+                      style: AppTheme.displayStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
                       ),
                     ),
-                    StatusPill(
-                      label: fc.agreement7d.label,
-                      color: StatusPill.forSnowAgreement(fc.agreement7d),
-                    ),
-                  ],
-                ),
+                  ),
+                  StatusPill(
+                    label: fc.agreement7d.label,
+                    color: StatusPill.forSnowAgreement(fc.agreement7d),
+                  ),
+                ],
+              ),
                 const SizedBox(height: 10),
                 const Wrap(
                   spacing: 12,
@@ -751,7 +808,6 @@ class _ForecastModelsTab extends StatelessWidget {
                 ...fc.daily.map((day) => _DailyModelBarRow(day: day, hill: hill)),
               ],
             ),
-          ),
         ),
       ],
     );
@@ -1244,50 +1300,50 @@ class _Past7dTrendCard extends StatelessWidget {
         : '-- thaw hrs';
     final lastSnowText = trend?.lastSnowLabel ?? 'Last snow: --';
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Past 7d Model Trend',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ),
+    return AtmosphericGlassCard(
+      glowColor: StatusPill.forSurfaceHint(hint),
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Past 7d Model Trend',
+                  style: AppTheme.displayStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
                   ),
                 ),
-                StatusPill(
-                  label: hint.label,
-                  color: StatusPill.forSurfaceHint(hint),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '$snowText • $thawText • $lastSnowText',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Model estimate from past 7d forecasts — check resort report for actual piste cover.',
-              style: TextStyle(
-                fontSize: 11,
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.65),
+              StatusPill(
+                label: hint.label,
+                color: StatusPill.forSurfaceHint(hint),
               ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '$snowText • $thawText • $lastSnowText',
+            style: AppTheme.telemetryStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Model estimate from past 7d forecasts — check resort report for actual piste cover.',
+            style: AppTheme.bodyStyle(
+              fontSize: 11,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.65),
+            ),
+          ),
+        ],
       ),
     );
   }

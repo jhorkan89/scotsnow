@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 
@@ -47,7 +48,7 @@ class _NewsScreenState extends State<NewsScreen> {
             ),
           ),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
             children: [
               const Text(
                 'Quick-Check Resort & Club Socials',
@@ -100,61 +101,66 @@ class _NewsScreenState extends State<NewsScreen> {
               const SizedBox(height: 10),
               ...news.map(
                 (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              StatusPill(
-                                label: item.category,
-                                color: AppTheme.iceCyan,
-                              ),
-                              const Spacer(),
-                              Text(
-                                DateFormat('d MMM HH:mm')
-                                    .format(item.publishedAt),
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            item.title,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: AtmosphericGlassCard(
+                    glowColor: AppTheme.iceCyan,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            StatusPill(
+                              label: item.category,
+                              color: AppTheme.iceCyan,
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            item.summary,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: () => ExternalLauncher.openUrl(
-                                  context,
-                                  item.sourceUrl,
-                                ),
-                                icon: const Icon(Icons.open_in_new, size: 15),
-                                label: Text(item.sourceLabel),
+                            const Spacer(),
+                            Text(
+                              DateFormat('d MMM HH:mm')
+                                  .format(item.publishedAt),
+                              style: AppTheme.telemetryStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
-                              TextButton(
-                                onPressed: () =>
-                                    context.push('/hills/${item.hillId}'),
-                                child: Text('View ${item.hillName}'),
-                              ),
-                            ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          item.title,
+                          style: AppTheme.displayStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          item.summary,
+                          style: AppTheme.bodyStyle(fontSize: 13),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () => ExternalLauncher.openUrl(
+                                context,
+                                item.sourceUrl,
+                              ),
+                              icon: const Icon(Icons.open_in_new, size: 15),
+                              label: Text(item.sourceLabel),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  context.push('/hills/${item.hillId}'),
+                              child: Text('View ${item.hillName}'),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),

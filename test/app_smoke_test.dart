@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/catalog/hills_catalog.dart';
 import 'package:scotsnow/data/repositories/hills_repository.dart';
@@ -10,6 +11,7 @@ import 'package:scotsnow/data/services/rainviewer_service.dart';
 import 'package:scotsnow/domain/models/radar_and_news.dart';
 import 'package:scotsnow/main.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubHillsRepository extends HillsRepository {
@@ -41,6 +43,10 @@ class _StubRadarRepository extends RadarRepository {
 }
 
 void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
   testWidgets('ScotSnow renders 4 tabs, filters Club Hills, and opens detail',
       (tester) async {
     OfflineMapPackService.diskCacheEnabled = false;
@@ -67,7 +73,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // All 4 navigation destinations present.
+    // All 4 navigation destinations present inside floating frosted-glass dock.
+    expect(find.byType(FrostedGlassBar), findsOneWidget);
+    expect(find.byType(AtmosphericGlassCard), findsWidgets);
     expect(find.text('Hills'), findsOneWidget);
     expect(find.text('Snow Tracker'), findsOneWidget);
     expect(find.text('Radar'), findsOneWidget);
@@ -111,5 +119,19 @@ void main() {
     expect(find.text('Venue & Map'), findsOneWidget);
     expect(find.text('Socials & Alerts'), findsOneWidget);
     expect(find.text('Cams & Roads'), findsNothing);
+
+    // Navigate back, switch to Crisp Glacial Daylight theme, and verify About v1.4.0.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Switch to Daylight Snow theme'));
+    await tester.pumpAndSettle();
+    expect(appState.isDarkMode, isFalse);
+    await tester.tap(find.byTooltip('Data Sources & Credits'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ScotSnow v1.4.0'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text('postcodes.io'), findsOneWidget);
+    expect(find.text('OSRM (Open Source Routing Machine)'), findsOneWidget);
   });
 }

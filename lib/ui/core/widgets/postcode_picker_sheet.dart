@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/travel_origin.dart';
 import '../theme/app_theme.dart';
 import '../view_models/app_state_view_model.dart';
+import 'atmospheric_glass.dart';
 
-/// Opens a modal bottom sheet to set or update the user's UK origin postcode.
+/// Opens a frosted-glass modal bottom sheet to set or update the user's UK
+/// origin postcode.
 Future<void> showPostcodePickerSheet(
   BuildContext context,
   AppStateViewModel viewModel,
@@ -12,7 +14,7 @@ Future<void> showPostcodePickerSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
+    backgroundColor: Colors.transparent,
     builder: (sheetCtx) => _PostcodePickerSheet(viewModel: viewModel),
   );
 }
@@ -77,66 +79,118 @@ class _PostcodePickerSheetState extends State<_PostcodePickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 4, 20, 24 + bottomInset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.location_on_outlined, color: AppTheme.iceCyan),
-              SizedBox(width: 8),
-              Text(
-                'Origin UK Postcode',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + bottomInset),
+      child: FrostedGlassBar(
+        borderRadius: 26,
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.onSurfaceVariant.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Used to calculate drive times, sort by nearest, and power the Send It calculator.',
-            style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _controller,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _isSaving ? null : _submit(),
-            onChanged: (value) {
-              if (_errorText != null &&
-                  TravelOrigin.isValidUkPostcode(value)) {
-                setState(() => _errorText = null);
-              }
-            },
-            decoration: InputDecoration(
-              labelText: 'UK Postcode',
-              hintText: 'e.g. NE6 5XX',
-              errorText: _errorText,
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.pin_drop_outlined),
             ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _isSaving ? null : _submit,
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Save Postcode'),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Icon(Icons.location_on_outlined, color: colors.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'Origin UK Postcode',
+                  style: AppTheme.displayStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              'Used to calculate drive times, sort by nearest, and power the Send It calculator.',
+              style: AppTheme.bodyStyle(
+                fontSize: 13,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _controller,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              style: AppTheme.telemetryStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+                color: colors.onSurface,
+              ),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _isSaving ? null : _submit(),
+              onChanged: (value) {
+                if (_errorText != null &&
+                    TravelOrigin.isValidUkPostcode(value)) {
+                  setState(() => _errorText = null);
+                }
+              },
+              decoration: InputDecoration(
+                labelText: 'UK Postcode',
+                hintText: 'e.g. NE6 5XX',
+                errorText: _errorText,
+                filled: true,
+                fillColor: isDark
+                    ? AppTheme.abyssBg.withValues(alpha: 0.55)
+                    : AppTheme.glacialSurfaceHigh.withValues(alpha: 0.65),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                prefixIcon: Icon(
+                  Icons.pin_drop_outlined,
+                  color: colors.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _isSaving ? null : _submit,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        'Save Postcode',
+                        style: AppTheme.displayStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

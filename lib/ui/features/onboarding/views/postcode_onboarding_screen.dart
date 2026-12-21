@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/domain/models/travel_origin.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/qa_simulation_banner.dart';
+import 'package:scotsnow/ui/features/hills/widgets/alpine_card_backdrop.dart';
 
-/// Fast single-screen onboarding to capture the user's UK origin postcode.
+/// Fast single-screen Atmospheric Glass onboarding to capture the user's UK
+/// origin postcode.
 class PostcodeOnboardingScreen extends StatefulWidget {
   const PostcodeOnboardingScreen({
     super.key,
@@ -70,7 +73,9 @@ class _PostcodeOnboardingScreenState extends State<PostcodeOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return ListenableBuilder(
       listenable: widget.viewModel,
@@ -87,112 +92,187 @@ class _PostcodeOnboardingScreenState extends State<PostcodeOnboardingScreen> {
                   top: !widget.viewModel.isSimulating,
                   child: Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(22),
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Center(
-                              child: Container(
-                                width: 68,
-                                height: 68,
-                                decoration: BoxDecoration(
-                                  color: colors.primaryContainer,
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(
-                                    color: AppTheme.iceCyan.withValues(alpha: 0.45),
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.downhill_skiing,
-                                  size: 36,
-                                  color: AppTheme.iceCyan,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            const Text(
-                              'ScotSnow',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Enter your UK postcode to calculate drive times, sort resorts by distance, and power the Send It calculator.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 1.4,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 28),
-                            TextField(
-                              key: const ValueKey('onboarding_postcode_field'),
-                              controller: _controller,
-                              textCapitalization: TextCapitalization.characters,
-                              autocorrect: false,
-                              textInputAction: TextInputAction.done,
-                              onSubmitted: (_) =>
-                                  _isSubmitting ? null : _saveAndContinue(),
-                              onChanged: (value) {
-                                final trimmed = value.trim();
-                                if (trimmed.isEmpty) {
-                                  if (_errorText != null) {
-                                    setState(() => _errorText = null);
-                                  }
-                                  return;
-                                }
-                                if (TravelOrigin.isValidUkPostcode(trimmed)) {
-                                  if (_errorText != null) {
-                                    setState(() => _errorText = null);
-                                  }
-                                }
-                              },
-                              decoration: InputDecoration(
-                                labelText: 'UK Postcode',
-                                hintText: 'e.g. NE6 5XX',
-                                errorText: _errorText,
-                                border: const OutlineInputBorder(),
-                                prefixIcon:
-                                    const Icon(Icons.location_on_outlined),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              key: const ValueKey('onboarding_save_button'),
-                              onPressed: _isSubmitting ? null : _saveAndContinue,
-                              style: FilledButton.styleFrom(
+                        constraints: const BoxConstraints(maxWidth: 430),
+                        child: StaggeredEntrance(
+                          index: 0,
+                          child: AtmosphericGlassCard(
+                            glowColor: AppTheme.iceCyan,
+                            borderRadius: 28,
+                            child: AlpineCardBackdrop(
+                              seedKey: 'scotsnow_onboarding_glenshee',
+                              tintColor: AppTheme.iceCyan,
+                              borderRadius: 27,
+                              child: Padding(
                                 padding:
-                                    const EdgeInsets.symmetric(vertical: 14),
-                              ),
-                              child: _isSubmitting
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.2,
-                                      ),
-                                    )
-                                  : const Text(
-                                      'Save & Check the Hills',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
+                                    const EdgeInsets.fromLTRB(24, 30, 24, 24),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Center(
+                                      child: Container(
+                                        width: 72,
+                                        height: 72,
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              colors.primary
+                                                  .withValues(alpha: 0.26),
+                                              colors.primary
+                                                  .withValues(alpha: 0.10),
+                                            ],
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(22),
+                                          border: Border.all(
+                                            color: colors.primary
+                                                .withValues(alpha: 0.50),
+                                          ),
+                                          boxShadow: isDark
+                                              ? [
+                                                  BoxShadow(
+                                                    color: colors.primary
+                                                        .withValues(
+                                                            alpha: 0.22),
+                                                    blurRadius: 18,
+                                                    offset: const Offset(0, 4),
+                                                  ),
+                                                ]
+                                              : null,
+                                        ),
+                                        child: Icon(
+                                          Icons.downhill_skiing,
+                                          size: 36,
+                                          color: colors.primary,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(height: 18),
+                                    Text(
+                                      'ScotSnow',
+                                      textAlign: TextAlign.center,
+                                      style: AppTheme.displayStyle(
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.7,
+                                        color: colors.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      'Enter your UK postcode to calculate drive times, sort resorts by distance, and power the Send It calculator.',
+                                      textAlign: TextAlign.center,
+                                      style: AppTheme.bodyStyle(
+                                        fontSize: 14,
+                                        height: 1.45,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 26),
+                                    TextField(
+                                      key: const ValueKey(
+                                        'onboarding_postcode_field',
+                                      ),
+                                      controller: _controller,
+                                      textCapitalization:
+                                          TextCapitalization.characters,
+                                      autocorrect: false,
+                                      style: AppTheme.telemetryStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.5,
+                                        color: colors.onSurface,
+                                      ),
+                                      textInputAction: TextInputAction.done,
+                                      onSubmitted: (_) => _isSubmitting
+                                          ? null
+                                          : _saveAndContinue(),
+                                      onChanged: (value) {
+                                        final trimmed = value.trim();
+                                        if (trimmed.isEmpty) {
+                                          if (_errorText != null) {
+                                            setState(() => _errorText = null);
+                                          }
+                                          return;
+                                        }
+                                        if (TravelOrigin.isValidUkPostcode(
+                                            trimmed)) {
+                                          if (_errorText != null) {
+                                            setState(() => _errorText = null);
+                                          }
+                                        }
+                                      },
+                                      decoration: InputDecoration(
+                                        labelText: 'UK Postcode',
+                                        hintText: 'e.g. NE6 5XX',
+                                        errorText: _errorText,
+                                        filled: true,
+                                        fillColor: isDark
+                                            ? AppTheme.abyssBg
+                                                .withValues(alpha: 0.55)
+                                            : AppTheme.glacialSurfaceHigh
+                                                .withValues(alpha: 0.6),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                        prefixIcon: Icon(
+                                          Icons.location_on_outlined,
+                                          color: colors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 18),
+                                    FilledButton(
+                                      key: const ValueKey(
+                                        'onboarding_save_button',
+                                      ),
+                                      onPressed: _isSubmitting
+                                          ? null
+                                          : _saveAndContinue,
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 15,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                      ),
+                                      child: _isSubmitting
+                                          ? const SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                              ),
+                                            )
+                                          : Text(
+                                              'Save & Check the Hills',
+                                              style: AppTheme.displayStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: -0.2,
+                                              ),
+                                            ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    TextButton(
+                                      key: const ValueKey(
+                                        'onboarding_skip_button',
+                                      ),
+                                      onPressed: _isSubmitting ? null : _skip,
+                                      child: const Text('Skip for now'),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                            const SizedBox(height: 10),
-                            TextButton(
-                              key: const ValueKey('onboarding_skip_button'),
-                              onPressed: _isSubmitting ? null : _skip,
-                              child: const Text('Skip for now'),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
