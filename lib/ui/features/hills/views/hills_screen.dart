@@ -1,8 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:scotsnow/domain/models/hill_coverage.dart';
-import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
@@ -304,60 +302,35 @@ class _HillComparisonCard extends StatelessWidget {
     final hill = item.hill;
     final cov = item.coverage;
     final fc = item.forecast;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final verdictColor = StatusPill.forVerdict(item.assessment.verdictLabel);
     final liftColor = StatusPill.forLiftStatus(cov.operationStatus);
     final windColor = StatusPill.forWindRisk(item.assessment.windRisk);
-    final secondaryBadge = _pickSecondaryBadge(item);
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  ResortLogoAvatar(hill: hill, size: 42),
-                  const SizedBox(width: 10),
+                  ResortLogoAvatar(hill: hill, size: 40),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Builder(
-                          builder: (context) {
-                            final outlook = SendItCalculator.bestDayOutlook(
-                              hill: hill,
-                              forecast: fc,
-                              coverage: item.coverage,
-                              liveAssessment: item.assessment,
-                            );
-                            final bestSuffix = outlook != null
-                                ? ' • Best: ${outlook.dayLabel}'
-                                : '';
-                            return Text(
-                              '${hill.category.label} • ${hill.region} • ${item.assessment.distanceMiles} mi$bestSuffix',
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.65),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          hill.name,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      ],
+                    child: Text(
+                      hill.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   IconButton(
@@ -365,7 +338,7 @@ class _HillComparisonCard extends StatelessWidget {
                       item.isFavourite ? Icons.star : Icons.star_border,
                       color: item.isFavourite
                           ? AppTheme.amberWarn
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                          : colors.onSurfaceVariant,
                     ),
                     onPressed: onToggleFavourite,
                     tooltip: 'Favourite hill',
@@ -373,161 +346,108 @@ class _HillComparisonCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  StatusPill(
-                    label: item.assessment.verdictLabel,
-                    color: verdictColor,
-                    icon: Icons.bolt,
-                  ),
-                  if (cov.hasLiveLiftData)
-                    StatusPill(
-                      label:
-                          '${cov.operationStatus.label} (${cov.liftsOpen}/${cov.liftsTotal} lifts)',
-                      color: liftColor,
-                    )
-                  else
-                    GestureDetector(
-                      onTap: () =>
-                          ExternalLauncher.openUrl(context, hill.snowReportUrl),
-                      child: StatusPill(
-                        label: 'Lifts: Check Live Report ↗',
-                        color: liftColor,
-                      ),
-                    ),
-                  if (hill.category.isRealSnow)
-                    StatusPill(
-                      label: cov.roadStatus.label,
-                      color: StatusPill.forRoadStatus(cov.roadStatus),
-                      icon: Icons.add_road,
-                    ),
-                  if (secondaryBadge != null)
-                    StatusPill(
-                      label: secondaryBadge.$1,
-                      color: secondaryBadge.$2,
-                    ),
-                ],
+              StatusPill(
+                label: item.assessment.verdictLabel,
+                color: verdictColor,
+                icon: Icons.bolt,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               if (fc != null)
-                Builder(
-                  builder: (context) {
-                    final baseTemp = fc.baseCurrent.tempC;
-                    final baseWind = fc.baseCurrent.windMph;
-                    final summitTemp = fc.summitCurrent.tempC;
-                    final summitGust = fc.summitCurrent.gustMph;
-                    final freezeM = fc.currentFreezingLevelM;
-                    return Row(
-                      children: [
-                        _MetricTile(
-                          label: 'Base ${hill.baseElevationM}m',
-                          value: baseTemp != null ? '${baseTemp.round()}°C' : '--',
-                          sub: baseWind != null
-                              ? '${baseWind.round()} mph'
-                              : '-- mph',
-                        ),
-                        _MetricTile(
-                          label: 'Summit ${hill.summitElevationM}m',
-                          value: summitTemp != null
-                              ? '${summitTemp.round()}°C'
-                              : '--',
-                          sub: summitGust != null
-                              ? 'Gust ${summitGust.round()} mph'
-                              : 'Gust --',
-                          subColor: windColor,
-                        ),
-                        _MetricTile(
-                          label: 'Freeze Lvl',
-                          value: freezeM != null ? '${freezeM.round()}m' : '--',
-                          sub: freezeM == null
-                              ? 'Telemetry N/A'
-                              : freezeM <= hill.baseElevationM
-                                  ? 'Below base'
-                                  : (freezeM <= hill.summitElevationM
-                                      ? 'Mid-hill'
-                                      : 'Above top'),
-                        ),
+                Row(
+                  children: [
+                    _MetricTile(
+                      label: 'Base Temp',
+                      value: fc.baseCurrent.tempC != null
+                          ? '${fc.baseCurrent.tempC!.round()}°C'
+                          : '--',
+                    ),
                     _MetricTile(
                       label: '72h Snow',
-                      value: '${fc.consensus72hSnowCm.toStringAsFixed(1)}cm',
+                      value:
+                          '${fc.consensus72hSnowCm.toStringAsFixed(1)} cm',
                       valueColor: fc.consensus72hSnowCm >= 5
-                          ? AppTheme.iceCyan
+                          ? colors.primary
                           : null,
-                      sub: fc.modelsAgreeOnDump ? 'Models agree' : '3-model avg',
+                    ),
+                    _MetricTile(
+                      label: 'Wind',
+                      value: fc.summitCurrent.gustMph != null
+                          ? '${fc.summitCurrent.gustMph!.round()} mph'
+                          : '--',
+                      valueColor: windColor,
                     ),
                   ],
-                );
-              },
-            )
+                )
               else
-                const Text(
+                Text(
                   'Weather data pending — pull to refresh when online.',
-                  style: TextStyle(fontSize: 12),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
+              const Divider(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: cov.hasLiveLiftData
+                        ? Text(
+                            '${cov.operationStatus.label} (${cov.liftsOpen}/${cov.liftsTotal} lifts)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: liftColor,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          )
+                        : Align(
+                            alignment: Alignment.centerLeft,
+                            child: GestureDetector(
+                              onTap: () => ExternalLauncher.openUrl(
+                                context,
+                                hill.snowReportUrl,
+                              ),
+                              child: Text(
+                                'Lifts: Check Live Report ↗',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: liftColor,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                  ),
+                  if (hill.category.isRealSnow) ...[
+                    const SizedBox(width: 12),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.add_road,
+                          size: 13,
+                          color: StatusPill.forRoadStatus(cov.roadStatus),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          cov.roadStatus.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: StatusPill.forRoadStatus(cov.roadStatus),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
-  }
-
-  static (String, Color)? _pickSecondaryBadge(HillSummaryItem item) {
-    const roadDuplicates = {
-      'Verify Road Gate',
-      'Verify Gate',
-      'Road Caution',
-      'Road Shut',
-    };
-    final isSeedUnverified = item.coverage.isSeedData &&
-        item.coverage.operationStatus == LiftOperationStatus.unverified;
-
-    final candidates = item.assessment.badges.where((b) {
-      if (item.hill.category.isRealSnow && roadDuplicates.contains(b)) {
-        return false;
-      }
-      if (isSeedUnverified && b == 'Report Down') {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    final fc = item.forecast;
-    if (item.hill.category.isRealSnow &&
-        fc != null &&
-        fc.isPrecipitationForecast &&
-        fc.snowLineForHill(item.hill).band == SnowLineBand.rainToSummit &&
-        !candidates.contains('Rain to Summit')) {
-      candidates.add('Rain to Summit');
-    }
-
-    if (candidates.isEmpty) return null;
-
-    const priorityColors = <(String, Color)>[
-      ('LOWER LIFTS POSSIBLE', AppTheme.iceCyan),
-      ('Lifts Running / Road Shut', AppTheme.amberWarn),
-      ('Lift Hold Active', AppTheme.amberWarn),
-      ('Rain to Summit', AppTheme.crimsonAlert),
-      ('Wind Telemetry Missing', Color(0xFF64748B)),
-      ('High Wind Advisory', AppTheme.crimsonAlert),
-      ('High Wind', AppTheme.crimsonAlert),
-      ('Dump Incoming', AppTheme.iceCyan),
-      ('Incoming Snow', AppTheme.iceCyan),
-      ('Gusty — Surface Tows', AppTheme.amberWarn),
-      ('Gusty', AppTheme.amberWarn),
-      ('Check Club FB', AppTheme.powderViolet),
-      ("Awaiting Today's Report", AppTheme.powderViolet),
-      ('Pre-Open', AppTheme.powderViolet),
-      ('Check Reopen', AppTheme.powderViolet),
-    ];
-
-    for (final entry in priorityColors) {
-      if (candidates.contains(entry.$1)) {
-        return entry;
-      }
-    }
-    return (candidates.first, const Color(0xFF64748B));
   }
 }
 
@@ -535,19 +455,16 @@ class _MetricTile extends StatelessWidget {
   const _MetricTile({
     required this.label,
     required this.value,
-    required this.sub,
     this.valueColor,
-    this.subColor,
   });
 
   final String label;
   final String value;
-  final String sub;
   final Color? valueColor;
-  final Color? subColor;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -555,34 +472,21 @@ class _MetricTile extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10,
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.6),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurfaceVariant,
             ),
             overflow: TextOverflow.ellipsis,
           ),
+          const SizedBox(height: 2),
           Text(
             value,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: valueColor,
+              color: valueColor ?? colors.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-          ),
-          Text(
-            sub,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: subColor ??
-                  Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.7),
-            ),
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

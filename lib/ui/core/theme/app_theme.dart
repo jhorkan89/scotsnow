@@ -1,19 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Alpine Slate (default) & High-Contrast Daylight Snow themes for ScotSnow.
+/// Scottish Alpine (default) & High-Contrast Daylight Snow themes for ScotSnow.
 class AppTheme {
   const AppTheme._();
 
-  static const Color iceCyan = Color(0xFF38BDF8);
+  static const Color iceCyan = Color(0xFF58D5E8);
   static const Color powderViolet = Color(0xFFA78BFA);
   static const Color emeraldOpen = Color(0xFF10B981);
   static const Color amberWarn = Color(0xFFF59E0B);
   static const Color crimsonAlert = Color(0xFFEF4444);
 
   static ThemeData darkAlpine() {
-    const bg = Color(0xFF0B1220);
-    const surface = Color(0xFF131E32);
-    const surfaceHigh = Color(0xFF1B2942);
+    const bg = Color(0xFF0B1119);
+    const surface = Color(0xFF17232E);
+    const surfaceHigh = Color(0xFF1F2F3D);
+    const primaryText = Color(0xFFF4F7F9);
+    const mutedText = Color(0xFF9FB0BE);
+    const borderSubtle = Color(0xFF263847);
+
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
@@ -23,26 +27,33 @@ class AppTheme {
         secondary: powderViolet,
         surface: surface,
         surfaceContainerHighest: surfaceHigh,
-        onPrimary: Color(0xFF041322),
-        onSurface: Color(0xFFF1F5F9),
+        onPrimary: bg,
+        onSurface: primaryText,
+        onSurfaceVariant: mutedText,
+        outline: borderSubtle,
+        outlineVariant: borderSubtle,
       ),
       cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF233451)),
+          side: const BorderSide(color: borderSubtle, width: 1),
         ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: borderSubtle,
+        thickness: 1,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: bg,
-        foregroundColor: Color(0xFFF1F5F9),
+        foregroundColor: primaryText,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF0F182A),
-        indicatorColor: iceCyan.withValues(alpha: 0.18),
+        backgroundColor: const Color(0xFF101923),
+        indicatorColor: iceCyan.withValues(alpha: 0.16),
         labelTextStyle: WidgetStateProperty.all(
           const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
@@ -51,38 +62,52 @@ class AppTheme {
   }
 
   static ThemeData daylightSnow() {
-    const bg = Color(0xFFF4F7FB);
+    const bg = Color(0xFFF4F7F9);
     const surface = Colors.white;
-    const primaryBlue = Color(0xFF0284C7);
+    const surfaceHigh = Color(0xFFE6EDF2);
+    const primaryCyan = Color(0xFF0E7C90);
+    const inkPrimary = Color(0xFF0B1119);
+    const inkMuted = Color(0xFF435565);
+    const borderSubtle = Color(0xFFD0DCE4);
+
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       scaffoldBackgroundColor: bg,
       colorScheme: const ColorScheme.light(
-        primary: primaryBlue,
-        secondary: Color(0xFF7C3AED),
+        primary: primaryCyan,
+        primaryContainer: iceCyan,
+        secondary: Color(0xFF6D28D9),
         surface: surface,
-        surfaceContainerHighest: Color(0xFFE2E8F0),
+        surfaceContainerHighest: surfaceHigh,
         onPrimary: Colors.white,
-        onSurface: Color(0xFF0F172A),
+        onPrimaryContainer: inkPrimary,
+        onSurface: inkPrimary,
+        onSurfaceVariant: inkMuted,
+        outline: borderSubtle,
+        outlineVariant: borderSubtle,
       ),
       cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFCBD5E1)),
+          side: const BorderSide(color: borderSubtle, width: 1),
         ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: borderSubtle,
+        thickness: 1,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: bg,
-        foregroundColor: Color(0xFF0F172A),
+        foregroundColor: inkPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: primaryBlue.withValues(alpha: 0.14),
+        backgroundColor: surface,
+        indicatorColor: primaryCyan.withValues(alpha: 0.14),
         labelTextStyle: WidgetStateProperty.all(
           const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
