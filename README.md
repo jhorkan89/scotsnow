@@ -1,6 +1,14 @@
-﻿# ScotSnow (v0.3.1)
+﻿# ScotSnow (v0.3.3)
 
 Flutter Android/iOS/Web companion for Scottish and Northern English snowsports.
+
+## What's new in v0.3.3
+- **Inline webcam loading & URL fixes:** Added a mobile Chrome `User-Agent` header on `Image.network` so `snowgatecameras.co.uk` still feeds don't return HTTP 425, added a 16:9 loading spinner placeholder while stills decode, and updated Cairngorm (`/live-webcams/`) and Lecht (`/webcams`) webcam page URLs.
+
+## What's new in v0.3.2
+- **Est. Snow/Rain Line:** Estimates snow line elevation (`freezingLevelM - 200 m`) per natural-snow hill (`Snow to base`, `Mixed lower / snow upper`, `Rain lower / snow top`, `Rain to summit`, or `Unknown`), shown on the `Forecast` tab, as compact daylight tags on each 7-day row, and as a `Rain to Summit` dashboard badge when precipitation is forecast.
+- **Past 7d Model Trend (`past_days=7`):** Computes past-7-day snowfall, thaw hours (`> 1.0°C`), days since last snow (`>= 2.0 cm`), and an estimated surface hint (`Fresh Build`, `Freeze-Thaw Risk`, `Thaw Cycle`, `Cold / Dry`) while keeping all forward totals strictly anchored to now/future.
+- **Cloud Android builds:** Added GitHub Actions (`.github/workflows/build-android.yml`) and Gradle release keystore wiring for automated signed APK builds on `main` and `v*` tags.
 
 ## What's new in v0.3.1
 - **Fail-safe catalog & webcam cleanup:** Unverified natural-snow hills default to `Verify Gate` (`RoadGateStatus.unknown`), placeholder `.jpg` webcam URLs were removed, verified Snow Gate stills (Braemar & Strathdon) are retained, and `hasLiveLiftData` excludes `unknown`.
@@ -22,8 +30,8 @@ Flutter Android/iOS/Web companion for Scottish and Northern English snowsports.
 
 ## Locations
 - Codebase: `C:\dev\scotsnow` (outside OneDrive so build caches don't sync)
-- APK: `ScotSnow-v0.3.1.apk` (in Google Drive and in `C:\dev\scotsnow`; `ScotSnow-v0.3.0.apk` kept for rollback)
-- Installs over v0.3.0 and keeps your starred hills and cached offline data.
+- APK: `ScotSnow-v0.3.3.apk` (built via GitHub Actions on `main` / `v*` tags, or locally in `C:\dev\scotsnow`)
+- Installs over v0.3.1 / v0.3.2 (when signed with the matching keystore) and keeps your starred hills and cached offline data.
 
 ## Run on PC
 ```powershell
