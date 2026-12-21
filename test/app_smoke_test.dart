@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/catalog/hills_catalog.dart';
 import 'package:scotsnow/data/repositories/hills_repository.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
@@ -78,6 +79,8 @@ void main() {
     expect(find.text('Weardale Ski Club'), findsOneWidget);
 
     // Tap Weardale Ski Club -> opens HillDetailScreen (4 tabs for real snow).
+    await tester.ensureVisible(find.text('Weardale Ski Club'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Weardale Ski Club'));
     await tester.pumpAndSettle();
     expect(find.text('Forecast'), findsOneWidget);
@@ -94,6 +97,8 @@ void main() {
 
     // Navigate back, filter to Dry Slopes, and verify 3-tab detail view.
     await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 400));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Dry Slopes'));
     await tester.pumpAndSettle();

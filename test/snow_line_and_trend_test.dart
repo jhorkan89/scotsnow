@@ -218,7 +218,7 @@ void main() {
     expect(find.text('Past 7d Model Trend'), findsNothing);
   });
 
-  testWidgets('HillsScreen shows Rain to Summit secondary badge only when rain to summit is forecast',
+  testWidgets('HillsScreen shows streamlined Base Temp, 72h Snow, Wind without secondary badge clutter',
       (tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -271,6 +271,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Rain to Summit'), findsOneWidget);
+    expect(find.text('Base Temp'), findsWidgets);
+    expect(find.text('72h Snow'), findsWidgets);
+    expect(find.text('Wind'), findsWidgets);
+    expect(find.text('Rain to Summit'), findsNothing);
   });
 }

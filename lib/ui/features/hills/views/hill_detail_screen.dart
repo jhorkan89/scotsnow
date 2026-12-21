@@ -43,6 +43,7 @@ class HillDetailScreen extends StatelessWidget {
 
         final hill = summary.hill;
         final isRealSnow = hill.category.isRealSnow;
+        final colors = Theme.of(context).colorScheme;
         return DefaultTabController(
           key: ValueKey('${hill.id}_${isRealSnow ? 4 : 3}'),
           length: isRealSnow ? 4 : 3,
@@ -65,8 +66,11 @@ class HillDetailScreen extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          '${hill.region} • ${hill.baseElevationM}m–${hill.summitElevationM}m',
-                          style: const TextStyle(fontSize: 11),
+                          '${hill.category.label} • ${hill.region} • ${hill.baseElevationM}m–${hill.summitElevationM}m (${summary.assessment.distanceMiles} mi)',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: colors.onSurfaceVariant,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
@@ -78,13 +82,19 @@ class HillDetailScreen extends StatelessWidget {
                 IconButton(
                   icon: Icon(
                     summary.isFavourite ? Icons.star : Icons.star_border,
-                    color: summary.isFavourite ? AppTheme.amberWarn : null,
+                    color: summary.isFavourite
+                        ? AppTheme.amberWarn
+                        : colors.onSurfaceVariant,
                   ),
                   onPressed: () => viewModel.toggleFavourite(hill.id),
                 ),
               ],
               bottom: TabBar(
                 isScrollable: true,
+                labelColor: colors.primary,
+                unselectedLabelColor: colors.onSurfaceVariant,
+                indicatorColor: colors.primary,
+                dividerColor: colors.outlineVariant,
                 tabs: isRealSnow
                     ? const [
                         Tab(text: 'Forecast'),
@@ -408,9 +418,9 @@ class _ForecastModelsTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Expanded(
+                      const Expanded(
                         child: Text(
                           'Best Weather Day',
                           style: TextStyle(
@@ -421,7 +431,7 @@ class _ForecastModelsTab extends StatelessWidget {
                       ),
                       StatusPill(
                         label: 'Weather Outlook Only',
-                        color: AppTheme.iceCyan,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ],
                   ),
@@ -1023,36 +1033,54 @@ class _ElevationBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             snapshot.tempC != null
                 ? '${snapshot.tempC!.toStringAsFixed(1)}°C'
                 : '--',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
           Text(
             snapshot.feelsLikeC != null
                 ? 'Feels ${snapshot.feelsLikeC!.round()}°C'
                 : 'Feels --',
-            style: const TextStyle(fontSize: 11),
+            style: TextStyle(
+              fontSize: 11,
+              color: colors.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             'Wind ${snapshot.windMph?.round() ?? '--'} mph (Gust ${snapshot.gustMph?.round() ?? '--'})',
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
@@ -1206,7 +1234,10 @@ class _DailyModelBarRow extends StatelessWidget {
                   textAlign: TextAlign.right,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
                 if (daySnowLine != null)
                   Text(
