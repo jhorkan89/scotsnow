@@ -96,3 +96,26 @@ jobs:
         with:
           files: dist/ScotSnow-v${{ steps.meta.outputs.app_version }}.apk
           generate_release_notes: true
+
+      - name: Upload APK to Google Drive
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          if [ -z "$RCLONE_CONF" ]; then
+            echo "RCLONE_CONF secret not configured; skipping Google Drive upload."
+            exit 0
+          fi
+          sudo apt-get update && sudo apt-get install -y rclone
+          mkdir -p ~/.config/rclone
+          trap 'rm -f ~/.config/rclone/rclone.conf' EXIT
+          printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          if [ -n "$GITHUB_REF_NAME" ]; then
+            APK_NAME="ScotSnow-${GITHUB_REF_NAME}.apk"
+          else
+            APK_NAME="ScotSnow-release.apk"
+          fi
+          rclone copyto "$APK_PATH" "gdrive:ScotSnow/${APK_NAME}" --stats-one-line
