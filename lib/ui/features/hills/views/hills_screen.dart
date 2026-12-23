@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/data/services/lift_status_service.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/travel_origin.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
@@ -208,33 +209,47 @@ class HillsScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: viewModel.isFromCache
-                                    ? AppTheme.amberWarn
-                                    : AppTheme.emeraldOpen,
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: Text(
-                                viewModel.isFromCache
-                                    ? 'Cached • $timeLabel'
-                                    : 'Weather Live • $timeLabel',
-                                style: AppTheme.telemetryStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0,
+                            if (viewModel.isOffline)
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: StatusPill(
+                                    icon: Icons.cloud_off_rounded,
+                                    label: viewModel.offlineStatusLabel ??
+                                        'Offline • Cached',
+                                    color: AppTheme.stormSlate,
+                                  ),
+                                ),
+                              )
+                            else ...[
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
                                   color: viewModel.isFromCache
                                       ? AppTheme.amberWarn
-                                      : colors.onSurfaceVariant,
+                                      : AppTheme.emeraldOpen,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  viewModel.isFromCache
+                                      ? 'Cached • $timeLabel'
+                                      : 'Weather Live • $timeLabel',
+                                  style: AppTheme.telemetryStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0,
+                                    color: viewModel.isFromCache
+                                        ? AppTheme.amberWarn
+                                        : colors.onSurfaceVariant,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                             if (viewModel.isLoading ||
                                 viewModel.isDownloadingPack)
                               const Padding(
@@ -308,7 +323,8 @@ class HillsScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        if (viewModel.errorMessage != null)
+                        if (!viewModel.isOffline &&
+                            viewModel.errorMessage != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 4, bottom: 2),
                             child: Text(
@@ -406,6 +422,8 @@ class HillsScreen extends StatelessWidget {
                           child: _HillHeroCard(
                             item: item,
                             routeEstimate: route,
+                            liveLiftStatus:
+                                viewModel.liveLiftStatusFor(item.hill.id),
                             hasOrigin: viewModel.origin != null,
                             onTap: () => context.push('/hills/${item.hill.id}'),
                             onToggleFavourite: () =>
@@ -428,6 +446,7 @@ class _HillHeroCard extends StatelessWidget {
   const _HillHeroCard({
     required this.item,
     required this.routeEstimate,
+    required this.liveLiftStatus,
     required this.hasOrigin,
     required this.onTap,
     required this.onToggleFavourite,
@@ -435,6 +454,7 @@ class _HillHeroCard extends StatelessWidget {
 
   final HillSummaryItem item;
   final RouteEstimate? routeEstimate;
+  final ResortLiftStatus? liveLiftStatus;
   final bool hasOrigin;
   final VoidCallback onTap;
   final VoidCallback onToggleFavourite;
@@ -597,6 +617,15 @@ class _HillHeroCard extends StatelessWidget {
                         prominent: true,
                       ),
                     ),
+                    if (liveLiftStatus != null) ...[
+                      const SizedBox(width: 8),
+                      StatusPill(
+                        label: liveLiftStatus!.badgeLabel,
+                        color: liveLiftStatus!.isClosed
+                            ? AppTheme.crimsonAlert
+                            : AppTheme.emeraldOpen,
+                      ),
+                    ],
                     if (driveLabel != null) ...[
                       const Spacer(),
                       Row(

@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../../data/catalog/hills_catalog.dart';
 import '../../../data/repositories/hills_repository.dart';
 import '../../../data/services/home_widget_service.dart';
+import '../../../data/services/lift_status_service.dart';
+import '../../../data/services/local_cache_service.dart';
 import '../../../data/services/offline_map_pack_service.dart';
 import '../../../data/services/postcode_travel_service.dart';
 import '../../../data/services/preferences_service.dart';
@@ -14,6 +16,7 @@ import '../../../domain/models/hill_forecast.dart';
 import '../../../domain/models/radar_and_news.dart';
 import '../../../domain/models/ski_hill.dart';
 import '../../../domain/models/travel_origin.dart';
+import '../../../domain/use_cases/custom_alert_evaluator.dart';
 import '../../../domain/use_cases/send_it_calculator.dart';
 
 enum HillFilterMode {
@@ -73,10 +76,15 @@ class AppStateViewModel extends ChangeNotifier {
     this._homeWidgetService = const HomeWidgetService(),
     PostcodeTravelService? postcodeTravelService,
     SaisService? saisService,
+    LiftStatusService? liftStatusService,
+    LocalCacheService? localCacheService,
   })  : _postcodeTravelService = postcodeTravelService ??
             PostcodeTravelService(preferencesService: _preferencesService),
         _saisService = saisService,
-        _hasExplicitSaisService = saisService != null {
+        _hasExplicitSaisService = saisService != null,
+        _localCacheService = localCacheService ?? LocalCacheService(),
+        _liftStatusService = liftStatusService,
+        _hasExplicitLiftStatusService = liftStatusService != null {
     _favouriteIds = _preferencesService.getFavouriteIds().toSet();
     _persistedOrigin = _preferencesService.getOriginPostcode();
     _persistedOnboardingCompleted =
@@ -100,11 +108,15 @@ class AppStateViewModel extends ChangeNotifier {
   final PostcodeTravelService _postcodeTravelService;
   final SaisService? _saisService;
   final bool _hasExplicitSaisService;
+  final LocalCacheService _localCacheService;
+  final LiftStatusService? _liftStatusService;
+  final bool _hasExplicitLiftStatusService;
 
   List<SkiHill> _hills = HillsCatalog.allHills;
   Map<String, HillCoverage> _coverageByHill = HillsCatalog.seedCoverage();
   Map<String, HillForecast> _forecastsByHill = const {};
   Map<String, SaisReport> _saisReportsByRegion = const {};
+  LiftStatusFeed? _liftStatusFeed;
   List<NewsItem> _newsItems = const [];
 
   late Set<String> _favouriteIds;
@@ -127,6 +139,7 @@ class AppStateViewModel extends ChangeNotifier {
   bool _isLoading = false;
   bool _isDownloadingPack = false;
   bool _isFromCache = false;
+  bool _isOffline = false;
   DateTime? _lastUpdated;
   DateTime? _offlinePackSavedAt;
   int _offlinePackTileCount = 0;
@@ -135,6 +148,17 @@ class AppStateViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isDownloadingPack => _isDownloadingPack;
   bool get isFromCache => _isFromCache;
+  bool get isOffline => _isOffline;
+  LocalCacheService get localCacheService => _localCacheService;
+  String? get offlineStatusLabel {
+    if (!_isOffline) return null;
+    final updated = _lastUpdated;
+    if (updated == null) return 'Offline • No cached forecast';
+    final hours = DateTime.now().difference(updated).inHours;
+    return hours < 1
+        ? 'Offline • Updated <1h ago'
+        : 'Offline • Updated ${hours}h ago';
+  }
   DateTime? get lastUpdated => _lastUpdated;
   DateTime? get offlinePackSavedAt => _offlinePackSavedAt;
   int get offlinePackTileCount => _offlinePackTileCount;
@@ -162,6 +186,48 @@ class AppStateViewModel extends ChangeNotifier {
     if (_qaClearedOrigin) return null;
     if (_qaOriginOverride != null) return _qaRouteOverrides[hillId];
     return _routeEstimates[hillId];
+  }
+
+  ResortLiftStatus? liveLiftStatusFor(String hillId) {
+    if (_qaPreset == QaSimulationPreset.bigSnowDump) {
+      if (hillId == 'glenshee') {
+        return const ResortLiftStatus(
+          hillId: 'glenshee',
+          liftsOpen: 20,
+          liftsTotal: 22,
+          runsOpen: 32,
+          status: 'Open',
+        );
+      }
+      if (hillId == 'glencoe') {
+        return const ResortLiftStatus(
+          hillId: 'glencoe',
+          liftsOpen: 4,
+          liftsTotal: 8,
+          runsOpen: 8,
+          status: 'Partial',
+        );
+      }
+      return null;
+    }
+    if (_qaPreset == QaSimulationPreset.stormLockout) {
+      if (hillId == 'cairngorm') {
+        return const ResortLiftStatus(
+          hillId: 'cairngorm',
+          liftsOpen: 0,
+          liftsTotal: 11,
+          runsOpen: 0,
+          status: 'Closed',
+        );
+      }
+      return null;
+    }
+    if (_qaPreset == QaSimulationPreset.brokenTelemetry) {
+      return null;
+    }
+    final feed = _liftStatusFeed;
+    if (feed == null || feed.isStaleAt(DateTime.now())) return null;
+    return feed.resorts[hillId];
   }
 
   SaisReport? saisReportFor(SkiHill hill) {
@@ -200,6 +266,19 @@ class AppStateViewModel extends ChangeNotifier {
       notifyListeners();
       await _syncNativeWidgetAndAlerts(requestPermission: false);
     }
+    final cachedSais = await _localCacheService.loadSaisJson();
+    if (cachedSais != null && cachedSais.reports.isNotEmpty) {
+      _saisReportsByRegion = cachedSais.reports;
+      notifyListeners();
+    }
+    final cachedLifts = await _localCacheService.loadLiftStatusJson();
+    if (cachedLifts != null) {
+      final parsed = LiftStatusService.parseFeedJson(cachedLifts.rawJson);
+      if (parsed != null && !parsed.isStaleAt(DateTime.now())) {
+        _liftStatusFeed = parsed;
+        notifyListeners();
+      }
+    }
     if (_persistedOrigin != null && _routeEstimates.isEmpty) {
       _loadPersistedRoutes(_persistedOrigin!);
     }
@@ -231,9 +310,14 @@ class AppStateViewModel extends ChangeNotifier {
       _forecastsByHill = snapshot.forecastsByHill;
       _lastUpdated = snapshot.fetchedAt;
       _isFromCache = snapshot.isFromCache;
-      await _refreshSaisReports();
+      _isOffline = false;
+      await Future.wait([
+        _refreshSaisReports(),
+        _refreshLiftStatus(),
+      ]);
       await _syncNativeWidgetAndAlerts(requestPermission: false);
     } catch (e) {
+      _isOffline = true;
       _errorMessage = _forecastsByHill.isEmpty
           ? 'Offline — showing hill directory & cached settings.'
           : 'Offline — showing last saved weather & mountain cache.';
@@ -252,9 +336,24 @@ class AppStateViewModel extends ChangeNotifier {
       final reports = await service.fetchAll();
       if (reports.isNotEmpty) {
         _saisReportsByRegion = reports;
+        await _localCacheService.saveSaisJson(reports, DateTime.now());
       }
     } catch (_) {
       // SAIS is strictly best-effort; never fail refresh.
+    }
+  }
+
+  Future<void> _refreshLiftStatus() async {
+    final inFlutterTest =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (inFlutterTest && !_hasExplicitLiftStatusService) return;
+    try {
+      final service =
+          _liftStatusService ?? LiftStatusService(localCache: _localCacheService);
+      final feed = await service.fetchLatest();
+      _liftStatusFeed = feed;
+    } catch (_) {
+      // Lift status is strictly best-effort; never fail refresh.
     }
   }
 
@@ -430,6 +529,26 @@ class AppStateViewModel extends ChangeNotifier {
     await _syncNativeWidgetAndAlerts(requestPermission: prefs.anyEnabled);
   }
 
+  bool get quietHoursEnabled => _preferencesService.getQuietHoursEnabled();
+
+  Future<void> setQuietHoursEnabled(bool value) async {
+    await _preferencesService.setQuietHoursEnabled(value);
+    notifyListeners();
+    await _syncNativeWidgetAndAlerts(requestPermission: false);
+  }
+
+  CustomHillAlertRule getCustomAlertRule(String hillId) =>
+      _preferencesService.getCustomAlertRule(hillId);
+
+  Future<void> updateCustomAlertRule(
+    String hillId,
+    CustomHillAlertRule rule,
+  ) async {
+    await _preferencesService.setCustomAlertRule(hillId, rule);
+    notifyListeners();
+    await _syncNativeWidgetAndAlerts(requestPermission: rule.enabled);
+  }
+
   Future<bool> pinHomeWidget() async {
     await _syncNativeWidgetAndAlerts(requestPermission: false);
     return _homeWidgetService.requestPinWidget();
@@ -458,6 +577,8 @@ class AppStateViewModel extends ChangeNotifier {
     await _homeWidgetService.syncAlertRules(
       hills: _hills,
       getPrefs: _preferencesService.getHillAlerts,
+      getCustomRule: _preferencesService.getCustomAlertRule,
+      quietHoursEnabled: quietHoursEnabled,
       requestPermission: requestPermission,
     );
   }

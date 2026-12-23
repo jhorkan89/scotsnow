@@ -149,6 +149,30 @@ class _AboutScreenState extends State<AboutScreen> {
                         label: const Text('Add Home Screen Widget'),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    AtmosphericGlassCard(
+                      glowColor: AppTheme.frostSlate,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          'Quiet Hours (22:00–07:00)',
+                          style: AppTheme.displayStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Suppress custom snow alert notifications overnight.',
+                          style: AppTheme.bodyStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        value: widget.viewModel.quietHoursEnabled,
+                        onChanged: widget.viewModel.setQuietHoursEnabled,
+                      ),
+                    ),
                     if (showQaCard) ...[
                       const SizedBox(height: 14),
                       AtmosphericGlassCard(

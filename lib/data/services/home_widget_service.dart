@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../domain/models/ski_hill.dart';
 import '../../domain/use_cases/alert_notification_formatter.dart';
+import '../../domain/use_cases/custom_alert_evaluator.dart';
 import '../../ui/core/view_models/app_state_view_model.dart';
 import 'preferences_service.dart';
 
@@ -49,15 +50,18 @@ class HomeWidgetService {
   }
 
   /// Builds the JSON payload of per-hill alert rules for Android's repeating
-  /// background weather notification receiver.
+  /// background weather notification receiver & WorkManager worker.
   static String buildAlertRulesJson({
     required List<SkiHill> hills,
     required HillAlertPrefs Function(String hillId) getPrefs,
+    CustomHillAlertRule Function(String hillId)? getCustomRule,
+    bool quietHoursEnabled = true,
   }) {
     final rules = <Map<String, dynamic>>[];
     for (final hill in hills) {
       final prefs = getPrefs(hill.id);
-      if (!prefs.anyEnabled) continue;
+      final custom = getCustomRule?.call(hill.id) ?? const CustomHillAlertRule();
+      if (!prefs.anyEnabled && !custom.enabled) continue;
       rules.add({
         'id': hill.id,
         'name': hill.name,
@@ -68,9 +72,16 @@ class HomeWidgetService {
         'towOpen': prefs.towOpen,
         'powder10cm': prefs.powder10cm,
         'snowGate': prefs.snowGate,
+        'customEnabled': custom.enabled,
+        'minSnow72hCm': custom.minSnow72hCm,
+        'maxGustMph': custom.maxGustMph,
+        'onlyGoodSurface': custom.onlyGoodSurface,
       });
     }
-    return jsonEncode({'rules': rules});
+    return jsonEncode({
+      'quietHoursEnabled': quietHoursEnabled,
+      'rules': rules,
+    });
   }
 
   Future<void> syncTopHills({
@@ -104,11 +115,18 @@ class HomeWidgetService {
   Future<void> syncAlertRules({
     required List<SkiHill> hills,
     required HillAlertPrefs Function(String hillId) getPrefs,
+    CustomHillAlertRule Function(String hillId)? getCustomRule,
+    bool quietHoursEnabled = true,
     bool requestPermission = false,
   }) async {
     if (kIsWeb) return;
     try {
-      final payload = buildAlertRulesJson(hills: hills, getPrefs: getPrefs);
+      final payload = buildAlertRulesJson(
+        hills: hills,
+        getPrefs: getPrefs,
+        getCustomRule: getCustomRule,
+        quietHoursEnabled: quietHoursEnabled,
+      );
       await _channel.invokeMethod<void>('syncAlertRules', {
         'payload': payload,
         'requestPermission': requestPermission,

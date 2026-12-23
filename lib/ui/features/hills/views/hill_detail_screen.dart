@@ -1,7 +1,9 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,7 @@ import 'package:scotsnow/data/services/preferences_service.dart';
 import 'package:scotsnow/data/services/sais_service.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
+import 'package:scotsnow/domain/use_cases/custom_alert_evaluator.dart';
 import 'package:scotsnow/domain/use_cases/scottish_intelligence.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
@@ -140,7 +143,10 @@ class HillDetailScreen extends StatelessWidget {
                               summary: summary,
                               viewModel: viewModel,
                             ),
-                            _WebcamsRoadsTab(summary: summary),
+                            _WebcamsRoadsTab(
+                              summary: summary,
+                              viewModel: viewModel,
+                            ),
                             _SocialsAlertsTab(
                               summary: summary,
                               viewModel: viewModel,
@@ -795,9 +801,13 @@ class _SevenDaySnowCardState extends State<_SevenDaySnowCard> {
 }
 
 class _WebcamsRoadsTab extends StatefulWidget {
-  const _WebcamsRoadsTab({required this.summary});
+  const _WebcamsRoadsTab({
+    required this.summary,
+    required this.viewModel,
+  });
 
   final HillSummaryItem summary;
+  final AppStateViewModel viewModel;
 
   @override
   State<_WebcamsRoadsTab> createState() => _WebcamsRoadsTabState();
@@ -805,6 +815,66 @@ class _WebcamsRoadsTab extends StatefulWidget {
 
 class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
   int _refreshNonce = DateTime.now().millisecondsSinceEpoch;
+  Uint8List? _todayBytes;
+  Uint8List? _yesterdayBytes;
+  String? _todayDate;
+  String? _yesterdayDate;
+  bool _showCompare = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAndCachePrimaryWebcam();
+  }
+
+  WebcamFeed? get _primaryStillCam {
+    for (final cam in widget.summary.hill.webcams) {
+      if (cam.imageUrl != null) return cam;
+    }
+    return null;
+  }
+
+  Future<void> _loadAndCachePrimaryWebcam() async {
+    final hillId = widget.summary.hill.id;
+    final cache = widget.viewModel.localCacheService;
+    final existing = await cache.loadWebcamSnapshots(hillId);
+    if (mounted) {
+      setState(() {
+        _todayBytes = existing.todayBytes;
+        _yesterdayBytes = existing.yesterdayBytes;
+        _todayDate = existing.todayDate;
+        _yesterdayDate = existing.yesterdayDate;
+      });
+    }
+
+    final primary = _primaryStillCam;
+    final inTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (primary == null || inTest || widget.viewModel.isOffline) return;
+
+    try {
+      final resp = await http
+          .get(
+            Uri.parse(_cacheBustedUrl(primary.imageUrl!)),
+            headers: const {
+              'User-Agent':
+                  'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+            },
+          )
+          .timeout(const Duration(seconds: 8));
+      if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
+        await cache.saveWebcamSnapshot(hillId, resp.bodyBytes);
+        final updated = await cache.loadWebcamSnapshots(hillId);
+        if (mounted) {
+          setState(() {
+            _todayBytes = updated.todayBytes;
+            _yesterdayBytes = updated.yesterdayBytes;
+            _todayDate = updated.todayDate;
+            _yesterdayDate = updated.yesterdayDate;
+          });
+        }
+      }
+    } catch (_) {}
+  }
 
   String _cacheBustedUrl(String rawUrl) {
     final uri = Uri.parse(rawUrl);
@@ -817,14 +887,20 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
   }
 
   Widget _buildOpenCamRow(BuildContext context, WebcamFeed cam) {
+    final offline = widget.viewModel.isOffline;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       child: Align(
         alignment: Alignment.centerLeft,
         child: FilledButton.tonalIcon(
-          onPressed: () => ExternalLauncher.openUrl(context, cam.pageUrl),
-          icon: const Icon(Icons.open_in_new, size: 16),
-          label: const Text('Open Live Cam'),
+          onPressed: offline
+              ? null
+              : () => ExternalLauncher.openUrl(context, cam.pageUrl),
+          icon: Icon(
+            offline ? Icons.signal_wifi_off_rounded : Icons.open_in_new,
+            size: 16,
+          ),
+          label: Text(offline ? 'Requires signal' : 'Open Live Cam'),
         ),
       ),
     );
@@ -866,12 +942,23 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                 Text(hill.roadAccess.statusSummary),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
-                  onPressed: () => ExternalLauncher.openUrl(
-                    context,
-                    hill.roadAccess.trafficUrl,
+                  onPressed: widget.viewModel.isOffline
+                      ? null
+                      : () => ExternalLauncher.openUrl(
+                            context,
+                            hill.roadAccess.trafficUrl,
+                          ),
+                  icon: Icon(
+                    widget.viewModel.isOffline
+                        ? Icons.signal_wifi_off_rounded
+                        : Icons.traffic,
+                    size: 16,
                   ),
-                  icon: const Icon(Icons.traffic, size: 16),
-                  label: const Text('Check Live Road & Gate Feed'),
+                  label: Text(
+                    widget.viewModel.isOffline
+                        ? 'Road & Gate Feed • Requires signal'
+                        : 'Check Live Road & Gate Feed',
+                  ),
                 ),
               ],
             ),
@@ -885,11 +972,14 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
               'Slope & Pass Webcams',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
-            if (hasStillCam)
+            if (hasStillCam && !widget.viewModel.isOffline)
               TextButton.icon(
-                onPressed: () => setState(
-                  () => _refreshNonce = DateTime.now().millisecondsSinceEpoch,
-                ),
+                onPressed: () {
+                  setState(
+                    () => _refreshNonce = DateTime.now().millisecondsSinceEpoch,
+                  );
+                  _loadAndCachePrimaryWebcam();
+                },
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('Reload Cams'),
               ),
@@ -901,12 +991,23 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.tonalIcon(
-                onPressed: () => ExternalLauncher.openUrl(
-                  context,
-                  'https://www.cairngormmountain.co.uk/live-webcams/',
+                onPressed: widget.viewModel.isOffline
+                    ? null
+                    : () => ExternalLauncher.openUrl(
+                          context,
+                          'https://www.cairngormmountain.co.uk/live-webcams/',
+                        ),
+                icon: Icon(
+                  widget.viewModel.isOffline
+                      ? Icons.signal_wifi_off_rounded
+                      : Icons.live_tv,
+                  size: 16,
                 ),
-                icon: const Icon(Icons.live_tv, size: 16),
-                label: const Text('Watch Live Feed'),
+                label: Text(
+                  widget.viewModel.isOffline
+                      ? 'Live Feed • Requires signal'
+                      : 'Watch Live Feed',
+                ),
               ),
             ),
           ),
@@ -920,8 +1021,12 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
             ),
           )
         else
-          ...hill.webcams.map(
-            (cam) => Padding(
+          ...hill.webcams.map((cam) {
+            final isPrimaryCam = _primaryStillCam == cam;
+            final canCompare = isPrimaryCam &&
+                _yesterdayBytes != null &&
+                _todayBytes != null;
+            return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: AtmosphericGlassCard(
                 glowColor: cam.isRoadCam ? AppTheme.amberWarn : AppTheme.iceCyan,
@@ -941,16 +1046,52 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                           fontSize: 14,
                         ),
                       ),
-                      trailing: cam.imageUrl != null
-                          ? TextButton(
-                              onPressed: () =>
-                                  ExternalLauncher.openUrl(context, cam.pageUrl),
-                              child: const Text('Live Page'),
+                      trailing: canCompare
+                          ? ChoiceChip(
+                              label: const Text('Yesterday vs. Today'),
+                              selected: _showCompare,
+                              showCheckmark: false,
+                              onSelected: (v) =>
+                                  setState(() => _showCompare = v),
                             )
-                          : null,
+                          : (cam.imageUrl != null && !widget.viewModel.isOffline
+                              ? TextButton(
+                                  onPressed: () => ExternalLauncher.openUrl(
+                                    context,
+                                    cam.pageUrl,
+                                  ),
+                                  child: const Text('Live Page'),
+                                )
+                              : null),
                     ),
                     if (cam.imageUrl == null)
                       _buildOpenCamRow(context, cam)
+                    else if (canCompare && _showCompare)
+                      _WebcamCompareSlider(
+                        yesterdayBytes: _yesterdayBytes!,
+                        todayBytes: _todayBytes!,
+                        yesterdayLabel: _yesterdayDate ?? 'Yesterday',
+                        todayLabel: _todayDate ?? 'Today',
+                      )
+                    else if (widget.viewModel.isOffline &&
+                        isPrimaryCam &&
+                        _todayBytes != null)
+                      SizedBox(
+                        width: double.infinity,
+                        child: Image.memory(
+                          _todayBytes!,
+                          fit: BoxFit.contain,
+                        ),
+                      )
+                    else if (widget.viewModel.isOffline)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 14),
+                        child: StatusPill(
+                          icon: Icons.signal_wifi_off_rounded,
+                          label: 'Requires signal',
+                          color: AppTheme.stormSlate,
+                        ),
+                      )
                     else
                       GestureDetector(
                         onTap: () => showDialog<void>(
@@ -1028,9 +1169,118 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                   ],
                 ),
               ),
+            );
+          }),
+      ],
+    );
+  }
+}
+
+class _WebcamCompareSlider extends StatefulWidget {
+  const _WebcamCompareSlider({
+    required this.yesterdayBytes,
+    required this.todayBytes,
+    required this.yesterdayLabel,
+    required this.todayLabel,
+  });
+
+  final Uint8List yesterdayBytes;
+  final Uint8List todayBytes;
+  final String yesterdayLabel;
+  final String todayLabel;
+
+  @override
+  State<_WebcamCompareSlider> createState() => _WebcamCompareSliderState();
+}
+
+class _WebcamCompareSliderState extends State<_WebcamCompareSlider> {
+  double _split = 0.5;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragUpdate: (d) {
+            if (width <= 0) return;
+            setState(() {
+              _split = (d.localPosition.dx / width).clamp(0.05, 0.95);
+            });
+          },
+          onTapDown: (d) {
+            if (width <= 0) return;
+            setState(() {
+              _split = (d.localPosition.dx / width).clamp(0.05, 0.95);
+            });
+          },
+          child: SizedBox(
+            height: 210,
+            width: width,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.memory(widget.todayBytes, fit: BoxFit.cover),
+                ClipRect(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: _split,
+                    child: SizedBox(
+                      width: width,
+                      height: 210,
+                      child: Image.memory(
+                        widget.yesterdayBytes,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: (width * _split) - 1,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(width: 2, color: Colors.white),
+                ),
+                Positioned(
+                  left: (width * _split) - 14,
+                  top: 91,
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: AppTheme.abyssBg.withValues(alpha: 0.85),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                    child: const Icon(
+                      Icons.compare_arrows,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  child: StatusPill(
+                    label: widget.yesterdayLabel,
+                    color: AppTheme.stormSlate,
+                  ),
+                ),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: StatusPill(
+                    label: widget.todayLabel,
+                    color: AppTheme.iceCyan,
+                  ),
+                ),
+              ],
             ),
           ),
-      ],
+        );
+      },
     );
   }
 }
@@ -1264,6 +1514,111 @@ class _SocialsAlertsTab extends StatelessWidget {
                   hill.id,
                   alerts.copyWith(snowGate: v),
                 ),
+              ),
+              const Divider(height: 16),
+              Builder(
+                builder: (context) {
+                  final custom = viewModel.getCustomAlertRule(hill.id);
+                  return ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(bottom: 8),
+                    title: Text(
+                      'Custom Snow Alert',
+                      style: AppTheme.displayStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                    subtitle: Text(
+                      custom.enabled
+                          ? 'Active: >=${custom.minSnow72hCm}cm • <=${custom.maxGustMph} mph'
+                          : 'Off — set custom snow, wind & surface triggers',
+                      style: AppTheme.bodyStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Enable Custom Alert'),
+                        value: custom.enabled,
+                        onChanged: (v) => viewModel.updateCustomAlertRule(
+                          hill.id,
+                          custom.copyWith(enabled: v),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Min 72h Snowfall',
+                          style: AppTheme.bodyStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: CustomHillAlertRule.snowThresholdOptions
+                            .map(
+                              (cm) => ChoiceChip(
+                                label: Text('${cm}cm'),
+                                selected: custom.minSnow72hCm == cm,
+                                onSelected: (_) =>
+                                    viewModel.updateCustomAlertRule(
+                                  hill.id,
+                                  custom.copyWith(minSnow72hCm: cm),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Max Summit Gusts',
+                          style: AppTheme.bodyStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: CustomHillAlertRule.gustThresholdOptions
+                            .map(
+                              (mph) => ChoiceChip(
+                                label: Text('<= $mph mph'),
+                                selected: custom.maxGustMph == mph,
+                                onSelected: (_) =>
+                                    viewModel.updateCustomAlertRule(
+                                  hill.id,
+                                  custom.copyWith(maxGustMph: mph),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                      const SizedBox(height: 6),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Good surface only'),
+                        subtitle: const Text(
+                          'Ignore rain-soaked Wet Cement or Bulletproof Ice',
+                        ),
+                        value: custom.onlyGoodSurface,
+                        onChanged: (v) => viewModel.updateCustomAlertRule(
+                          hill.id,
+                          custom.copyWith(onlyGoodSurface: v),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               if (kDebugMode || viewModel.isSimulating) ...[
                 const SizedBox(height: 6),

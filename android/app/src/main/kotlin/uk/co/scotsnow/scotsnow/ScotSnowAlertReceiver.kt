@@ -9,6 +9,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -18,6 +23,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Periodic background worker triggered via Android AlarmManager (no external
@@ -44,6 +50,8 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
 
         private val executor = Executors.newSingleThreadExecutor()
 
+        private const val WORK_NAME = "scotsnow_alert_checks"
+
         fun saveRulesAndSchedule(context: Context, rulesJson: String) {
             val prefs = context.getSharedPreferences(PREFS_ALERTS, Context.MODE_PRIVATE)
             prefs.edit().putString(KEY_RULES, rulesJson).apply()
@@ -63,10 +71,27 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                 JSONArray()
             }
 
+            val workManager = WorkManager.getInstance(context)
             if (rules.length() == 0) {
                 alarmMgr.cancel(pending)
+                workManager.cancelUniqueWork(WORK_NAME)
                 return
             }
+
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiresBatteryNotLow(true)
+                .build()
+
+            val workRequest = PeriodicWorkRequestBuilder<ScotSnowAlertWorker>(6, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build()
+
+            workManager.enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                workRequest
+            )
 
             val interval = AlarmManager.INTERVAL_HOUR
             alarmMgr.setInexactRepeating(
@@ -129,17 +154,19 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
             mgr.notify(notificationId, notification)
         }
 
-        private fun runAlertChecks(context: Context) {
-            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-            if (hour < 6 || hour >= 21) return
-
+        internal fun runAlertChecks(context: Context) {
             val prefs = context.getSharedPreferences(PREFS_ALERTS, Context.MODE_PRIVATE)
             val raw = prefs.getString(KEY_RULES, null) ?: return
-            val rules = try {
-                JSONObject(raw).optJSONArray("rules") ?: return
+            val rootObj = try {
+                JSONObject(raw)
             } catch (_: Exception) {
                 return
             }
+            val quietHoursEnabled = rootObj.optBoolean("quietHoursEnabled", true)
+            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            if (quietHoursEnabled && (hour >= 22 || hour < 7)) return
+
+            val rules = rootObj.optJSONArray("rules") ?: return
             if (rules.length() == 0) return
 
             val lats = mutableListOf<String>()
@@ -157,7 +184,7 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                     "?latitude=${lats.joinToString(",")}" +
                     "&longitude=${lons.joinToString(",")}" +
                     "&elevation=${elevs.joinToString(",")}" +
-                    "&hourly=snowfall,wind_gusts_10m,freezing_level_height" +
+                    "&hourly=temperature_2m,snowfall,wind_gusts_10m,freezing_level_height" +
                     "&models=ukmo_seamless,gfs_seamless" +
                     "&forecast_days=3&wind_speed_unit=mph&timezone=Europe%2FLondon"
 
@@ -179,6 +206,8 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
             }
 
             val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.UK).format(Date())
+            val nowMs = System.currentTimeMillis()
+            val cooldownMs = 24L * 60L * 60L * 1000L
 
             for (i in 0 until minOf(rules.length(), list.length())) {
                 val r = rules.getJSONObject(i)
@@ -188,8 +217,14 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                 val summitElev = r.optInt("summitElev", 800)
                 val watchPowder = r.optBoolean("powder10cm", false)
                 val watchWindow = r.optBoolean("towOpen", false)
+                val customEnabled = r.optBoolean("customEnabled", false)
+                val minSnowCm = r.optInt("minSnow72hCm", 10)
+                val maxGustMph = r.optInt("maxGustMph", 40)
+                val onlyGoodSurface = r.optBoolean("onlyGoodSurface", true)
 
                 val hourly = list.getJSONObject(i).optJSONObject("hourly") ?: continue
+                val temps = hourly.optJSONArray("temperature_2m_ukmo_seamless")
+                    ?: hourly.optJSONArray("temperature_2m_gfs_seamless")
                 val snow = hourly.optJSONArray("snowfall_ukmo_seamless")
                     ?: hourly.optJSONArray("snowfall_gfs_seamless")
                 val gusts = hourly.optJSONArray("wind_gusts_10m_ukmo_seamless")
@@ -203,6 +238,11 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                         if (!snow.isNull(idx)) snow72 += snow.optDouble(idx, 0.0)
                     }
                 }
+                val tempNow = if (temps != null && temps.length() > 0 && !temps.isNull(0)) {
+                    temps.optDouble(0, 0.0)
+                } else {
+                    0.0
+                }
                 val gustNow = if (gusts != null && gusts.length() > 0 && !gusts.isNull(0)) {
                     gusts.optDouble(0, 99.0)
                 } else {
@@ -212,6 +252,22 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                     frz.optDouble(0, 2000.0)
                 } else {
                     2000.0
+                }
+
+                if (customEnabled) {
+                    val lastSentMs = prefs.getLong("last_sent_custom_$hillId", 0L)
+                    val inCooldown = (nowMs - lastSentMs) < cooldownMs
+                    val surfaceOk = !onlyGoodSurface || tempNow <= 0.5
+                    if (!inCooldown && snow72 >= minSnowCm && gustNow <= maxGustMph && surfaceOk) {
+                        showNotification(
+                            context,
+                            hillId,
+                            "$shortName: Custom Snow Alert",
+                            "${Math.round(snow72)} cm / 72h forecast with ${Math.round(gustNow)} mph gusts. Tap to view conditions.",
+                            5000 + i
+                        )
+                        prefs.edit().putLong("last_sent_custom_$hillId", nowMs).apply()
+                    }
                 }
 
                 if (watchPowder && snow72 >= 10.0) {

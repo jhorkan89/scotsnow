@@ -1,0 +1,40 @@
+{
+  "updatedAt": "2026-12-23T08:30:00Z",
+  "resorts": {
+    "cairngorm": {
+      "liftsOpen": 0,
+      "liftsTotal": 11,
+      "runsOpen": 0,
+      "status": "Closed",
+      "note": "Awaiting live winter report"
+    },
+    "glenshee": {
+      "liftsOpen": 0,
+      "liftsTotal": 22,
+      "runsOpen": 0,
+      "status": "Closed",
+      "note": "Awaiting live winter report"
+    },
+    "glencoe": {
+      "liftsOpen": 0,
+      "liftsTotal": 8,
+      "runsOpen": 0,
+      "status": "Closed",
+      "note": "Awaiting live winter report"
+    },
+    "nevis_range": {
+      "liftsOpen": 0,
+      "liftsTotal": 12,
+      "runsOpen": 0,
+      "status": "Closed",
+      "note": "Awaiting live winter report"
+    },
+    "lecht": {
+      "liftsOpen": 0,
+      "liftsTotal": 14,
+      "runsOpen": 0,
+      "status": "Closed",
+      "note": "Awaiting live winter report"
+    }
+  }
+}

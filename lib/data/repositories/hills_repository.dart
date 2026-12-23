@@ -3,6 +3,7 @@ import '../../domain/models/hill_forecast.dart';
 import '../../domain/models/radar_and_news.dart';
 import '../../domain/models/ski_hill.dart';
 import '../catalog/hills_catalog.dart';
+import '../services/local_cache_service.dart';
 import '../services/open_meteo_service.dart';
 import '../services/preferences_service.dart';
 import '../services/rainviewer_service.dart';
@@ -29,29 +30,39 @@ class HillsRepository {
   HillsRepository({
     required this._openMeteoService,
     required this._preferencesService,
-  });
+    LocalCacheService? localCacheService,
+  }) : _localCacheService = localCacheService ?? LocalCacheService();
 
   final OpenMeteoService _openMeteoService;
   final PreferencesService _preferencesService;
+  final LocalCacheService _localCacheService;
 
   static const Duration _cacheTtl = Duration(minutes: 30);
 
   /// Reads the last saved forecast cache immediately for 0ms startup in weak signal.
   Future<HillsSnapshot?> loadCachedSnapshot() async {
-    final cached = _preferencesService.getCachedForecasts();
-    if (cached == null) return null;
+    final prefCached = _preferencesService.getCachedForecasts();
+    final fileCached = prefCached == null
+        ? await _localCacheService.loadForecastJson()
+        : null;
+    final baseJson = prefCached?.baseJson ?? fileCached?.baseJson;
+    final summitJson = prefCached?.summitJson ?? fileCached?.summitJson;
+    final fetchedAt = prefCached?.fetchedAt ?? fileCached?.fetchedAt;
+    if (baseJson == null || summitJson == null || fetchedAt == null) {
+      return null;
+    }
 
     final parsed = await _openMeteoService.parseBatches(
-      baseJson: cached.baseJson,
-      summitJson: cached.summitJson,
+      baseJson: baseJson,
+      summitJson: summitJson,
       hills: HillsCatalog.allHills,
-      fetchedAt: cached.fetchedAt,
+      fetchedAt: fetchedAt,
     );
     return HillsSnapshot(
       hills: HillsCatalog.allHills,
       coverageByHill: HillsCatalog.seedCoverage(),
-      forecastsByHill: _mergeCachedTrends(parsed, cached.recentTrends),
-      fetchedAt: cached.fetchedAt,
+      forecastsByHill: _mergeCachedTrends(parsed, prefCached?.recentTrends),
+      fetchedAt: fetchedAt,
       isFromCache: true,
     );
   }
@@ -100,6 +111,11 @@ class HillsRepository {
         fetchedAt: now,
         recentTrends: trends,
       );
+      await _localCacheService.saveForecastJson(
+        baseJson: raw.baseJson,
+        summitJson: raw.summitJson,
+        fetchedAt: now,
+      );
       return HillsSnapshot(
         hills: hills,
         coverageByHill: coverage,
@@ -108,18 +124,24 @@ class HillsRepository {
         isFromCache: false,
       );
     } catch (_) {
-      if (cached != null) {
+      final fileCached = cached == null
+          ? await _localCacheService.loadForecastJson()
+          : null;
+      final baseJson = cached?.baseJson ?? fileCached?.baseJson;
+      final summitJson = cached?.summitJson ?? fileCached?.summitJson;
+      final fetchedAt = cached?.fetchedAt ?? fileCached?.fetchedAt;
+      if (baseJson != null && summitJson != null && fetchedAt != null) {
         final parsed = await _openMeteoService.parseBatches(
-          baseJson: cached.baseJson,
-          summitJson: cached.summitJson,
+          baseJson: baseJson,
+          summitJson: summitJson,
           hills: hills,
-          fetchedAt: cached.fetchedAt,
+          fetchedAt: fetchedAt,
         );
         return HillsSnapshot(
           hills: hills,
           coverageByHill: coverage,
-          forecastsByHill: _mergeCachedTrends(parsed, cached.recentTrends),
-          fetchedAt: cached.fetchedAt,
+          forecastsByHill: _mergeCachedTrends(parsed, cached?.recentTrends),
+          fetchedAt: fetchedAt,
           isFromCache: true,
         );
       }

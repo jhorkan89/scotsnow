@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/hill_forecast.dart';
 import '../../domain/models/travel_origin.dart';
+import '../../domain/use_cases/custom_alert_evaluator.dart';
 
 /// Alert preferences stored locally per hill (triggers on-device background
 /// weather alerts in v0.2.0 and binds to FCM topics in Phase 2).
@@ -55,6 +56,7 @@ class PreferencesService {
   static const String _originLonKey = 'origin_postcode_lon';
   static const String _onboardingDoneKey = 'has_completed_onboarding';
   static const String _routeCacheKey = 'route_estimates_cache_v1';
+  static const String _quietHoursKey = 'alerts_quiet_hours_enabled';
 
   static const List<String> defaultFavourites = [
     'glenshee',
@@ -167,6 +169,34 @@ class PreferencesService {
     await _prefs.setBool('alert_${hillId}_tow', prefs.towOpen);
     await _prefs.setBool('alert_${hillId}_powder', prefs.powder10cm);
     await _prefs.setBool('alert_${hillId}_gate', prefs.snowGate);
+  }
+
+  bool getQuietHoursEnabled() => _prefs.getBool(_quietHoursKey) ?? true;
+
+  Future<void> setQuietHoursEnabled(bool value) async {
+    await _prefs.setBool(_quietHoursKey, value);
+  }
+
+  CustomHillAlertRule getCustomAlertRule(String hillId) {
+    final raw = _prefs.getString('custom_alert_rule_$hillId');
+    if (raw == null || raw.isEmpty) return const CustomHillAlertRule();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return CustomHillAlertRule.fromJson(decoded);
+      }
+    } catch (_) {}
+    return const CustomHillAlertRule();
+  }
+
+  Future<void> setCustomAlertRule(
+    String hillId,
+    CustomHillAlertRule rule,
+  ) async {
+    await _prefs.setString(
+      'custom_alert_rule_$hillId',
+      jsonEncode(rule.toJson()),
+    );
   }
 
   ({

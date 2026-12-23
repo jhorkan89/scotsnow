@@ -88,6 +88,9 @@ class MainActivity : FlutterActivity() {
                     pendingInitialHillId = null
                     result.success(out)
                 }
+                "getAppFilesDir" -> {
+                    result.success(filesDir.absolutePath)
+                }
                 else -> result.notImplemented()
             }
         }

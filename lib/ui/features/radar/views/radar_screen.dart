@@ -317,7 +317,57 @@ class _RadarScreenState extends State<RadarScreen> {
                         ),
                       ),
                     ),
-                    if (_radarError != null)
+                    if (_layerMode == RadarLayerMode.liveRadar &&
+                        (widget.viewModel.isOffline ||
+                            (_radarError != null && _frames.isEmpty)))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: FrostedGlassBar(
+                          borderRadius: 14,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.signal_wifi_off_rounded,
+                                size: 15,
+                                color: AppTheme.stormSlate,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Requires signal — base map & pins active',
+                                  style: AppTheme.bodyStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _loadRadar,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  minimumSize: const Size(0, 28),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (_layerMode == RadarLayerMode.liveRadar &&
+                        _radarError != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: FrostedGlassBar(
@@ -430,13 +480,22 @@ class _RadarScreenState extends State<RadarScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.tonalIcon(
-                            onPressed: () => ExternalLauncher.openUrl(
-                              context,
-                              'https://www.windy.com/56.887/-3.415?snowAccu,56.2,-3.5,7',
+                            onPressed: widget.viewModel.isOffline
+                                ? null
+                                : () => ExternalLauncher.openUrl(
+                                      context,
+                                      'https://www.windy.com/56.887/-3.415?snowAccu,56.2,-3.5,7',
+                                    ),
+                            icon: Icon(
+                              widget.viewModel.isOffline
+                                  ? Icons.signal_wifi_off_rounded
+                                  : Icons.layers,
+                              size: 18,
                             ),
-                            icon: const Icon(Icons.layers, size: 18),
-                            label: const Text(
-                              'Open Windy Interactive Snow & Wind Map',
+                            label: Text(
+                              widget.viewModel.isOffline
+                                  ? 'Windy Map • Requires signal'
+                                  : 'Open Windy Interactive Snow & Wind Map',
                             ),
                           ),
                         ),
