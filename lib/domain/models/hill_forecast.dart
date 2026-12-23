@@ -198,6 +198,120 @@ enum SummitVisibility {
   }
 }
 
+/// Coarse WMO weather condition mapped from Open-Meteo `weather_code`.
+enum WmoWeatherCondition {
+  clear('Clear'),
+  partlyCloudy('Partly Cloudy'),
+  overcast('Overcast'),
+  fog('Fog'),
+  rain('Rain'),
+  sleet('Sleet'),
+  snow('Snow'),
+  unknown('Unknown');
+
+  const WmoWeatherCondition(this.label);
+
+  final String label;
+
+  static WmoWeatherCondition fromCode(int? code) {
+    if (code == null) return WmoWeatherCondition.unknown;
+    switch (code) {
+      case 0:
+      case 1:
+        return WmoWeatherCondition.clear;
+      case 2:
+        return WmoWeatherCondition.partlyCloudy;
+      case 3:
+        return WmoWeatherCondition.overcast;
+      case 45:
+      case 48:
+        return WmoWeatherCondition.fog;
+      case 56:
+      case 57:
+      case 66:
+      case 67:
+        return WmoWeatherCondition.sleet;
+      case 71:
+      case 73:
+      case 75:
+      case 77:
+      case 85:
+      case 86:
+        return WmoWeatherCondition.snow;
+      case 51:
+      case 53:
+      case 55:
+      case 61:
+      case 63:
+      case 65:
+      case 80:
+      case 81:
+      case 82:
+      case 95:
+      case 96:
+      case 99:
+        return WmoWeatherCondition.rain;
+      default:
+        return WmoWeatherCondition.unknown;
+    }
+  }
+}
+
+/// Directional base-temperature trend comparing current temperature with +6h/+12h.
+enum TempMicroTrend {
+  warming('↑', 'Warming'),
+  cooling('↓', 'Cooling'),
+  steady('→', 'Steady'),
+  unknown('', 'Unknown');
+
+  const TempMicroTrend(this.symbol, this.label);
+
+  final String symbol;
+  final String label;
+
+  static TempMicroTrend evaluate({
+    required double? currentTempC,
+    double? plus6hTempC,
+    double? plus12hTempC,
+    double thresholdC = 0.8,
+  }) {
+    final double? future;
+    if (plus6hTempC != null && plus12hTempC != null) {
+      future = (plus6hTempC + plus12hTempC) / 2.0;
+    } else {
+      future = plus6hTempC ?? plus12hTempC;
+    }
+    if (currentTempC == null || future == null) {
+      return TempMicroTrend.unknown;
+    }
+    final delta = future - currentTempC;
+    if (delta >= thresholdC) return TempMicroTrend.warming;
+    if (delta <= -thresholdC) return TempMicroTrend.cooling;
+    return TempMicroTrend.steady;
+  }
+}
+
+/// Single hourly point in the 24-hour forward forecast window.
+class HourlyForecastPoint {
+  const HourlyForecastPoint({
+    required this.time,
+    required this.baseTempC,
+    required this.summitTempC,
+    required this.freezingLevelM,
+    required this.summitGustMph,
+    required this.snowfallCm,
+    this.weatherCode,
+  });
+
+  final DateTime time;
+  final double? baseTempC;
+  final double? summitTempC;
+  final double? freezingLevelM;
+  final double? summitGustMph;
+  final double snowfallCm;
+  final int? weatherCode;
+}
+
 /// Current weather conditions at a single elevation (Base or Summit).
 class ElevationWeatherSnapshot {
   const ElevationWeatherSnapshot({
@@ -289,6 +403,7 @@ class HillForecast {
     required this.modelSnowDepthCm,
     required this.models,
     required this.daily,
+    this.next24Hours = const [],
     this.recentSnowTrend,
     this.hasPrecipNext24h = false,
   });
@@ -301,8 +416,23 @@ class HillForecast {
   final double? modelSnowDepthCm;
   final List<ModelSnowTotals> models;
   final List<DailyMountainSummary> daily;
+  final List<HourlyForecastPoint> next24Hours;
   final RecentSnowTrend? recentSnowTrend;
   final bool hasPrecipNext24h;
+
+  WmoWeatherCondition get currentCondition => WmoWeatherCondition.fromCode(
+        summitCurrent.weatherCode ?? baseCurrent.weatherCode,
+      );
+
+  TempMicroTrend get baseTempTrend {
+    final plus6h = next24Hours.length > 6 ? next24Hours[6].baseTempC : null;
+    final plus12h = next24Hours.length > 12 ? next24Hours[12].baseTempC : null;
+    return TempMicroTrend.evaluate(
+      currentTempC: baseCurrent.tempC,
+      plus6hTempC: plus6h,
+      plus12hTempC: plus12h,
+    );
+  }
 
   SnowLineAssessment snowLineForHill(SkiHill hill) {
     return SnowLineAssessment.evaluate(
@@ -333,6 +463,7 @@ class HillForecast {
       modelSnowDepthCm: modelSnowDepthCm,
       models: models,
       daily: daily,
+      next24Hours: next24Hours,
       recentSnowTrend: recentSnowTrend ?? this.recentSnowTrend,
       hasPrecipNext24h: hasPrecipNext24h,
     );

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/models/ski_hill.dart';
+import '../../domain/use_cases/alert_notification_formatter.dart';
 import '../../ui/core/view_models/app_state_view_model.dart';
 import 'preferences_service.dart';
 
@@ -60,6 +61,7 @@ class HomeWidgetService {
       rules.add({
         'id': hill.id,
         'name': hill.name,
+        'shortName': AlertNotificationFormatter.shortResortName(hill.name),
         'lat': hill.latitude,
         'lon': hill.longitude,
         'summitElev': hill.summitElevationM,
@@ -121,6 +123,7 @@ class HomeWidgetService {
     try {
       final ok = await _channel.invokeMethod<bool>('sendTestNotification', {
         'hillName': hillName,
+        'shortName': AlertNotificationFormatter.shortResortName(hillName),
       });
       return ok ?? false;
     } on MissingPluginException {

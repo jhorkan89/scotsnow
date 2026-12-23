@@ -117,7 +117,8 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
             }
 
             val notification = builder
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_scotsnow)
+                .setColor(0xFF00D4FF.toInt())
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
@@ -183,6 +184,7 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                 val r = rules.getJSONObject(i)
                 val hillId = r.optString("id")
                 val name = r.optString("name")
+                val shortName = r.optString("shortName").ifBlank { shortResortName(name) }
                 val summitElev = r.optInt("summitElev", 800)
                 val watchPowder = r.optBoolean("powder10cm", false)
                 val watchWindow = r.optBoolean("towOpen", false)
@@ -218,7 +220,7 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                         showNotification(
                             context,
                             hillId,
-                            "Powder Alert: $name",
+                            "$shortName: Incoming Powder",
                             "${Math.round(snow72)} cm forecast over the next 72h. Tap to check models & radar.",
                             3000 + i
                         )
@@ -232,7 +234,7 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                         showNotification(
                             context,
                             hillId,
-                            "Good Weather Window: $name",
+                            "$shortName: Good Weather Window",
                             "Summit gusts ${Math.round(gustNow)} mph & freeze line ${Math.round(frzNow)}m. Tap to check live lift report.",
                             4000 + i
                         )
@@ -240,6 +242,45 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                     }
                 }
             }
+        }
+
+        fun shortResortName(raw: String): String {
+            val trimmed = raw.trim()
+            val mapped = when (trimmed) {
+                "Cairngorm Mountain" -> "Cairngorm"
+                "Glenshee Ski Centre" -> "Glenshee"
+                "Glencoe Mountain Resort" -> "Glencoe"
+                "Nevis Range" -> "Nevis Range"
+                "The Lecht 2090" -> "The Lecht"
+                "Lowther Hills Ski Club" -> "Lowther Hills"
+                "Weardale Ski Club" -> "Weardale"
+                "Yad Moss" -> "Yad Moss"
+                "Ski-Allenheads" -> "Allenheads"
+                "Lake District Ski Club (Raise)" -> "Raise"
+                "Midlothian (Hillend)", "Midlothian Snowsports Centre" -> "Hillend"
+                "Aberdeen Snowsports" -> "Aberdeen"
+                "Bearsden Ski Club" -> "Bearsden"
+                "Silksworth Ski Slope" -> "Silksworth"
+                else -> null
+            }
+            if (mapped != null) return mapped
+
+            var out = trimmed
+            for (suffix in listOf(
+                " Mountain Resort",
+                " Ski Centre",
+                " Ski Club",
+                " Snowsports Centre",
+                " Snowsports",
+                " Ski Slope",
+                " Mountain",
+                " 2090"
+            )) {
+                if (out.endsWith(suffix)) {
+                    out = out.substring(0, out.length - suffix.length).trim()
+                }
+            }
+            return out.ifEmpty { trimmed }
         }
     }
 }

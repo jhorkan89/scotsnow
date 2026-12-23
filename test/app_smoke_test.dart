@@ -73,13 +73,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // All 4 navigation destinations present inside floating frosted-glass dock.
+    // All 3 navigation destinations present inside floating frosted-glass dock.
     expect(find.byType(FrostedGlassBar), findsOneWidget);
     expect(find.byType(AtmosphericGlassCard), findsWidgets);
-    expect(find.text('Hills'), findsOneWidget);
-    expect(find.text('Snow Tracker'), findsOneWidget);
-    expect(find.text('Radar'), findsOneWidget);
-    expect(find.text('News'), findsOneWidget);
+    expect(find.text('Resorts'), findsWidgets);
+    expect(find.text('Snow Forecast'), findsOneWidget);
+    expect(find.text('Weather Radar'), findsOneWidget);
+    expect(find.text('News'), findsNothing);
 
     // Filter to Club Hills and verify Weardale appears.
     await tester.tap(find.text('Club Hills'));
@@ -128,7 +128,7 @@ void main() {
     expect(appState.isDarkMode, isFalse);
     await tester.tap(find.byTooltip('Data Sources & Credits'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ScotSnow v1.4.0'), findsOneWidget);
+    expect(find.textContaining('ScotSnow v1.5.0'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(find.text('postcodes.io'), findsOneWidget);

@@ -580,12 +580,12 @@ void main() {
     final outlook = SendItCalculator.bestDayOutlook(hill: hill, forecast: fc);
     expect(outlook, isNotNull);
     expect(outlook!.dayLabel, 'Mon');
-    expect(outlook.disclaimer, 'Road & lifts TBC');
+    expect(outlook.disclaimer, isEmpty);
     expect(outlook.bannerSummary, contains('Mon'));
     expect(outlook.bannerSummary, contains('~12 cm'));
     expect(outlook.bannerSummary, contains('-5°C'));
     expect(outlook.bannerSummary, contains('~18 mph gusts'));
-    expect(outlook.bannerSummary, contains('Road & lifts TBC'));
+    expect(outlook.bannerSummary, isNot(contains('Road & lifts TBC')));
     expect(outlook.bannerSummary, isNot(contains('SEND IT')));
   });
 

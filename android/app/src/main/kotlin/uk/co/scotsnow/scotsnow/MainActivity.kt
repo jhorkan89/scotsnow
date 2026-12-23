@@ -60,6 +60,9 @@ class MainActivity : FlutterActivity() {
                 }
                 "sendTestNotification" -> {
                     val hillName = call.argument<String>("hillName") ?: "Glenshee"
+                    val shortName = call.argument<String>("shortName")
+                        ?.takeIf { it.isNotBlank() }
+                        ?: ScotSnowAlertReceiver.shortResortName(hillName)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
                         PackageManager.PERMISSION_GRANTED
@@ -73,7 +76,7 @@ class MainActivity : FlutterActivity() {
                         ScotSnowAlertReceiver.showNotification(
                             this,
                             "",
-                            "ScotSnow Alerts Active",
+                            "$shortName: Alerts Active",
                             "Background weather & powder alerts are armed for $hillName.",
                             9901
                         )

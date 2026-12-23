@@ -9,7 +9,6 @@ import '../ui/core/widgets/qa_simulation_banner.dart';
 import '../ui/features/about/views/about_screen.dart';
 import '../ui/features/hills/views/hill_detail_screen.dart';
 import '../ui/features/hills/views/hills_screen.dart';
-import '../ui/features/news/views/news_screen.dart';
 import '../ui/features/onboarding/views/postcode_onboarding_screen.dart';
 import '../ui/features/radar/views/radar_screen.dart';
 import '../ui/features/snow_tracker/views/snow_tracker_screen.dart';
@@ -75,14 +74,6 @@ GoRouter createAppRouter({
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/news',
-                builder: (context, state) => NewsScreen(viewModel: appState),
-              ),
-            ],
-          ),
         ],
       ),
       GoRoute(
@@ -123,24 +114,19 @@ class _ScotSnowShell extends StatelessWidget {
 
   static const List<_DockTabSpec> _tabs = [
     _DockTabSpec(
-      label: 'Hills',
+      label: 'Resorts',
       icon: Icons.landscape_outlined,
       selectedIcon: Icons.landscape,
     ),
     _DockTabSpec(
-      label: 'Snow Tracker',
+      label: 'Snow Forecast',
       icon: Icons.ac_unit_outlined,
       selectedIcon: Icons.ac_unit,
     ),
     _DockTabSpec(
-      label: 'Radar',
+      label: 'Weather Radar',
       icon: Icons.radar_outlined,
       selectedIcon: Icons.radar,
-    ),
-    _DockTabSpec(
-      label: 'News',
-      icon: Icons.newspaper_outlined,
-      selectedIcon: Icons.newspaper,
     ),
   ];
 
@@ -232,16 +218,19 @@ class _ScotSnowShell extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 3),
-                                Text(
-                                  tab.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.bodyStyle(
-                                    fontSize: 11,
-                                    fontWeight: selected
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                    color: selected ? activeColor : idleColor,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    tab.label,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: AppTheme.bodyStyle(
+                                      fontSize: 11,
+                                      fontWeight: selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: selected ? activeColor : idleColor,
+                                    ),
                                   ),
                                 ),
                               ],

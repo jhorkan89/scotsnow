@@ -199,7 +199,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Est. Snow Line'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(ListView), const Offset(0, -550));
     await tester.pumpAndSettle();
     expect(find.text('Past 7d Model Trend'), findsOneWidget);
 
@@ -213,7 +213,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Est. Snow Line'), findsNothing);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(ListView), const Offset(0, -550));
     await tester.pumpAndSettle();
     expect(find.text('Past 7d Model Trend'), findsNothing);
   });

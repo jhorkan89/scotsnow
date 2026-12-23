@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/travel_origin.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
@@ -9,6 +10,7 @@ import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
+import 'package:scotsnow/ui/core/widgets/scotsnow_brand_logo.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 import 'package:scotsnow/ui/features/hills/widgets/alpine_card_backdrop.dart';
 
@@ -43,29 +45,7 @@ class HillsScreen extends StatelessWidget {
             titleSpacing: 16,
             title: Row(
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        colors.primary.withValues(alpha: 0.26),
-                        colors.primary.withValues(alpha: 0.10),
-                      ],
-                    ),
-                    border: Border.all(
-                      color: colors.primary.withValues(alpha: 0.45),
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.downhill_skiing,
-                    size: 18,
-                    color: colors.primary,
-                  ),
-                ),
+                const ScotSnowBrandLogo(size: 34, borderRadius: 10),
                 const SizedBox(width: 10),
                 Text(
                   'ScotSnow',
@@ -572,6 +552,19 @@ class _HillHeroCard extends StatelessWidget {
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
+                              if (fc != null &&
+                                  fc.currentCondition !=
+                                      WmoWeatherCondition.unknown)
+                                Tooltip(
+                                  message: fc.currentCondition.label,
+                                  child: Icon(
+                                    StatusPill.iconForWmoCondition(
+                                      fc.currentCondition,
+                                    ),
+                                    size: 15,
+                                    color: colors.primary,
+                                  ),
+                                ),
                             ],
                           ),
                         ],
@@ -598,7 +591,7 @@ class _HillHeroCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: StatusPill(
-                        label: item.assessment.verdictLabel,
+                        label: item.assessment.shortVerdictLabel,
                         color: verdictColor,
                         icon: _verdictIcon(item.assessment.verdictLabel),
                         prominent: true,
@@ -655,6 +648,12 @@ class _HillHeroCard extends StatelessWidget {
                                 value: baseTemp != null
                                     ? '${baseTemp.round()}°C'
                                     : '--',
+                                trendSymbol: fc.baseTempTrend.symbol,
+                                trendColor: switch (fc.baseTempTrend) {
+                                  TempMicroTrend.warming => AppTheme.amberWarn,
+                                  TempMicroTrend.cooling => AppTheme.iceCyan,
+                                  _ => colors.onSurfaceVariant,
+                                },
                                 subLabel: summitTemp != null
                                     ? 'Summit ${summitTemp.round()}°C'
                                     : 'Base station',
@@ -769,7 +768,7 @@ class _HillHeroCard extends StatelessWidget {
                                     const SizedBox(width: 5),
                                     Flexible(
                                       child: Text(
-                                        'Lifts: Check Live Report ↗',
+                                        'Live Report ›',
                                         style: AppTheme.bodyStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
@@ -878,6 +877,8 @@ class _HeroMetricColumn extends StatelessWidget {
     required this.barFraction,
     required this.barColor,
     this.valueColor,
+    this.trendSymbol = '',
+    this.trendColor,
   });
 
   final String label;
@@ -886,6 +887,8 @@ class _HeroMetricColumn extends StatelessWidget {
   final double barFraction;
   final Color barColor;
   final Color? valueColor;
+  final String trendSymbol;
+  final Color? trendColor;
 
   @override
   Widget build(BuildContext context) {
@@ -906,16 +909,36 @@ class _HeroMetricColumn extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 5),
-          Text(
-            value,
-            style: AppTheme.telemetryStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-              color: valueColor ?? colors.onSurface,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    color: valueColor ?? colors.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (trendSymbol.isNotEmpty) ...[
+                const SizedBox(width: 3),
+                Text(
+                  trendSymbol,
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0,
+                    color: trendColor ?? colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 3),
           Text(

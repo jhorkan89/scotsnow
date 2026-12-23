@@ -12,9 +12,15 @@ class RainViewerService {
 
   Future<String> fetchRawRadarJson() async {
     final response = await _client
-        .get(Uri.parse('https://api.rainviewer.com/public/weather-maps.json'))
-        .timeout(const Duration(seconds: 10));
+        .get(
+          Uri.parse('https://api.rainviewer.com/public/weather-maps.json'),
+          headers: const {'User-Agent': 'ScotSnow/1.5 (uk.co.scotsnow.app)'},
+        )
+        .timeout(const Duration(seconds: 8));
 
+    if (response.statusCode == 429) {
+      throw Exception('RainViewer rate-limited (429)');
+    }
     if (response.statusCode != 200) {
       throw Exception('RainViewer API failed (${response.statusCode})');
     }

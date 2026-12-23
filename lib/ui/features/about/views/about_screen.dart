@@ -4,6 +4,7 @@ import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/qa_simulation_banner.dart';
+import 'package:scotsnow/ui/core/widgets/scotsnow_brand_logo.dart';
 
 /// Play Store–compliant data source credits and licensing attributions,
 /// with a hidden 7-tap unlock for the in-memory QA Scenario Simulator.
@@ -108,13 +109,22 @@ class _AboutScreenState extends State<AboutScreen> {
                       child: AtmosphericGlassCard(
                         glowColor: AppTheme.iceCyan,
                         padding: const EdgeInsets.all(16),
-                        child: Text(
-                          'ScotSnow v1.4.0 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
-                          'Always verify avalanche forecasts (SAIS) and live road snow gates before mountain travel.',
-                          style: AppTheme.bodyStyle(
-                            fontSize: 13.5,
-                            height: 1.45,
-                          ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const ScotSnowBrandLogo(size: 44, borderRadius: 12),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                'ScotSnow v1.5.0 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
+                                'Always verify avalanche forecasts (SAIS) and live road snow gates before mountain travel.',
+                                style: AppTheme.bodyStyle(
+                                  fontSize: 13.5,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

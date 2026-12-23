@@ -4,6 +4,7 @@ import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/qa_simulation_banner.dart';
+import 'package:scotsnow/ui/core/widgets/scotsnow_brand_logo.dart';
 import 'package:scotsnow/ui/features/hills/widgets/alpine_card_backdrop.dart';
 
 /// Fast single-screen Atmospheric Glass onboarding to capture the user's UK
@@ -111,44 +112,10 @@ class _PostcodeOnboardingScreenState extends State<PostcodeOnboardingScreen> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    Center(
-                                      child: Container(
-                                        width: 72,
-                                        height: 72,
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: [
-                                              colors.primary
-                                                  .withValues(alpha: 0.26),
-                                              colors.primary
-                                                  .withValues(alpha: 0.10),
-                                            ],
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(22),
-                                          border: Border.all(
-                                            color: colors.primary
-                                                .withValues(alpha: 0.50),
-                                          ),
-                                          boxShadow: isDark
-                                              ? [
-                                                  BoxShadow(
-                                                    color: colors.primary
-                                                        .withValues(
-                                                            alpha: 0.22),
-                                                    blurRadius: 18,
-                                                    offset: const Offset(0, 4),
-                                                  ),
-                                                ]
-                                              : null,
-                                        ),
-                                        child: Icon(
-                                          Icons.downhill_skiing,
-                                          size: 36,
-                                          color: colors.primary,
-                                        ),
+                                    const Center(
+                                      child: ScotSnowBrandLogo(
+                                        size: 76,
+                                        borderRadius: 22,
                                       ),
                                     ),
                                     const SizedBox(height: 18),

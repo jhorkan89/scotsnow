@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/repositories/hills_repository.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
+import 'package:scotsnow/data/services/radar_tile_client.dart';
 import 'package:scotsnow/domain/models/radar_and_news.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
@@ -46,16 +47,25 @@ class _RadarScreenState extends State<RadarScreen> {
   String _host = 'https://tilecache.rainviewer.com';
   List<RadarFrame> _frames = const [];
   int _frameIndex = 0;
+  int? _previousFrameIndex;
   String? _radarError;
   Timer? _animTimer;
   late final TileProvider _cachedTileProvider;
+  late final RadarTileHttpClient _radarHttpClient;
   late final TileProvider _liveRadarTileProvider;
 
   @override
   void initState() {
     super.initState();
     _cachedTileProvider = OfflineMapPackService.createCachedTileProvider();
+    _radarHttpClient = RadarTileHttpClient(
+      onTileIssue: (message) {
+        if (!mounted || _radarError != null) return;
+        setState(() => _radarError = message);
+      },
+    );
     _liveRadarTileProvider = NetworkTileProvider(
+      httpClient: _radarHttpClient,
       cachingProvider: DisabledMapCachingProvider(),
       silenceExceptions: true,
     );
@@ -66,6 +76,7 @@ class _RadarScreenState extends State<RadarScreen> {
   void dispose() {
     _animTimer?.cancel();
     _liveRadarTileProvider.dispose();
+    _radarHttpClient.close();
     super.dispose();
   }
 
@@ -80,16 +91,23 @@ class _RadarScreenState extends State<RadarScreen> {
         _isLoadingRadar = false;
         _host = result.host;
         _frames = result.frames;
+        _previousFrameIndex = null;
         _frameIndex = result.frames.isEmpty ? 0 : result.frames.length - 1;
         _radarError = result.frames.isEmpty
             ? 'No recent radar frames available — hill pins active.'
             : null;
       });
+      if (result.frames.isNotEmpty) {
+        unawaited(
+          _radarHttpClient.prefetchOverviewFrames(result.host, result.frames),
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _isLoadingRadar = false;
         _frames = const [];
+        _previousFrameIndex = null;
         _isPlaying = false;
         _animTimer?.cancel();
         _radarError =
@@ -106,6 +124,7 @@ class _RadarScreenState extends State<RadarScreen> {
       _animTimer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
         if (!mounted || _frames.isEmpty) return;
         setState(() {
+          _previousFrameIndex = _frameIndex;
           _frameIndex = (_frameIndex + 1) % _frames.length;
         });
       });
@@ -125,13 +144,16 @@ class _RadarScreenState extends State<RadarScreen> {
         final activeFrame = _frames.isNotEmpty
             ? _frames[_frameIndex.clamp(0, _frames.length - 1)]
             : null;
+        final previousFrame = (_previousFrameIndex != null &&
+                _previousFrameIndex != _frameIndex &&
+                _previousFrameIndex! >= 0 &&
+                _previousFrameIndex! < _frames.length)
+            ? _frames[_previousFrameIndex!]
+            : null;
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text(
-              'Radar & Forecast Map',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
+            title: const Text('Weather Radar'),
             actions: [
               IconButton(
                 tooltip: 'Save Offline Map Tiles',
@@ -191,6 +213,17 @@ class _RadarScreenState extends State<RadarScreen> {
                     tileProvider: _cachedTileProvider,
                   ),
                   if (_layerMode == RadarLayerMode.liveRadar &&
+                      previousFrame != null)
+                    TileLayer(
+                      key: ValueKey('prev_${previousFrame.path}'),
+                      urlTemplate: previousFrame.tileUrlTemplate(_host),
+                      userAgentPackageName: 'uk.co.scotsnow.app',
+                      tileProvider: _liveRadarTileProvider,
+                      maxNativeZoom: 7,
+                      maxZoom: 13,
+                      tileDisplay: const TileDisplay.instantaneous(),
+                    ),
+                  if (_layerMode == RadarLayerMode.liveRadar &&
                       activeFrame != null)
                     TileLayer(
                       key: ValueKey(activeFrame.path),
@@ -200,7 +233,7 @@ class _RadarScreenState extends State<RadarScreen> {
                       maxNativeZoom: 7,
                       maxZoom: 13,
                       tileDisplay: const TileDisplay.fadeIn(
-                        duration: Duration(milliseconds: 180),
+                        duration: Duration(milliseconds: 220),
                       ),
                     ),
                   if (_showPistes)
@@ -286,10 +319,47 @@ class _RadarScreenState extends State<RadarScreen> {
                     ),
                     if (_radarError != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: StatusPill(
-                          label: _radarError!,
-                          color: AppTheme.amberWarn,
+                        padding: const EdgeInsets.only(top: 6),
+                        child: FrostedGlassBar(
+                          borderRadius: 14,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.warning_amber_rounded,
+                                size: 15,
+                                color: AppTheme.amberWarn,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _radarError!,
+                                  style: AppTheme.bodyStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.amberWarn,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _loadRadar,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  minimumSize: const Size(0, 28),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
                         ),
                       )
                     else if (_layerMode == RadarLayerMode.liveRadar &&
@@ -338,6 +408,7 @@ class _RadarScreenState extends State<RadarScreen> {
                                     setState(() {
                                       _isPlaying = false;
                                       _animTimer?.cancel();
+                                      _previousFrameIndex = _frameIndex;
                                       _frameIndex = v.round();
                                     });
                                   },

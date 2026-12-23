@@ -230,6 +230,14 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       baseHourly: baseHourly,
     );
 
+    final next24Hours = _extractNext24Hours(
+      parsedTimes: parsedTimes,
+      currentHourFloor: currentHourFloor,
+      fallbackStartIndex: currentIndex,
+      baseHourly: baseHourly,
+      summitHourly: summitHourly,
+    );
+
     result[hillId] = HillForecast(
       hillId: hillId,
       fetchedAt: fetchedAt,
@@ -239,6 +247,7 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       modelSnowDepthCm: snowDepthM != null ? snowDepthM * 100.0 : null,
       models: [ukmoTotals, ecmwfTotals, gfsTotals],
       daily: daily,
+      next24Hours: next24Hours,
       recentSnowTrend: recentTrend,
       hasPrecipNext24h: hasPrecipNext24h,
     );
@@ -646,4 +655,94 @@ double? _doubleAt(dynamic list, int index) {
   }
   final val = list[index];
   return val is num ? val.toDouble() : null;
+}
+
+List<HourlyForecastPoint> _extractNext24Hours({
+  required List<DateTime?> parsedTimes,
+  required DateTime currentHourFloor,
+  required int fallbackStartIndex,
+  required Map<String, dynamic> baseHourly,
+  required Map<String, dynamic> summitHourly,
+}) {
+  final out = <HourlyForecastPoint>[];
+  final hasValidTimes = parsedTimes.any((t) => t != null);
+
+  if (hasValidTimes) {
+    final endWindow = currentHourFloor.add(const Duration(hours: 24));
+    for (var i = 0; i < parsedTimes.length && out.length < 24; i++) {
+      final t = parsedTimes[i];
+      if (t == null || t.isBefore(currentHourFloor) || !t.isBefore(endWindow)) {
+        continue;
+      }
+      out.add(_buildHourlyPoint(t, i, baseHourly, summitHourly));
+    }
+    return out;
+  }
+
+  final maxLen = (summitHourly['temperature_2m_ukmo_seamless'] as List<dynamic>?)
+          ?.length ??
+      0;
+  for (var i = fallbackStartIndex;
+      i < maxLen && out.length < 24;
+      i++) {
+    final t = currentHourFloor.add(Duration(hours: i - fallbackStartIndex));
+    out.add(_buildHourlyPoint(t, i, baseHourly, summitHourly));
+  }
+  return out;
+}
+
+HourlyForecastPoint _buildHourlyPoint(
+  DateTime time,
+  int idx,
+  Map<String, dynamic> baseHourly,
+  Map<String, dynamic> summitHourly,
+) {
+  final baseTemp = _doubleAt(baseHourly['temperature_2m_ukmo_seamless'], idx) ??
+      _doubleAt(baseHourly['temperature_2m_ecmwf_ifs025'], idx) ??
+      _doubleAt(baseHourly['temperature_2m_gfs_seamless'], idx);
+  final summitTemp =
+      _doubleAt(summitHourly['temperature_2m_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['temperature_2m_ecmwf_ifs025'], idx) ??
+          _doubleAt(summitHourly['temperature_2m_gfs_seamless'], idx);
+  final freeze =
+      _doubleAt(summitHourly['freezing_level_height_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['freezing_level_height_gfs_seamless'], idx);
+  final gust =
+      _doubleAt(summitHourly['wind_gusts_10m_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['wind_gusts_10m_ecmwf_ifs025'], idx) ??
+          _doubleAt(summitHourly['wind_gusts_10m_gfs_seamless'], idx);
+  final code = (_doubleAt(summitHourly['weather_code_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], idx) ??
+          _doubleAt(summitHourly['weather_code_gfs_seamless'], idx) ??
+          _doubleAt(baseHourly['weather_code_ukmo_seamless'], idx) ??
+          _doubleAt(baseHourly['weather_code_gfs_seamless'], idx))
+      ?.round();
+
+  final uSnow = _doubleAt(summitHourly['snowfall_ukmo_seamless'], idx);
+  final eSnow = _doubleAt(summitHourly['snowfall_ecmwf_ifs025'], idx);
+  final gSnow = _doubleAt(summitHourly['snowfall_gfs_seamless'], idx);
+  var snowSum = 0.0;
+  var snowCount = 0;
+  if (uSnow != null) {
+    snowSum += uSnow;
+    snowCount++;
+  }
+  if (eSnow != null) {
+    snowSum += eSnow;
+    snowCount++;
+  }
+  if (gSnow != null) {
+    snowSum += gSnow;
+    snowCount++;
+  }
+
+  return HourlyForecastPoint(
+    time: time,
+    baseTempC: baseTemp,
+    summitTempC: summitTemp,
+    freezingLevelM: freeze,
+    summitGustMph: gust,
+    snowfallCm: snowCount > 0 ? snowSum / snowCount : 0.0,
+    weatherCode: code,
+  );
 }

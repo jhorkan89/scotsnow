@@ -124,18 +124,45 @@ class StatusPill extends StatelessWidget {
         return AppTheme.emeraldOpen;
       case 'WORTH A LOOK':
       case 'DRY SLOPE SESSION':
+      case 'DRY SLOPE':
         return AppTheme.iceCyan;
       case 'WATCH THE DUMP':
+      case 'SNOW DUMP':
       case 'POWDER WATCH':
         return AppTheme.iceCyan;
       case 'CHECK LIVE REPORT':
+      case 'CHECK REPORT':
         return AppTheme.frostSlate;
       case 'WIND-HOLD RISK':
+      case 'HIGH WIND':
       case 'MILD / CHECK REPORT':
+      case 'MARGINAL':
         return AppTheme.amberWarn;
       case 'ROAD CLOSED':
+      case 'NO COVER':
       default:
         return AppTheme.crimsonAlert;
+    }
+  }
+
+  static IconData iconForWmoCondition(WmoWeatherCondition condition) {
+    switch (condition) {
+      case WmoWeatherCondition.snow:
+        return Icons.ac_unit_rounded;
+      case WmoWeatherCondition.sleet:
+        return Icons.grain_rounded;
+      case WmoWeatherCondition.rain:
+        return Icons.water_drop_outlined;
+      case WmoWeatherCondition.fog:
+        return Icons.dehaze_rounded;
+      case WmoWeatherCondition.clear:
+        return Icons.wb_sunny_rounded;
+      case WmoWeatherCondition.partlyCloudy:
+        return Icons.wb_cloudy_outlined;
+      case WmoWeatherCondition.overcast:
+        return Icons.cloud_rounded;
+      case WmoWeatherCondition.unknown:
+        return Icons.cloud_outlined;
     }
   }
 

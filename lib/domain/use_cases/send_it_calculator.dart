@@ -7,14 +7,15 @@ import '../models/travel_origin.dart';
 
 /// Wind-hold risk tier derived from summit wind gusts.
 enum WindHoldRisk {
-  low('Low Wind'),
-  moderate('Gusty — Surface Tows'),
-  high('High Wind-Hold Risk'),
-  unknown('Wind Unknown');
+  low('Low Wind', 'Low Wind'),
+  moderate('Gusty — Surface Tows', 'Gusty Tows'),
+  high('High Wind-Hold Risk', 'High Wind Risk'),
+  unknown('Wind Unknown', 'Wind Unknown');
 
-  const WindHoldRisk(this.label);
+  const WindHoldRisk(this.label, this.shortLabel);
 
   final String label;
+  final String shortLabel;
 }
 
 /// Lift-infrastructure wind tolerance profile for a venue.
@@ -94,6 +95,32 @@ class SendItAssessment {
   final bool isDistanceApprox;
   final int verdictRank;
   final List<String> badges;
+
+  /// Compact 1–2 word verdict label for main feed pills so badges never clip.
+  String get shortVerdictLabel {
+    switch (verdictLabel) {
+      case 'SEND IT':
+        return 'SEND IT';
+      case 'WORTH A LOOK':
+        return 'WORTH A LOOK';
+      case 'WATCH THE DUMP':
+        return 'SNOW DUMP';
+      case 'DRY SLOPE SESSION':
+        return 'DRY SLOPE';
+      case 'CHECK LIVE REPORT':
+        return 'CHECK REPORT';
+      case 'WIND-HOLD RISK':
+        return 'HIGH WIND';
+      case 'ROAD CLOSED':
+        return 'ROAD CLOSED';
+      case 'CLOSED / NO COVER':
+        return 'NO COVER';
+      case 'MILD / CHECK REPORT':
+        return 'MARGINAL';
+      default:
+        return verdictLabel;
+    }
+  }
 }
 
 /// Weather-only 7-day daylight outlook summary (never a live Send-It verdict).
@@ -107,7 +134,7 @@ class BestDayOutlook {
     required this.maxSummitGustMph,
     required this.minFreezingLevelM,
     required this.visibility,
-    this.disclaimer = 'Road & lifts TBC',
+    this.disclaimer = '',
   });
 
   final int dayIndex;
@@ -126,7 +153,7 @@ class BestDayOutlook {
       '~${forecastSnowCm.round()} cm',
       if (minSummitTempC != null) '${minSummitTempC!.round()}°C',
       if (maxSummitGustMph != null) '~${maxSummitGustMph!.round()} mph gusts',
-      disclaimer,
+      if (disclaimer.isNotEmpty) disclaimer,
     ];
     return parts.join(' • ');
   }

@@ -1,6 +1,6 @@
 /// Grouping for all 14 Scottish & Northern UK snowsports venues.
 enum HillCategory {
-  scottishBig5('Scottish Big 5'),
+  scottishBig5('Resorts'),
   clubHills('Club Hills'),
   drySlopes('Dry Slopes');
 

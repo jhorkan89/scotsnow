@@ -14,11 +14,10 @@ import '../../../domain/models/travel_origin.dart';
 import '../../../domain/use_cases/send_it_calculator.dart';
 
 enum HillFilterMode {
-  favourites('Favourites'),
-  scottishBig5('Scottish Big 5'),
+  resorts('Resorts'),
   clubHills('Club Hills'),
   drySlopes('Dry Slopes'),
-  all('All (14)');
+  favourites('Favourites');
 
   const HillFilterMode(this.label);
   final String label;
@@ -112,7 +111,7 @@ class AppStateViewModel extends ChangeNotifier {
 
   late bool _isDarkMode;
 
-  HillFilterMode _filterMode = HillFilterMode.all;
+  HillFilterMode _filterMode = HillFilterMode.resorts;
   HillSortMode _sortMode = HillSortMode.bestConditions;
   QaSimulationPreset _qaPreset = QaSimulationPreset.live;
 
@@ -422,16 +421,14 @@ class AppStateViewModel extends ChangeNotifier {
   List<HillSummaryItem> get filteredAndSortedHills {
     final filtered = _hills.where((hill) {
       switch (_filterMode) {
-        case HillFilterMode.favourites:
-          return _favouriteIds.contains(hill.id);
-        case HillFilterMode.scottishBig5:
+        case HillFilterMode.resorts:
           return hill.category == HillCategory.scottishBig5;
         case HillFilterMode.clubHills:
           return hill.category == HillCategory.clubHills;
         case HillFilterMode.drySlopes:
           return hill.category == HillCategory.drySlopes;
-        case HillFilterMode.all:
-          return true;
+        case HillFilterMode.favourites:
+          return _favouriteIds.contains(hill.id);
       }
     }).map(_buildSummary).toList();
 
@@ -941,6 +938,26 @@ class AppStateViewModel extends ChangeNotifier {
       ),
     );
 
+    final baseHour = DateTime(now.year, now.month, now.day, now.hour);
+    final next24Hours = List<HourlyForecastPoint>.generate(24, (h) {
+      final coolingOffset = snow72hCm >= 5.0
+          ? -(h / 24.0) * 2.2
+          : (h <= 12 ? (h / 12.0) * 0.4 : ((24 - h) / 12.0) * 0.4);
+      final gustWave = ((h % 6) - 2.5) * 1.6;
+      final snowPulse = snow72hCm > 0 && h >= 2 && h <= 14
+          ? (dailyPerDay / 13.0)
+          : 0.0;
+      return HourlyForecastPoint(
+        time: baseHour.add(Duration(hours: h)),
+        baseTempC: baseTempC + coolingOffset,
+        summitTempC: summitTempC + coolingOffset,
+        freezingLevelM: (freezingLevelM + coolingOffset * 110.0).clamp(150.0, 2800.0),
+        summitGustMph: (summitGustMph + gustWave).clamp(5.0, 95.0),
+        snowfallCm: snowPulse,
+        weatherCode: snow72hCm >= 5.0 ? 75 : (snow72hCm > 0 ? 71 : 2),
+      );
+    });
+
     return HillForecast(
       hillId: hillId,
       fetchedAt: now,
@@ -963,6 +980,7 @@ class AppStateViewModel extends ChangeNotifier {
       modelSnowDepthCm: 40.0,
       models: [ukmo, ecmwf, gfs],
       daily: daily,
+      next24Hours: next24Hours,
       recentSnowTrend: trend,
       hasPrecipNext24h: snow72hCm > 0,
     );
