@@ -7,8 +7,10 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
+import 'package:scotsnow/data/services/sais_service.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
+import 'package:scotsnow/domain/use_cases/scottish_intelligence.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
@@ -123,6 +125,12 @@ class HillDetailScreen extends StatelessWidget {
             body: Column(
               children: [
                 QaSimulationBanner(viewModel: viewModel),
+                if (isRealSnow && summary.forecast != null)
+                  _ScottishIntelligenceStrip(
+                    hill: hill,
+                    forecast: summary.forecast!,
+                    saisReport: viewModel.saisReportFor(hill),
+                  ),
                 Expanded(
                   child: TabBarView(
                     children: isRealSnow
@@ -667,7 +675,11 @@ class _ForecastModelsTab extends StatelessWidget {
         ),
         if (fc.next24Hours.isNotEmpty) ...[
           const SizedBox(height: 14),
-          HourlyTrendChartCard(hours: fc.next24Hours),
+          HourlyTrendChartCard(
+            hours: fc.next24Hours,
+            hill: hill,
+            forecast: fc,
+          ),
         ],
         if (hill.category.isRealSnow) ...[
           const SizedBox(height: 14),
@@ -1584,6 +1596,188 @@ class _MiniBar extends StatelessWidget {
           decoration: BoxDecoration(
             color: value == 0 ? color.withValues(alpha: 0.2) : color,
             borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScottishIntelligenceStrip extends StatelessWidget {
+  const _ScottishIntelligenceStrip({
+    required this.hill,
+    required this.forecast,
+    required this.saisReport,
+  });
+
+  final SkiHill hill;
+  final HillForecast forecast;
+  final SaisReport? saisReport;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = ScottishIntelligence.evaluateSurface(
+      hill: hill,
+      forecast: forecast,
+    );
+    final visibility = ScottishIntelligence.evaluateVisibility(
+      hill: hill,
+      forecast: forecast,
+    );
+
+    final surfaceColor = switch (surface.type) {
+      ScottishSurfaceType.coldPow => AppTheme.iceCyan,
+      ScottishSurfaceType.windPackedChalk => AppTheme.frostSlate,
+      ScottishSurfaceType.wetCement => AppTheme.amberWarn,
+      ScottishSurfaceType.springCorn => AppTheme.emeraldOpen,
+      ScottishSurfaceType.bulletproofIce => AppTheme.crimsonAlert,
+      ScottishSurfaceType.unknown => AppTheme.stormSlate,
+    };
+
+    final visColor = switch (visibility.state) {
+      ScottishVisibilityState.bluebird => AppTheme.emeraldOpen,
+      ScottishVisibilityState.clearBelow => AppTheme.iceCyan,
+      ScottishVisibilityState.claggedIn => AppTheme.amberWarn,
+      ScottishVisibilityState.inversionLikely => AppTheme.powderViolet,
+      ScottishVisibilityState.unknown => AppTheme.stormSlate,
+    };
+
+    final saisLevel = saisReport?.level;
+    final saisColor = switch (saisLevel) {
+      SaisHazardLevel.low => AppTheme.emeraldOpen,
+      SaisHazardLevel.moderate => AppTheme.amberWarn,
+      SaisHazardLevel.considerable => const Color(0xFFF97316),
+      SaisHazardLevel.high || SaisHazardLevel.veryHigh => AppTheme.crimsonAlert,
+      SaisHazardLevel.offSeason || null => AppTheme.stormSlate,
+    };
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => _showExplainSheet(
+                context,
+                title: surface.type.label,
+                body: '${surface.gearCallout}\n${surface.reason}',
+                color: surfaceColor,
+              ),
+              child: StatusPill(
+                icon: Icons.ac_unit_rounded,
+                label: surface.type.label,
+                color: surfaceColor,
+              ),
+            ),
+            const SizedBox(width: 8),
+            InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => _showExplainSheet(
+                context,
+                title: visibility.shortLabel,
+                body: visibility.reason,
+                color: visColor,
+              ),
+              child: StatusPill(
+                icon: Icons.visibility_outlined,
+                label: visibility.shortLabel,
+                color: visColor,
+              ),
+            ),
+            if (hill.saisRegionName != null) ...[
+              const SizedBox(width: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => _showExplainSheet(
+                  context,
+                  title: saisReport != null
+                      ? 'SAIS ${hill.saisRegionName}: ${saisReport!.level.label}'
+                      : 'SAIS ${hill.saisRegionName}: Off-season',
+                  body: saisReport?.summary ??
+                      'Daily SAIS avalanche bulletins are published during the Scottish winter season.',
+                  color: saisColor,
+                  actionUrl: saisReport?.url ?? hill.saisUrl,
+                  actionLabel: 'Open SAIS Forecast',
+                ),
+                child: StatusPill(
+                  icon: Icons.warning_amber_rounded,
+                  label: saisReport != null
+                      ? 'SAIS: ${saisReport!.level.label}'
+                      : 'SAIS: Off-season',
+                  color: saisColor,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showExplainSheet(
+    BuildContext context, {
+    required String title,
+    required String body,
+    required Color color,
+    String? actionUrl,
+    String? actionLabel,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTheme.displayStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                body,
+                style: AppTheme.bodyStyle(
+                  fontSize: 13.5,
+                  height: 1.45,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              if (actionUrl != null && actionLabel != null) ...[
+                const SizedBox(height: 14),
+                FilledButton.tonalIcon(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    ExternalLauncher.openUrl(context, actionUrl);
+                  },
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: Text(actionLabel),
+                ),
+              ],
+            ],
           ),
         ),
       ),

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.5.0+11
+version: 1.5.1+12
 
 environment:
   sdk: ^3.14.3
@@ -60,27 +60,27 @@ dev_dependencies:
 
 flutter_launcher_icons:
   android: true
-  image_path_android: "assets/icons/scotsnow_adaptive_fg.png"
+  image_path_android: "assets/icons/scotsnow_light.png"
   min_sdk_android: 21
-  adaptive_icon_background: "#0B1120"
-  adaptive_icon_foreground: "assets/icons/scotsnow_adaptive_fg.png"
-  adaptive_icon_monochrome: "assets/icons/scotsnow_adaptive_mono.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/icons/scotsnow_fg_white.png"
+  adaptive_icon_monochrome: "assets/icons/scotsnow_fg_white.png"
   ios: true
   remove_alpha_ios: true
-  image_path_ios: "assets/icons/scotsnow_ios_light.png"
-  image_path_ios_dark_transparent: "assets/icons/scotsnow_adaptive_mono.png"
-  image_path_ios_tinted_grayscale: "assets/icons/scotsnow_adaptive_mono.png"
+  image_path_ios: "assets/icons/scotsnow_light.png"
+  image_path_ios_dark_transparent: "assets/icons/scotsnow_dark.png"
+  image_path_ios_tinted_grayscale: "assets/icons/scotsnow_fg_white.png"
 
 flutter_native_splash:
-  color: "#FFFFFF"
+  color: "#000000"
   image: "assets/icons/scotsnow_light.png"
-  color_dark: "#0B1120"
+  color_dark: "#FFFFFF"
   image_dark: "assets/icons/scotsnow_dark.png"
   android_12:
-    color: "#FFFFFF"
-    image: "assets/icons/scotsnow_adaptive_light_splash.png"
-    color_dark: "#0B1120"
-    image_dark: "assets/icons/scotsnow_adaptive_fg.png"
+    color: "#000000"
+    image: "assets/icons/scotsnow_fg_white.png"
+    color_dark: "#FFFFFF"
+    image_dark: "assets/icons/scotsnow_fg_black.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

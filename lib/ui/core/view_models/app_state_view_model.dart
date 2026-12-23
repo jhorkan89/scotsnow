@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 
 import '../../../data/catalog/hills_catalog.dart';
@@ -6,6 +8,7 @@ import '../../../data/services/home_widget_service.dart';
 import '../../../data/services/offline_map_pack_service.dart';
 import '../../../data/services/postcode_travel_service.dart';
 import '../../../data/services/preferences_service.dart';
+import '../../../data/services/sais_service.dart';
 import '../../../domain/models/hill_coverage.dart';
 import '../../../domain/models/hill_forecast.dart';
 import '../../../domain/models/radar_and_news.dart';
@@ -69,8 +72,11 @@ class AppStateViewModel extends ChangeNotifier {
     this._newsRepository = const NewsRepository(),
     this._homeWidgetService = const HomeWidgetService(),
     PostcodeTravelService? postcodeTravelService,
-  }) : _postcodeTravelService = postcodeTravelService ??
-            PostcodeTravelService(preferencesService: _preferencesService) {
+    SaisService? saisService,
+  })  : _postcodeTravelService = postcodeTravelService ??
+            PostcodeTravelService(preferencesService: _preferencesService),
+        _saisService = saisService,
+        _hasExplicitSaisService = saisService != null {
     _favouriteIds = _preferencesService.getFavouriteIds().toSet();
     _persistedOrigin = _preferencesService.getOriginPostcode();
     _persistedOnboardingCompleted =
@@ -92,10 +98,13 @@ class AppStateViewModel extends ChangeNotifier {
   final NewsRepository _newsRepository;
   final HomeWidgetService _homeWidgetService;
   final PostcodeTravelService _postcodeTravelService;
+  final SaisService? _saisService;
+  final bool _hasExplicitSaisService;
 
   List<SkiHill> _hills = HillsCatalog.allHills;
   Map<String, HillCoverage> _coverageByHill = HillsCatalog.seedCoverage();
   Map<String, HillForecast> _forecastsByHill = const {};
+  Map<String, SaisReport> _saisReportsByRegion = const {};
   List<NewsItem> _newsItems = const [];
 
   late Set<String> _favouriteIds;
@@ -155,6 +164,31 @@ class AppStateViewModel extends ChangeNotifier {
     return _routeEstimates[hillId];
   }
 
+  SaisReport? saisReportFor(SkiHill hill) {
+    final region = hill.saisRegionName;
+    if (region == null) return null;
+    if (_qaPreset == QaSimulationPreset.bigSnowDump) {
+      return SaisReport(
+        regionName: region,
+        level: SaisHazardLevel.moderate,
+        summary: 'SIMULATED: Moderate avalanche hazard on wind-loaded NE aspects.',
+        url: hill.saisUrl ?? SaisService.regionUrls[region] ?? 'https://www.sais.gov.uk/',
+      );
+    }
+    if (_qaPreset == QaSimulationPreset.stormLockout) {
+      return SaisReport(
+        regionName: region,
+        level: SaisHazardLevel.considerable,
+        summary: 'SIMULATED: Considerable avalanche hazard due to heavy drifting.',
+        url: hill.saisUrl ?? SaisService.regionUrls[region] ?? 'https://www.sais.gov.uk/',
+      );
+    }
+    if (_qaPreset == QaSimulationPreset.brokenTelemetry) {
+      return null;
+    }
+    return _saisReportsByRegion[region];
+  }
+
   Future<void> initialize() async {
     final cachedSnapshot = await _hillsRepository.loadCachedSnapshot();
     if (cachedSnapshot != null) {
@@ -197,6 +231,7 @@ class AppStateViewModel extends ChangeNotifier {
       _forecastsByHill = snapshot.forecastsByHill;
       _lastUpdated = snapshot.fetchedAt;
       _isFromCache = snapshot.isFromCache;
+      await _refreshSaisReports();
       await _syncNativeWidgetAndAlerts(requestPermission: false);
     } catch (e) {
       _errorMessage = _forecastsByHill.isEmpty
@@ -205,6 +240,21 @@ class AppStateViewModel extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _refreshSaisReports() async {
+    final inFlutterTest =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (inFlutterTest && !_hasExplicitSaisService) return;
+    try {
+      final service = _saisService ?? SaisService();
+      final reports = await service.fetchAll();
+      if (reports.isNotEmpty) {
+        _saisReportsByRegion = reports;
+      }
+    } catch (_) {
+      // SAIS is strictly best-effort; never fail refresh.
     }
   }
 
@@ -939,24 +989,30 @@ class AppStateViewModel extends ChangeNotifier {
     );
 
     final baseHour = DateTime(now.year, now.month, now.day, now.hour);
-    final next24Hours = List<HourlyForecastPoint>.generate(24, (h) {
+    final windDir = hillId == 'cairngorm' ? 270.0 : 225.0;
+    final next7dHourly = List<HourlyForecastPoint>.generate(168, (h) {
       final coolingOffset = snow72hCm >= 5.0
-          ? -(h / 24.0) * 2.2
-          : (h <= 12 ? (h / 12.0) * 0.4 : ((24 - h) / 12.0) * 0.4);
+          ? -((h % 24) / 24.0) * 2.2
+          : (h % 24 <= 12
+              ? ((h % 24) / 12.0) * 0.4
+              : ((24 - (h % 24)) / 12.0) * 0.4);
       final gustWave = ((h % 6) - 2.5) * 1.6;
-      final snowPulse = snow72hCm > 0 && h >= 2 && h <= 14
+      final snowPulse = snow72hCm > 0 && (h % 24) >= 2 && (h % 24) <= 14
           ? (dailyPerDay / 13.0)
           : 0.0;
       return HourlyForecastPoint(
         time: baseHour.add(Duration(hours: h)),
         baseTempC: baseTempC + coolingOffset,
         summitTempC: summitTempC + coolingOffset,
-        freezingLevelM: (freezingLevelM + coolingOffset * 110.0).clamp(150.0, 2800.0),
+        freezingLevelM:
+            (freezingLevelM + coolingOffset * 110.0).clamp(150.0, 2800.0),
         summitGustMph: (summitGustMph + gustWave).clamp(5.0, 95.0),
         snowfallCm: snowPulse,
         weatherCode: snow72hCm >= 5.0 ? 75 : (snow72hCm > 0 ? 71 : 2),
+        windDirectionDeg: (windDir + ((h % 3) - 1) * 10.0) % 360.0,
       );
     });
+    final next24Hours = next7dHourly.sublist(0, 24);
 
     return HillForecast(
       hillId: hillId,
@@ -967,6 +1023,7 @@ class AppStateViewModel extends ChangeNotifier {
         windMph: baseGustMph * 0.65,
         gustMph: baseGustMph,
         weatherCode: 73,
+        windDirectionDeg: windDir,
       ),
       summitCurrent: ElevationWeatherSnapshot(
         tempC: summitTempC,
@@ -974,6 +1031,25 @@ class AppStateViewModel extends ChangeNotifier {
         windMph: summitGustMph * 0.65,
         gustMph: summitGustMph,
         weatherCode: 75,
+        windDirectionDeg: windDir,
+        visibilityM: switch (visibility) {
+          SummitVisibility.good => 18000.0,
+          SummitVisibility.patchy => 3500.0,
+          SummitVisibility.poor => 600.0,
+          SummitVisibility.unknown => null,
+        },
+        cloudCoverLowPct: switch (visibility) {
+          SummitVisibility.good => 15.0,
+          SummitVisibility.patchy => 55.0,
+          SummitVisibility.poor => 90.0,
+          SummitVisibility.unknown => null,
+        },
+        cloudCoverPct: switch (visibility) {
+          SummitVisibility.good => 20.0,
+          SummitVisibility.patchy => 60.0,
+          SummitVisibility.poor => 95.0,
+          SummitVisibility.unknown => null,
+        },
         visibilityTier: visibility,
       ),
       currentFreezingLevelM: freezingLevelM,
@@ -981,7 +1057,15 @@ class AppStateViewModel extends ChangeNotifier {
       models: [ukmo, ecmwf, gfs],
       daily: daily,
       next24Hours: next24Hours,
+      next7dHourly: next7dHourly,
       recentSnowTrend: trend,
+      past48h: Past48hSummary(
+        snowfallCm: snow72hCm * 0.5,
+        thawHours: summitTempC > 0 ? 12 : 0,
+        minSummitTempC: summitTempC - 2.0,
+        maxSummitTempC: summitTempC + 1.0,
+        hadRainOrSleet: false,
+      ),
       hasPrecipNext24h: snow72hCm > 0,
     );
   }

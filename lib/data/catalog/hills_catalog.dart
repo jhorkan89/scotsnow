@@ -153,7 +153,7 @@ class HillsCatalog {
     SkiHill(
       id: 'glencoe',
       name: 'Glencoe Mountain Resort',
-      region: 'Rannoch Moor, Highlands',
+      region: 'Rannoch Moor',
       category: HillCategory.scottishBig5,
       latitude: 56.6328,
       longitude: -4.8278,

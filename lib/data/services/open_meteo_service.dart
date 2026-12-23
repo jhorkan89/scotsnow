@@ -30,7 +30,7 @@ class OpenMeteoService {
   final http.Client _client;
 
   static const String _baseHourlyVars =
-      'temperature_2m,apparent_temperature,snowfall,snow_depth,wind_speed_10m,wind_gusts_10m,freezing_level_height,weather_code';
+      'temperature_2m,apparent_temperature,snowfall,snow_depth,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,weather_code';
   static const String _summitHourlyVars =
       '$_baseHourlyVars,visibility,cloud_cover_low,cloud_cover';
   static const String _models = 'ukmo_seamless,ecmwf_ifs025,gfs_seamless';
@@ -223,6 +223,14 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
           )
         : null;
 
+    final past48h = hasPastWindow
+        ? _computePast48hSummary(
+            parsedTimes: parsedTimes,
+            currentHourFloor: currentHourFloor,
+            summitHourly: summitHourly,
+          )
+        : null;
+
     final hasPrecipNext24h = _detectPrecipNext24h(
       parsedTimes: parsedTimes,
       currentHourFloor: currentHourFloor,
@@ -230,13 +238,17 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       baseHourly: baseHourly,
     );
 
-    final next24Hours = _extractNext24Hours(
+    final next7dHourly = _extractForwardHours(
       parsedTimes: parsedTimes,
       currentHourFloor: currentHourFloor,
       fallbackStartIndex: currentIndex,
       baseHourly: baseHourly,
       summitHourly: summitHourly,
+      maxHours: 168,
     );
+    final next24Hours = next7dHourly.length > 24
+        ? next7dHourly.sublist(0, 24)
+        : next7dHourly;
 
     result[hillId] = HillForecast(
       hillId: hillId,
@@ -248,7 +260,9 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       models: [ukmoTotals, ecmwfTotals, gfsTotals],
       daily: daily,
       next24Hours: next24Hours,
+      next7dHourly: next7dHourly,
       recentSnowTrend: recentTrend,
+      past48h: past48h,
       hasPrecipNext24h: hasPrecipNext24h,
     );
   }
@@ -341,6 +355,9 @@ ElevationWeatherSnapshot _snapshotAt(
           _doubleAt(hourly['weather_code_ecmwf_ifs025'], idx) ??
           _doubleAt(hourly['weather_code_gfs_seamless'], idx))
       ?.round();
+  final windDir = _doubleAt(hourly['wind_direction_10m_ukmo_seamless'], idx) ??
+      _doubleAt(hourly['wind_direction_10m_ecmwf_ifs025'], idx) ??
+      _doubleAt(hourly['wind_direction_10m_gfs_seamless'], idx);
 
   double? visibilityM;
   double? cloudCoverLowPct;
@@ -370,6 +387,7 @@ ElevationWeatherSnapshot _snapshotAt(
     windMph: wind,
     gustMph: gust,
     weatherCode: code,
+    windDirectionDeg: windDir,
     visibilityM: visibilityM,
     cloudCoverLowPct: cloudCoverLowPct,
     cloudCoverPct: cloudCoverPct,
@@ -657,19 +675,90 @@ double? _doubleAt(dynamic list, int index) {
   return val is num ? val.toDouble() : null;
 }
 
-List<HourlyForecastPoint> _extractNext24Hours({
+Past48hSummary _computePast48hSummary({
+  required List<DateTime?> parsedTimes,
+  required DateTime currentHourFloor,
+  required Map<String, dynamic> summitHourly,
+}) {
+  final pastCutoff = currentHourFloor.subtract(const Duration(hours: 48));
+  var snowSum = 0.0;
+  var snowSeen = 0;
+  var thawHours = 0;
+  var tempSeen = 0;
+  double? minTemp;
+  double? maxTemp;
+  var hadRainOrSleet = false;
+
+  for (var i = 0; i < parsedTimes.length; i++) {
+    final t = parsedTimes[i];
+    if (t == null) continue;
+    if (t.isBefore(pastCutoff) || !t.isBefore(currentHourFloor)) continue;
+
+    final uSnow = _doubleAt(summitHourly['snowfall_ukmo_seamless'], i);
+    final eSnow = _doubleAt(summitHourly['snowfall_ecmwf_ifs025'], i);
+    final gSnow = _doubleAt(summitHourly['snowfall_gfs_seamless'], i);
+    var modelSum = 0.0;
+    var modelCount = 0;
+    if (uSnow != null) {
+      modelSum += uSnow;
+      modelCount++;
+    }
+    if (eSnow != null) {
+      modelSum += eSnow;
+      modelCount++;
+    }
+    if (gSnow != null) {
+      modelSum += gSnow;
+      modelCount++;
+    }
+    if (modelCount > 0) {
+      snowSum += modelSum / modelCount;
+      snowSeen++;
+    }
+
+    final temp = _doubleAt(summitHourly['temperature_2m_ukmo_seamless'], i) ??
+        _doubleAt(summitHourly['temperature_2m_ecmwf_ifs025'], i) ??
+        _doubleAt(summitHourly['temperature_2m_gfs_seamless'], i);
+    if (temp != null) {
+      tempSeen++;
+      if (temp > 1.0) thawHours++;
+      if (minTemp == null || temp < minTemp) minTemp = temp;
+      if (maxTemp == null || temp > maxTemp) maxTemp = temp;
+    }
+
+    final code = (_doubleAt(summitHourly['weather_code_ukmo_seamless'], i) ??
+            _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], i) ??
+            _doubleAt(summitHourly['weather_code_gfs_seamless'], i))
+        ?.round();
+    if (code != null &&
+        ((code >= 51 && code <= 67) || (code >= 80 && code <= 82))) {
+      hadRainOrSleet = true;
+    }
+  }
+
+  return Past48hSummary(
+    snowfallCm: snowSeen > 0 ? snowSum : null,
+    thawHours: tempSeen > 0 ? thawHours : null,
+    minSummitTempC: minTemp,
+    maxSummitTempC: maxTemp,
+    hadRainOrSleet: hadRainOrSleet,
+  );
+}
+
+List<HourlyForecastPoint> _extractForwardHours({
   required List<DateTime?> parsedTimes,
   required DateTime currentHourFloor,
   required int fallbackStartIndex,
   required Map<String, dynamic> baseHourly,
   required Map<String, dynamic> summitHourly,
+  required int maxHours,
 }) {
   final out = <HourlyForecastPoint>[];
   final hasValidTimes = parsedTimes.any((t) => t != null);
 
   if (hasValidTimes) {
-    final endWindow = currentHourFloor.add(const Duration(hours: 24));
-    for (var i = 0; i < parsedTimes.length && out.length < 24; i++) {
+    final endWindow = currentHourFloor.add(Duration(hours: maxHours));
+    for (var i = 0; i < parsedTimes.length && out.length < maxHours; i++) {
       final t = parsedTimes[i];
       if (t == null || t.isBefore(currentHourFloor) || !t.isBefore(endWindow)) {
         continue;
@@ -683,7 +772,7 @@ List<HourlyForecastPoint> _extractNext24Hours({
           ?.length ??
       0;
   for (var i = fallbackStartIndex;
-      i < maxLen && out.length < 24;
+      i < maxLen && out.length < maxHours;
       i++) {
     final t = currentHourFloor.add(Duration(hours: i - fallbackStartIndex));
     out.add(_buildHourlyPoint(t, i, baseHourly, summitHourly));
@@ -711,6 +800,10 @@ HourlyForecastPoint _buildHourlyPoint(
       _doubleAt(summitHourly['wind_gusts_10m_ukmo_seamless'], idx) ??
           _doubleAt(summitHourly['wind_gusts_10m_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['wind_gusts_10m_gfs_seamless'], idx);
+  final windDir =
+      _doubleAt(summitHourly['wind_direction_10m_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['wind_direction_10m_ecmwf_ifs025'], idx) ??
+          _doubleAt(summitHourly['wind_direction_10m_gfs_seamless'], idx);
   final code = (_doubleAt(summitHourly['weather_code_ukmo_seamless'], idx) ??
           _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['weather_code_gfs_seamless'], idx) ??
@@ -744,5 +837,6 @@ HourlyForecastPoint _buildHourlyPoint(
     summitGustMph: gust,
     snowfallCm: snowCount > 0 ? snowSum / snowCount : 0.0,
     weatherCode: code,
+    windDirectionDeg: windDir,
   );
 }

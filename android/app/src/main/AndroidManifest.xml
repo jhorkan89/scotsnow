@@ -25,8 +25,9 @@
         </activity>
 
         <receiver
-            android:name=".ScotSnowWidgetProvider"
-            android:exported="true">
+            android:name="uk.co.scotsnow.scotsnow.ScotSnowWidgetProvider"
+            android:exported="true"
+            android:label="ScotSnow">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="uk.co.scotsnow.scotsnow.ACTION_WIDGET_REFRESH" />

@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
-
 /// Theme-aware ScotSnow brand emblem swapping cleanly between
 /// `scotsnow_dark.png` and `scotsnow_light.png`.
 class ScotSnowBrandLogo extends StatelessWidget {
@@ -26,16 +24,18 @@ class ScotSnowBrandLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.abyssBg : Colors.white,
+        color: isDark ? Colors.white : Colors.black,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: colors.primary.withValues(alpha: 0.42),
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.28)
+              : Colors.black.withValues(alpha: 0.18),
           width: 1,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: colors.primary.withValues(alpha: 0.16),
+                  color: Colors.white.withValues(alpha: 0.12),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),

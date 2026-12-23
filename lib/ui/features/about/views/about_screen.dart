@@ -116,7 +116,7 @@ class _AboutScreenState extends State<AboutScreen> {
                             const SizedBox(width: 14),
                             Expanded(
                               child: Text(
-                                'ScotSnow v1.5.0 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
+                                'ScotSnow v1.5.1 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
                                 'Always verify avalanche forecasts (SAIS) and live road snow gates before mountain travel.',
                                 style: AppTheme.bodyStyle(
                                   fontSize: 13.5,
@@ -126,6 +126,27 @@ class _AboutScreenState extends State<AboutScreen> {
                             ),
                           ],
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.tonalIcon(
+                        onPressed: () async {
+                          final ok = await widget.viewModel.pinHomeWidget();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? 'Home screen widget prompt opened.'
+                                    : 'Long-press your home screen → Widgets → ScotSnow to add it.',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.widgets_outlined, size: 17),
+                        label: const Text('Add Home Screen Widget'),
                       ),
                     ),
                     if (showQaCard) ...[

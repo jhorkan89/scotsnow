@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
+import 'package:scotsnow/domain/models/ski_hill.dart';
+import 'package:scotsnow/domain/use_cases/scottish_intelligence.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 
@@ -17,9 +19,16 @@ enum HourlyTrendMetric {
 
 /// Interactive 24-hour trend chart with touch scrubbing and zero parent rebuilds.
 class HourlyTrendChartCard extends StatefulWidget {
-  const HourlyTrendChartCard({super.key, required this.hours});
+  const HourlyTrendChartCard({
+    super.key,
+    required this.hours,
+    this.hill,
+    this.forecast,
+  });
 
   final List<HourlyForecastPoint> hours;
+  final SkiHill? hill;
+  final HillForecast? forecast;
 
   @override
   State<HourlyTrendChartCard> createState() => _HourlyTrendChartCardState();
@@ -128,6 +137,42 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
             },
           ),
           const SizedBox(height: 10),
+          if (_metric == HourlyTrendMetric.gusts &&
+              widget.hill != null &&
+              widget.forecast != null) ...[
+            Builder(
+              builder: (context) {
+                final loading = ScottishIntelligence.evaluateWindLoading(
+                  hill: widget.hill!,
+                  forecast: widget.forecast!,
+                );
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.explore_outlined,
+                        size: 14,
+                        color: AppTheme.amberWarn,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          loading.summaryLine,
+                          style: AppTheme.bodyStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: colors.onSurface,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
           LayoutBuilder(
             builder: (context, constraints) {
               return GestureDetector(
@@ -270,7 +315,31 @@ class _HourlyTrendPainter extends CustomPainter {
         ..color = accent,
     );
 
-    // 3. Active scrub crosshair + dot.
+    // 3. Directional wind arrows along Gusts curve.
+    if (metric == HourlyTrendMetric.gusts) {
+      final arrowPaint = Paint()
+        ..color = accent.withValues(alpha: 0.9)
+        ..strokeWidth = 1.5
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+      for (var i = 0; i < points.length; i += 3) {
+        final pt = points[i];
+        final dirDeg = hours[i].windDirectionDeg;
+        if (pt == null || dirDeg == null) continue;
+        // Meteorological wind_direction_10m is "from"; flow is +180 deg.
+        final flowRad = ((dirDeg + 180) % 360) * math.pi / 180.0;
+        final arrowY = (pt.dy - 11.0).clamp(8.0, size.height - 8.0);
+        canvas.save();
+        canvas.translate(pt.dx, arrowY);
+        canvas.rotate(flowRad);
+        canvas.drawLine(const Offset(0, 4), const Offset(0, -4), arrowPaint);
+        canvas.drawLine(const Offset(0, -4), const Offset(-2.5, -1.2), arrowPaint);
+        canvas.drawLine(const Offset(0, -4), const Offset(2.5, -1.2), arrowPaint);
+        canvas.restore();
+      }
+    }
+
+    // 4. Active scrub crosshair + dot.
     if (activeIndex != null &&
         activeIndex! >= 0 &&
         activeIndex! < points.length) {

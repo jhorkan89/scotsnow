@@ -291,7 +291,7 @@ enum TempMicroTrend {
   }
 }
 
-/// Single hourly point in the 24-hour forward forecast window.
+/// Single hourly point in the forward forecast window.
 class HourlyForecastPoint {
   const HourlyForecastPoint({
     required this.time,
@@ -301,6 +301,7 @@ class HourlyForecastPoint {
     required this.summitGustMph,
     required this.snowfallCm,
     this.weatherCode,
+    this.windDirectionDeg,
   });
 
   final DateTime time;
@@ -310,6 +311,24 @@ class HourlyForecastPoint {
   final double? summitGustMph;
   final double snowfallCm;
   final int? weatherCode;
+  final double? windDirectionDeg;
+}
+
+/// Past 48-hour (`< now`) weather summary for surface condition classification.
+class Past48hSummary {
+  const Past48hSummary({
+    required this.snowfallCm,
+    required this.thawHours,
+    required this.minSummitTempC,
+    required this.maxSummitTempC,
+    required this.hadRainOrSleet,
+  });
+
+  final double? snowfallCm;
+  final int? thawHours;
+  final double? minSummitTempC;
+  final double? maxSummitTempC;
+  final bool hadRainOrSleet;
 }
 
 /// Current weather conditions at a single elevation (Base or Summit).
@@ -320,6 +339,7 @@ class ElevationWeatherSnapshot {
     required this.windMph,
     required this.gustMph,
     required this.weatherCode,
+    this.windDirectionDeg,
     this.visibilityM,
     this.cloudCoverLowPct,
     this.cloudCoverPct,
@@ -331,6 +351,7 @@ class ElevationWeatherSnapshot {
   final double? windMph;
   final double? gustMph;
   final int? weatherCode;
+  final double? windDirectionDeg;
   final double? visibilityM;
   final double? cloudCoverLowPct;
   final double? cloudCoverPct;
@@ -404,7 +425,9 @@ class HillForecast {
     required this.models,
     required this.daily,
     this.next24Hours = const [],
+    this.next7dHourly = const [],
     this.recentSnowTrend,
+    this.past48h,
     this.hasPrecipNext24h = false,
   });
 
@@ -417,7 +440,9 @@ class HillForecast {
   final List<ModelSnowTotals> models;
   final List<DailyMountainSummary> daily;
   final List<HourlyForecastPoint> next24Hours;
+  final List<HourlyForecastPoint> next7dHourly;
   final RecentSnowTrend? recentSnowTrend;
+  final Past48hSummary? past48h;
   final bool hasPrecipNext24h;
 
   WmoWeatherCondition get currentCondition => WmoWeatherCondition.fromCode(
@@ -453,7 +478,10 @@ class HillForecast {
     return consensus24hSnowCm > 0.0;
   }
 
-  HillForecast copyWith({RecentSnowTrend? recentSnowTrend}) {
+  HillForecast copyWith({
+    RecentSnowTrend? recentSnowTrend,
+    Past48hSummary? past48h,
+  }) {
     return HillForecast(
       hillId: hillId,
       fetchedAt: fetchedAt,
@@ -464,7 +492,9 @@ class HillForecast {
       models: models,
       daily: daily,
       next24Hours: next24Hours,
+      next7dHourly: next7dHourly,
       recentSnowTrend: recentSnowTrend ?? this.recentSnowTrend,
+      past48h: past48h ?? this.past48h,
       hasPrecipNext24h: hasPrecipNext24h,
     );
   }

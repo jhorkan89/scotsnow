@@ -11,6 +11,7 @@ import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
+import 'package:scotsnow/ui/features/snow_tracker/widgets/weekend_planner_sheet.dart';
 
 enum SnowWindow {
   h24('Next 24h'),
@@ -55,6 +56,15 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Snow Forecast'),
+            actions: [
+              TextButton.icon(
+                onPressed: () =>
+                    showWeekendPlannerSheet(context, widget.viewModel),
+                icon: const Icon(Icons.event_available_outlined, size: 17),
+                label: const Text('Weekend Planner ›'),
+              ),
+              const SizedBox(width: 6),
+            ],
           ),
           body: Column(
             children: [
@@ -416,23 +426,44 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final peakDayTotal = math.max(
+      1.0,
+      forecast.daily.fold<double>(
+        0.0,
+        (best, d) => math.max(best, d.ukmoSnowCm + d.ecmwfSnowCm + d.gfsSnowCm),
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 22),
-        Text(
-          '7-Day Model Breakdown (UKMO / ECMWF / GFS)',
-          style: AppTheme.displayStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w800,
-            color: colors.onSurface,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '7-Day Model Breakdown',
+                style: AppTheme.displayStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: colors.onSurface,
+                ),
+              ),
+            ),
+            const _MiniLegendDot(color: AppTheme.iceCyan, label: 'UKMO'),
+            const SizedBox(width: 8),
+            const _MiniLegendDot(color: AppTheme.powderViolet, label: 'ECMWF'),
+            const SizedBox(width: 8),
+            const _MiniLegendDot(color: AppTheme.emeraldOpen, label: 'GFS'),
+          ],
         ),
         const SizedBox(height: 8),
         ...forecast.daily.map((day) {
           final label = DateFormat('EEE d').format(day.date);
+          final sumModels = day.ukmoSnowCm + day.ecmwfSnowCm + day.gfsSnowCm;
+          final isDry = sumModels < 0.1;
           return Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 7),
             child: Row(
               children: [
                 SizedBox(
@@ -446,26 +477,54 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
                   ),
                 ),
                 Expanded(
+                  child: isDry
+                      ? Text(
+                          '—',
+                          style: AppTheme.telemetryStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: colors.onSurfaceVariant.withValues(alpha: 0.6),
+                          ),
+                        )
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: _StackedModelMicroBar(
+                                ukmoCm: day.ukmoSnowCm,
+                                ecmwfCm: day.ecmwfSnowCm,
+                                gfsCm: day.gfsSnowCm,
+                                peakTotalCm: peakDayTotal,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 44,
+                              child: Text(
+                                '${day.averageSnowCm.toStringAsFixed(1)}cm',
+                                textAlign: TextAlign.right,
+                                style: AppTheme.telemetryStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 48,
                   child: Text(
-                    '${day.ukmoSnowCm.toStringAsFixed(1)} / '
-                    '${day.ecmwfSnowCm.toStringAsFixed(1)} / '
-                    '${day.gfsSnowCm.toStringAsFixed(1)} cm',
+                    day.maxSummitGustMph != null
+                        ? '${day.maxSummitGustMph!.round()} mph'
+                        : '-- mph',
+                    textAlign: TextAlign.right,
                     style: AppTheme.telemetryStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                       color: colors.onSurfaceVariant,
                     ),
-                  ),
-                ),
-                Text(
-                  day.maxSummitGustMph != null
-                      ? '${day.maxSummitGustMph!.round()} mph'
-                      : '-- mph',
-                  style: AppTheme.telemetryStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -482,6 +541,102 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MiniLegendDot extends StatelessWidget {
+  const _MiniLegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: AppTheme.bodyStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StackedModelMicroBar extends StatelessWidget {
+  const _StackedModelMicroBar({
+    required this.ukmoCm,
+    required this.ecmwfCm,
+    required this.gfsCm,
+    required this.peakTotalCm,
+  });
+
+  final double ukmoCm;
+  final double ecmwfCm;
+  final double gfsCm;
+  final double peakTotalCm;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = ukmoCm + ecmwfCm + gfsCm;
+    final totalFraction = (total / peakTotalCm).clamp(0.06, 1.0);
+    final colors = Theme.of(context).colorScheme;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final barWidth = constraints.maxWidth * totalFraction;
+        final safeTotal = total <= 0 ? 1.0 : total;
+        final uFlex = ((ukmoCm / safeTotal) * 1000).round().clamp(0, 1000);
+        final eFlex = ((ecmwfCm / safeTotal) * 1000).round().clamp(0, 1000);
+        final gFlex = ((gfsCm / safeTotal) * 1000).round().clamp(0, 1000);
+
+        return Container(
+          height: 7,
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: colors.outlineVariant.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: SizedBox(
+              width: barWidth,
+              height: 7,
+              child: Row(
+                children: [
+                  if (uFlex > 0)
+                    Expanded(
+                      flex: uFlex,
+                      child: Container(color: AppTheme.iceCyan),
+                    ),
+                  if (eFlex > 0)
+                    Expanded(
+                      flex: eFlex,
+                      child: Container(color: AppTheme.powderViolet),
+                    ),
+                  if (gFlex > 0)
+                    Expanded(
+                      flex: gFlex,
+                      child: Container(color: AppTheme.emeraldOpen),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

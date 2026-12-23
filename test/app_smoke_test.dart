@@ -120,7 +120,7 @@ void main() {
     expect(find.text('Socials & Alerts'), findsOneWidget);
     expect(find.text('Cams & Roads'), findsNothing);
 
-    // Navigate back, switch to Crisp Glacial Daylight theme, and verify About v1.4.0.
+    // Navigate back, switch to Crisp Glacial Daylight theme, and verify About v1.5.1.
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Switch to Daylight Snow theme'));
@@ -128,7 +128,7 @@ void main() {
     expect(appState.isDarkMode, isFalse);
     await tester.tap(find.byTooltip('Data Sources & Credits'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ScotSnow v1.5.0'), findsOneWidget);
+    expect(find.textContaining('ScotSnow v1.5.1'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(find.text('postcodes.io'), findsOneWidget);
