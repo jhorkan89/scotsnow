@@ -30,6 +30,8 @@ class HillsCatalog {
       brandColorValue: 0xFF0284C7,
       pisteMapUrl:
           'https://www.cairngormmountain.co.uk/wp-content/uploads/2023/10/CM-Piste-Map-2023.pdf',
+      pisteMapAsset: 'assets/images/resorts/cairngorm_3d_piste.jpeg',
+      primaryRoadLabel: 'A9',
       saisRegionName: 'Northern Cairngorms',
       saisUrl: 'https://www.sais.gov.uk/northern-cairngorms/',
       mwisUrl:
@@ -122,6 +124,8 @@ class HillsCatalog {
       monogram: 'GS',
       brandColorValue: 0xFF0EA5E9,
       pisteMapUrl: 'https://www.ski-glenshee.co.uk/',
+      pisteMapAsset: 'assets/images/resorts/glenshee_3d_piste.jpeg',
+      primaryRoadLabel: 'A93',
       saisRegionName: 'Southern Cairngorms',
       saisUrl: 'https://www.sais.gov.uk/southern-cairngorms/',
       mwisUrl:
@@ -171,6 +175,8 @@ class HillsCatalog {
       brandColorValue: 0xFF6366F1,
       pisteMapUrl:
           'https://www.glencoemountain.co.uk/wp-content/uploads/2026/11/A4-PisteMapdownload.pdf',
+      pisteMapAsset: 'assets/images/resorts/glencoe_3d_piste.jpeg',
+      primaryRoadLabel: 'A82',
       saisRegionName: 'Glencoe',
       saisUrl: 'https://www.sais.gov.uk/glencoe/',
       mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/west-highlands',
@@ -270,6 +276,8 @@ class HillsCatalog {
       brandColorValue: 0xFF8B5CF6,
       pisteMapUrl:
           'https://www.nevisrange.co.uk/wp-content/uploads/2026/02/WhatsApp-Image-2026-02-07-at-15.02.38.jpeg',
+      pisteMapAsset: 'assets/images/resorts/nevis_range_3d_piste.jpeg',
+      primaryRoadLabel: 'A82',
       saisRegionName: 'Lochaber',
       saisUrl: 'https://www.sais.gov.uk/lochaber/',
       mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/west-highlands',
@@ -300,6 +308,8 @@ class HillsCatalog {
       monogram: 'LT',
       brandColorValue: 0xFF06B6D4,
       pisteMapUrl: 'https://static.visitscotland.com/pdf/lecht-piste-map.pdf',
+      pisteMapAsset: 'assets/images/resorts/lecht_3d_piste.jpeg',
+      primaryRoadLabel: 'A939',
       saisRegionName: 'Southern Cairngorms',
       saisUrl: 'https://www.sais.gov.uk/southern-cairngorms/',
       mwisUrl:

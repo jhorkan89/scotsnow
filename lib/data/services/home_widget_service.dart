@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/catalog/hills_catalog.dart';
 import '../../domain/models/ski_hill.dart';
 import '../../domain/use_cases/alert_notification_formatter.dart';
 import '../../domain/use_cases/custom_alert_evaluator.dart';
+import '../../domain/use_cases/watched_weekend_evaluator.dart';
 import '../../ui/core/view_models/app_state_view_model.dart';
 import 'preferences_service.dart';
 
@@ -49,38 +51,58 @@ class HomeWidgetService {
     });
   }
 
-  /// Builds the JSON payload of per-hill alert rules for Android's repeating
-  /// background weather notification receiver & WorkManager worker.
+  /// Builds the JSON payload of per-hill alert rules and watched weekends for
+  /// Android's repeating background weather notification receiver & WorkManager worker.
   static String buildAlertRulesJson({
     required List<SkiHill> hills,
     required HillAlertPrefs Function(String hillId) getPrefs,
     CustomHillAlertRule Function(String hillId)? getCustomRule,
+    List<WatchedWeekend> watchedWeekends = const [],
+    bool globalAlertsEnabled = true,
     bool quietHoursEnabled = true,
   }) {
     final rules = <Map<String, dynamic>>[];
-    for (final hill in hills) {
-      final prefs = getPrefs(hill.id);
-      final custom = getCustomRule?.call(hill.id) ?? const CustomHillAlertRule();
-      if (!prefs.anyEnabled && !custom.enabled) continue;
-      rules.add({
-        'id': hill.id,
-        'name': hill.name,
-        'shortName': AlertNotificationFormatter.shortResortName(hill.name),
-        'lat': hill.latitude,
-        'lon': hill.longitude,
-        'summitElev': hill.summitElevationM,
-        'towOpen': prefs.towOpen,
-        'powder10cm': prefs.powder10cm,
-        'snowGate': prefs.snowGate,
-        'customEnabled': custom.enabled,
-        'minSnow72hCm': custom.minSnow72hCm,
-        'maxGustMph': custom.maxGustMph,
-        'onlyGoodSurface': custom.onlyGoodSurface,
-      });
+    if (globalAlertsEnabled) {
+      for (final hill in hills) {
+        final prefs = getPrefs(hill.id);
+        final custom =
+            getCustomRule?.call(hill.id) ?? const CustomHillAlertRule();
+        if (!prefs.anyEnabled && !custom.enabled) continue;
+        rules.add({
+          'id': hill.id,
+          'name': hill.name,
+          'shortName': AlertNotificationFormatter.shortResortName(hill.name),
+          'lat': hill.latitude,
+          'lon': hill.longitude,
+          'summitElev': hill.summitElevationM,
+          'towOpen': prefs.towOpen,
+          'powder10cm': prefs.powder10cm,
+          'snowGate': prefs.snowGate,
+          'customEnabled': custom.enabled,
+          'minSnow72hCm': custom.minSnow72hCm,
+          'maxGustMph': custom.maxGustMph,
+          'onlyGoodSurface': custom.onlyGoodSurface,
+        });
+      }
+    }
+    final watchesJson = <Map<String, dynamic>>[];
+    if (globalAlertsEnabled) {
+      for (final w in watchedWeekends) {
+        final hill = HillsCatalog.findById(w.hillId);
+        watchesJson.add({
+          ...w.toJson(),
+          'lat': hill?.latitude ?? 56.8872,
+          'lon': hill?.longitude ?? -3.4150,
+          'baseElev': hill?.baseElevationM ?? 650,
+          'summitElev': hill?.summitElevationM ?? 1068,
+        });
+      }
     }
     return jsonEncode({
+      'globalAlertsEnabled': globalAlertsEnabled,
       'quietHoursEnabled': quietHoursEnabled,
       'rules': rules,
+      'watchedWeekends': watchesJson,
     });
   }
 
@@ -116,6 +138,8 @@ class HomeWidgetService {
     required List<SkiHill> hills,
     required HillAlertPrefs Function(String hillId) getPrefs,
     CustomHillAlertRule Function(String hillId)? getCustomRule,
+    List<WatchedWeekend> watchedWeekends = const [],
+    bool globalAlertsEnabled = true,
     bool quietHoursEnabled = true,
     bool requestPermission = false,
   }) async {
@@ -125,6 +149,8 @@ class HomeWidgetService {
         hills: hills,
         getPrefs: getPrefs,
         getCustomRule: getCustomRule,
+        watchedWeekends: watchedWeekends,
+        globalAlertsEnabled: globalAlertsEnabled,
         quietHoursEnabled: quietHoursEnabled,
       );
       await _channel.invokeMethod<void>('syncAlertRules', {

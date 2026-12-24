@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/repositories/hills_repository.dart';
 import '../ui/core/theme/app_theme.dart';
 import '../ui/core/view_models/app_state_view_model.dart';
 import '../ui/core/widgets/atmospheric_glass.dart';
@@ -10,13 +9,12 @@ import '../ui/features/about/views/about_screen.dart';
 import '../ui/features/hills/views/hill_detail_screen.dart';
 import '../ui/features/hills/views/hills_screen.dart';
 import '../ui/features/onboarding/views/postcode_onboarding_screen.dart';
-import '../ui/features/radar/views/radar_screen.dart';
 import '../ui/features/snow_tracker/views/snow_tracker_screen.dart';
+import '../ui/features/trip_planner/views/trip_planner_screen.dart';
 
-/// Declarative GoRouter configuration with a 4-tab persistent navigation shell.
+/// Declarative GoRouter configuration with a 3-tab persistent navigation shell.
 GoRouter createAppRouter({
   required AppStateViewModel appState,
-  required RadarRepository radarRepository,
 }) {
   return GoRouter(
     initialLocation: appState.shouldShowOnboarding ? '/onboarding' : '/hills',
@@ -66,11 +64,9 @@ GoRouter createAppRouter({
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/radar',
-                builder: (context, state) => RadarScreen(
-                  viewModel: appState,
-                  radarRepository: radarRepository,
-                ),
+                path: '/trip-planner',
+                builder: (context, state) =>
+                    TripPlannerScreen(viewModel: appState),
               ),
             ],
           ),
@@ -124,9 +120,9 @@ class _ScotSnowShell extends StatelessWidget {
       selectedIcon: Icons.ac_unit,
     ),
     _DockTabSpec(
-      label: 'Weather Radar',
-      icon: Icons.radar_outlined,
-      selectedIcon: Icons.radar,
+      label: 'Trip Planner',
+      icon: Icons.calendar_month_outlined,
+      selectedIcon: Icons.calendar_month,
     ),
   ];
 

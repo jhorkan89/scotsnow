@@ -97,7 +97,7 @@ class OpenMeteoService {
       '&hourly=$hourlyVars'
       '&models=$_models'
       '&past_days=7'
-      '&forecast_days=7'
+      '&forecast_days=14'
       '&wind_speed_unit=mph'
       '&timezone=Europe%2FLondon',
     );
@@ -238,17 +238,20 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       baseHourly: baseHourly,
     );
 
-    final next7dHourly = _extractForwardHours(
+    final next14dHourly = _extractForwardHours(
       parsedTimes: parsedTimes,
       currentHourFloor: currentHourFloor,
       fallbackStartIndex: currentIndex,
       baseHourly: baseHourly,
       summitHourly: summitHourly,
-      maxHours: 168,
+      maxHours: 336,
     );
-    final next24Hours = next7dHourly.length > 24
-        ? next7dHourly.sublist(0, 24)
-        : next7dHourly;
+    final next7dHourly = next14dHourly.length > 168
+        ? next14dHourly.sublist(0, 168)
+        : next14dHourly;
+    final next24Hours = next14dHourly.length > 24
+        ? next14dHourly.sublist(0, 24)
+        : next14dHourly;
 
     result[hillId] = HillForecast(
       hillId: hillId,
@@ -261,6 +264,7 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       daily: daily,
       next24Hours: next24Hours,
       next7dHourly: next7dHourly,
+      next14dHourly: next14dHourly,
       recentSnowTrend: recentTrend,
       past48h: past48h,
       hasPrecipNext24h: hasPrecipNext24h,
@@ -804,10 +808,17 @@ HourlyForecastPoint _buildHourlyPoint(
       _doubleAt(summitHourly['wind_direction_10m_ukmo_seamless'], idx) ??
           _doubleAt(summitHourly['wind_direction_10m_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['wind_direction_10m_gfs_seamless'], idx);
+  final visibilityM = _doubleAt(summitHourly['visibility_ukmo_seamless'], idx) ??
+      _doubleAt(summitHourly['visibility_gfs_seamless'], idx);
+  final cloudLowPct =
+      _doubleAt(summitHourly['cloud_cover_low_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['cloud_cover_low_ecmwf_ifs025'], idx) ??
+          _doubleAt(summitHourly['cloud_cover_low_gfs_seamless'], idx);
   final code = (_doubleAt(summitHourly['weather_code_ukmo_seamless'], idx) ??
           _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['weather_code_gfs_seamless'], idx) ??
           _doubleAt(baseHourly['weather_code_ukmo_seamless'], idx) ??
+          _doubleAt(baseHourly['weather_code_ecmwf_ifs025'], idx) ??
           _doubleAt(baseHourly['weather_code_gfs_seamless'], idx))
       ?.round();
 
@@ -838,5 +849,10 @@ HourlyForecastPoint _buildHourlyPoint(
     snowfallCm: snowCount > 0 ? snowSum / snowCount : 0.0,
     weatherCode: code,
     windDirectionDeg: windDir,
+    ukmoSnowCm: uSnow,
+    ecmwfSnowCm: eSnow,
+    gfsSnowCm: gSnow,
+    visibilityM: visibilityM,
+    cloudCoverLowPct: cloudLowPct,
   );
 }

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/services/lift_status_service.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/travel_origin.dart';
-import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
@@ -12,8 +11,8 @@ import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/scotsnow_brand_logo.dart';
+import 'package:scotsnow/ui/core/widgets/scotsnow_drawer.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
-import 'package:scotsnow/ui/features/hills/widgets/alpine_card_backdrop.dart';
 
 enum _HillsUtilityAction {
   saveOfflinePack,
@@ -42,8 +41,16 @@ class HillsScreen extends StatelessWidget {
         final isDark = theme.brightness == Brightness.dark;
 
         return Scaffold(
+          drawer: ScotSnowDrawer(viewModel: viewModel),
           appBar: AppBar(
-            titleSpacing: 16,
+            titleSpacing: 4,
+            leading: Builder(
+              builder: (ctx) => IconButton(
+                tooltip: 'Menu',
+                icon: const Icon(Icons.menu_rounded),
+                onPressed: () => Scaffold.of(ctx).openDrawer(),
+              ),
+            ),
             title: Row(
               children: [
                 const ScotSnowBrandLogo(size: 34, borderRadius: 10),
@@ -420,6 +427,7 @@ class HillsScreen extends StatelessWidget {
                           ),
                           index: index,
                           child: _HillHeroCard(
+                            rank: index + 1,
                             item: item,
                             routeEstimate: route,
                             liveLiftStatus:
@@ -444,6 +452,7 @@ class HillsScreen extends StatelessWidget {
 
 class _HillHeroCard extends StatelessWidget {
   const _HillHeroCard({
+    required this.rank,
     required this.item,
     required this.routeEstimate,
     required this.liveLiftStatus,
@@ -452,6 +461,7 @@ class _HillHeroCard extends StatelessWidget {
     required this.onToggleFavourite,
   });
 
+  final int rank;
   final HillSummaryItem item;
   final RouteEstimate? routeEstimate;
   final ResortLiftStatus? liveLiftStatus;
@@ -459,37 +469,38 @@ class _HillHeroCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onToggleFavourite;
 
+  static const Color _glowCyan = Color(0xFF1EE3CF);
+
   @override
   Widget build(BuildContext context) {
     final hill = item.hill;
     final cov = item.coverage;
     final fc = item.forecast;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final colors = Theme.of(context).colorScheme;
 
-    final verdictColor = StatusPill.forVerdict(item.assessment.verdictLabel);
-    final liftColor = StatusPill.forLiftStatus(cov.operationStatus);
-    final windColor = StatusPill.forWindRisk(item.assessment.windRisk);
-    final glowColor = _conditionGlow(item);
-
-    final baseTemp = fc?.baseCurrent.tempC;
-    final summitTemp = fc?.summitCurrent.tempC;
     final snow72 = fc?.consensus72hSnowCm ?? 0.0;
-    final snow24 = fc?.consensus24hSnowCm ?? 0.0;
-    final summitGust = fc?.summitCurrent.gustMph;
+    final freezeM = fc?.currentFreezingLevelM;
+    final baseTemp = fc?.baseCurrent.tempC;
+    final baseWind = fc?.baseCurrent.gustMph ?? fc?.baseCurrent.windMph;
+    final summitTemp = fc?.summitCurrent.tempC;
+    final summitWind = fc?.summitCurrent.gustMph ?? fc?.summitCurrent.windMph;
 
-    final tempBarColor = baseTemp == null
-        ? AppTheme.stormSlate
-        : (baseTemp <= 0
-            ? AppTheme.iceCyan
-            : (baseTemp <= 3 ? AppTheme.frostSlate : AppTheme.amberWarn));
-    final tempBarFrac = baseTemp == null
-        ? 0.25
-        : ((8.0 - baseTemp) / 14.0).clamp(0.12, 1.0);
-    final snowBarFrac = (snow72 / 24.0).clamp(0.08, 1.0);
-    final windBarFrac =
-        summitGust == null ? 0.12 : (summitGust / 55.0).clamp(0.10, 1.0);
+    final agreementLabel = fc == null
+        ? 'Forecast pending'
+        : switch (fc.agreement72h) {
+            SnowModelAgreement.agree => 'UKMO/ECMWF/GFS Agree',
+            SnowModelAgreement.spread => 'UKMO/ECMWF/GFS Spread',
+            SnowModelAgreement.trace => 'Light / Trace',
+          };
+
+    final String primaryStatusLabel = liveLiftStatus != null
+        ? (liveLiftStatus!.isClosed
+            ? '● Closed'
+            : '● Good • ${liveLiftStatus!.liftsOpen}/${liveLiftStatus!.liftsTotal} Lifts')
+        : '● ${item.assessment.shortVerdictLabel}';
+    final Color primaryStatusColor = liveLiftStatus != null
+        ? (liveLiftStatus!.isClosed ? AppTheme.crimsonAlert : _glowCyan)
+        : _glowCyan;
 
     final String? driveLabel = hasOrigin
         ? (routeEstimate != null
@@ -500,494 +511,250 @@ class _HillHeroCard extends StatelessWidget {
         : null;
 
     return TactilePressScale(
-      child: AtmosphericGlassCard(
-        glowColor: glowColor,
-        borderRadius: 24,
-        onTap: onTap,
-        child: AlpineCardBackdrop(
-          seedKey: hill.id,
-          tintColor: glowColor,
-          borderRadius: 23,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+                width: 1,
+              ),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF141E30), Color(0xFF0D1424)],
+              ),
+            ),
+            child: Stack(
               children: [
-                // --- Unified Hero Header ---
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ResortLogoAvatar(hill: hill, size: 44),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
+                if (hill.pisteMapAsset != null)
+                  Positioned.fill(
+                    child: Image.asset(
+                      hill.pisteMapAsset!,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      cacheWidth: 960,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.0, 0.45, 1.0],
+                        colors: [
+                          const Color(0x990D1424),
+                          const Color(0xC80D1424),
+                          const Color(0xED0D1424),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header: Rank + Logo + Title + Subtitle + Star
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            hill.name,
-                            style: AppTheme.displayStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                              height: 1.15,
-                              color: colors.onSurface,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 5),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: colors.surfaceContainerHighest
-                                      .withValues(alpha: isDark ? 0.72 : 0.9),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: colors.outlineVariant,
-                                  ),
-                                ),
-                                child: Text(
-                                  '${hill.baseElevationM}m–${hill.summitElevationM}m',
-                                  style: AppTheme.telemetryStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.1,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                hill.region,
-                                style: AppTheme.bodyStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              if (fc != null &&
-                                  fc.currentCondition !=
-                                      WmoWeatherCondition.unknown)
-                                Tooltip(
-                                  message: fc.currentCondition.label,
-                                  child: Icon(
-                                    StatusPill.iconForWmoCondition(
-                                      fc.currentCondition,
-                                    ),
-                                    size: 15,
-                                    color: colors.primary,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        item.isFavourite
-                            ? Icons.star_rounded
-                            : Icons.star_outline_rounded,
-                        size: 24,
-                        color: item.isFavourite
-                            ? AppTheme.amberWarn
-                            : colors.onSurfaceVariant,
-                      ),
-                      onPressed: onToggleFavourite,
-                      tooltip: 'Favourite hill',
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Flexible(
-                      child: StatusPill(
-                        label: item.assessment.shortVerdictLabel,
-                        color: verdictColor,
-                        icon: _verdictIcon(item.assessment.verdictLabel),
-                        prominent: true,
-                      ),
-                    ),
-                    if (liveLiftStatus != null) ...[
-                      const SizedBox(width: 8),
-                      StatusPill(
-                        label: liveLiftStatus!.badgeLabel,
-                        color: liveLiftStatus!.isClosed
-                            ? AppTheme.crimsonAlert
-                            : AppTheme.emeraldOpen,
-                      ),
-                    ],
-                    if (driveLabel != null) ...[
-                      const Spacer(),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.route_outlined,
-                            size: 13,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            driveLabel,
-                            style: AppTheme.telemetryStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // --- Expressive Telemetry Strip ---
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppTheme.abyssBg.withValues(alpha: 0.42)
-                        : AppTheme.glacialSurfaceHigh.withValues(alpha: 0.65),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: colors.outlineVariant.withValues(alpha: 0.75),
-                    ),
-                  ),
-                  child: fc != null
-                      ? IntrinsicHeight(
-                          child: Row(
-                            children: [
-                              _HeroMetricColumn(
-                                label: 'BASE TEMP',
-                                value: baseTemp != null
-                                    ? '${baseTemp.round()}°C'
-                                    : '--',
-                                trendSymbol: fc.baseTempTrend.symbol,
-                                trendColor: switch (fc.baseTempTrend) {
-                                  TempMicroTrend.warming => AppTheme.amberWarn,
-                                  TempMicroTrend.cooling => AppTheme.iceCyan,
-                                  _ => colors.onSurfaceVariant,
-                                },
-                                subLabel: summitTemp != null
-                                    ? 'Summit ${summitTemp.round()}°C'
-                                    : 'Base station',
-                                barFraction: tempBarFrac,
-                                barColor: tempBarColor,
-                              ),
-                              VerticalDivider(
-                                width: 20,
-                                thickness: 1,
-                                color: colors.outlineVariant
-                                    .withValues(alpha: 0.65),
-                              ),
-                              _HeroMetricColumn(
-                                label: '72H SNOW',
-                                value: '${snow72.toStringAsFixed(1)} cm',
-                                valueColor:
-                                    snow72 >= 5 ? colors.primary : null,
-                                subLabel: snow24 >= 0.5
-                                    ? '24h: +${snow24.toStringAsFixed(1)} cm'
-                                    : '3-model avg',
-                                barFraction: snowBarFrac,
-                                barColor: snow72 >= 5
-                                    ? colors.primary
-                                    : AppTheme.frostSlate,
-                              ),
-                              VerticalDivider(
-                                width: 20,
-                                thickness: 1,
-                                color: colors.outlineVariant
-                                    .withValues(alpha: 0.65),
-                              ),
-                              _HeroMetricColumn(
-                                label: 'WIND',
-                                value: summitGust != null
-                                    ? '${summitGust.round()} mph'
-                                    : '--',
-                                valueColor: windColor,
-                                subLabel: 'Summit gusts',
-                                barFraction: windBarFrac,
-                                barColor: windColor,
-                              ),
-                            ],
-                          ),
-                        )
-                      : Row(
-                          children: [
-                            Icon(
-                              Icons.cloud_sync_outlined,
-                              size: 16,
-                              color: colors.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Weather data pending — pull to refresh when online.',
-                                style: AppTheme.bodyStyle(
-                                  fontSize: 12.5,
-                                  color: colors.onSurfaceVariant,
-                                ),
+                          Container(
+                            width: 26,
+                            height: 26,
+                            margin: const EdgeInsets.only(top: 6),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: _glowCyan.withValues(alpha: 0.18),
+                              border: Border.all(
+                                color: _glowCyan.withValues(alpha: 0.55),
                               ),
                             ),
-                          ],
-                        ),
-                ),
-
-                const SizedBox(height: 14),
-
-                // --- Sleek Footer ---
-                Row(
-                  children: [
-                    Expanded(
-                      child: cov.hasLiveLiftData
-                          ? Column(
+                            child: Text(
+                              '$rank',
+                              style: AppTheme.telemetryStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: _glowCyan,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ResortLogoAvatar(hill: hill, size: 40),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${cov.operationStatus.label} (${cov.liftsOpen}/${cov.liftsTotal} lifts)',
-                                  style: AppTheme.telemetryStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0,
-                                    color: liftColor,
+                                  hill.name,
+                                  style: AppTheme.displayStyle(
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.45,
+                                    color: Colors.white,
                                   ),
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 5),
-                                SizedBox(
-                                  width: 108,
-                                  child: AnimatedTelemetryBar(
-                                    fraction: cov.liftOpenFraction,
-                                    color: liftColor,
-                                    height: 4,
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${hill.region} • Summit ${hill.summitElevationM}m',
+                                  style: AppTheme.bodyStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white.withValues(alpha: 0.78),
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
-                            )
-                          : Align(
-                              alignment: Alignment.centerLeft,
-                              child: GestureDetector(
-                                onTap: () => ExternalLauncher.openUrl(
-                                  context,
-                                  hill.snowReportUrl,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.sensors,
-                                      size: 13,
-                                      color: liftColor,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Flexible(
-                                      child: Text(
-                                        'Live Report ›',
-                                        style: AppTheme.bodyStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: liftColor,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              item.isFavourite
+                                  ? Icons.star_rounded
+                                  : Icons.star_outline_rounded,
+                              size: 24,
+                              color: item.isFavourite
+                                  ? AppTheme.amberWarn
+                                  : Colors.white.withValues(alpha: 0.72),
+                            ),
+                            onPressed: onToggleFavourite,
+                            tooltip: 'Favourite hill',
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Status Badges
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 6,
+                        children: [
+                          StatusPill(
+                            label: primaryStatusLabel,
+                            color: primaryStatusColor,
+                            prominent: true,
+                          ),
+                          if (freezeM != null)
+                            StatusPill(
+                              label: 'Freeze ${freezeM.round()}m',
+                              color: AppTheme.frostSlate,
+                            ),
+                          if (snow72 >= 5.0)
+                            const StatusPill(
+                              label: 'Fresh Snow',
+                              color: _glowCyan,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Snowfall Callout + Base vs Summit Row
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${snow72.toStringAsFixed(1)} cm',
+                                style: AppTheme.telemetryStyle(
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.5,
+                                  color: _glowCyan,
                                 ),
                               ),
-                            ),
-                    ),
-                    if (hill.category.isRealSnow) ...[
-                      const SizedBox(width: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: StatusPill.forRoadStatus(cov.roadStatus)
-                              .withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: StatusPill.forRoadStatus(cov.roadStatus)
-                                .withValues(alpha: 0.35),
+                              Text(
+                                agreementLabel,
+                                style: AppTheme.bodyStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.68),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.add_road,
-                              size: 13,
-                              color: StatusPill.forRoadStatus(cov.roadStatus),
+                          const Spacer(),
+                          Flexible(
+                            child: Text(
+                              '🌡️ ${baseTemp != null ? '${baseTemp.round()}°C' : '--'} • ${baseWind != null ? '${baseWind.round()} mph' : '--'}'
+                              '  |  '
+                              '🏔️ ${summitTemp != null ? '${summitTemp.round()}°C' : '--'} • ${summitWind != null ? '${summitWind.round()} mph' : '--'}',
+                              textAlign: TextAlign.right,
+                              style: AppTheme.telemetryStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white.withValues(alpha: 0.92),
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(width: 4),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Footer: Live Report + Road Gate / Drive Time
+                      Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () => ExternalLauncher.openUrl(
+                              context,
+                              hill.snowReportUrl,
+                            ),
+                            child: Text(
+                              'Live Report ›',
+                              style: AppTheme.displayStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: _glowCyan,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          if (driveLabel != null) ...[
+                            Text(
+                              driveLabel,
+                              style: AppTheme.telemetryStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white.withValues(alpha: 0.72),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          if (hill.category.isRealSnow)
                             Text(
                               cov.roadStatus.label,
                               style: AppTheme.bodyStyle(
-                                fontSize: 11.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: StatusPill.forRoadStatus(cov.roadStatus),
+                                color: colors.onSurfaceVariant,
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ],
-                  ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  static IconData _verdictIcon(String verdict) {
-    switch (verdict) {
-      case 'SEND IT':
-        return Icons.bolt_rounded;
-      case 'WATCH THE DUMP':
-        return Icons.ac_unit_rounded;
-      case 'WIND-HOLD RISK':
-        return Icons.air_rounded;
-      case 'ROAD CLOSED':
-        return Icons.block_rounded;
-      case 'WORTH A LOOK':
-      case 'DRY SLOPE SESSION':
-        return Icons.explore_outlined;
-      default:
-        return Icons.fact_check_outlined;
-    }
-  }
-
-  static Color _conditionGlow(HillSummaryItem item) {
-    final verdict = item.assessment.verdictLabel;
-    final windRisk = item.assessment.windRisk;
-    final snow72 = item.forecast?.consensus72hSnowCm ?? 0.0;
-
-    if (verdict == 'SEND IT') return AppTheme.emeraldOpen;
-    if (verdict == 'ROAD CLOSED' || verdict == 'CLOSED / NO COVER') {
-      return AppTheme.stormSlate;
-    }
-    if (verdict == 'WIND-HOLD RISK' || windRisk == WindHoldRisk.high) {
-      return AppTheme.ochreGlow;
-    }
-    if (verdict == 'WATCH THE DUMP' || snow72 >= 5.0) {
-      return AppTheme.iceCyan;
-    }
-    if (verdict == 'WORTH A LOOK' || windRisk == WindHoldRisk.moderate) {
-      return AppTheme.ochreGlow;
-    }
-    return AppTheme.frostSlate;
-  }
-}
-
-class _HeroMetricColumn extends StatelessWidget {
-  const _HeroMetricColumn({
-    required this.label,
-    required this.value,
-    required this.subLabel,
-    required this.barFraction,
-    required this.barColor,
-    this.valueColor,
-    this.trendSymbol = '',
-    this.trendColor,
-  });
-
-  final String label;
-  final String value;
-  final String subLabel;
-  final double barFraction;
-  final Color barColor;
-  final Color? valueColor;
-  final String trendSymbol;
-  final Color? trendColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: AppTheme.bodyStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.75,
-              color: colors.onSurfaceVariant,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 5),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(
-                child: Text(
-                  value,
-                  style: AppTheme.telemetryStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
-                    color: valueColor ?? colors.onSurface,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (trendSymbol.isNotEmpty) ...[
-                const SizedBox(width: 3),
-                Text(
-                  trendSymbol,
-                  style: AppTheme.telemetryStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0,
-                    color: trendColor ?? colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            subLabel,
-            style: AppTheme.telemetryStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0,
-              color: colors.onSurfaceVariant,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 8),
-          AnimatedTelemetryBar(
-            fraction: barFraction,
-            color: barColor,
-            height: 4.5,
-          ),
-        ],
       ),
     );
   }

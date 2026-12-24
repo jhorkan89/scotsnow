@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -18,6 +19,8 @@ import '../../../domain/models/ski_hill.dart';
 import '../../../domain/models/travel_origin.dart';
 import '../../../domain/use_cases/custom_alert_evaluator.dart';
 import '../../../domain/use_cases/send_it_calculator.dart';
+import '../../../domain/use_cases/trip_planner_engine.dart';
+import '../../../domain/use_cases/watched_weekend_evaluator.dart';
 
 enum HillFilterMode {
   resorts('Resorts'),
@@ -36,6 +39,22 @@ enum HillSortMode {
 
   const HillSortMode(this.label);
   final String label;
+}
+
+/// Preferred travel mode shown first in Trip Sheet.
+enum TravelModePreference {
+  driving('driving', 'Driving'),
+  publicTransit('publicTransit', 'Public Transit');
+
+  const TravelModePreference(this.key, this.label);
+  final String key;
+  final String label;
+
+  static TravelModePreference fromKey(String? raw) {
+    return raw == 'publicTransit'
+        ? TravelModePreference.publicTransit
+        : TravelModePreference.driving;
+  }
 }
 
 /// In-memory QA scenario presets for testing extreme mountain verdicts on device.
@@ -99,6 +118,7 @@ class AppStateViewModel extends ChangeNotifier {
     final pack = _preferencesService.getOfflinePackStatus();
     _offlinePackSavedAt = pack?.savedAt;
     _offlinePackTileCount = pack?.tileCount ?? 0;
+    _loadPersistedWatchedWeekends();
   }
 
   final HillsRepository _hillsRepository;
@@ -118,6 +138,7 @@ class AppStateViewModel extends ChangeNotifier {
   Map<String, SaisReport> _saisReportsByRegion = const {};
   LiftStatusFeed? _liftStatusFeed;
   List<NewsItem> _newsItems = const [];
+  List<WatchedWeekend> _watchedWeekends = const [];
 
   late Set<String> _favouriteIds;
   TravelOrigin? _persistedOrigin;
@@ -276,6 +297,13 @@ class AppStateViewModel extends ChangeNotifier {
       final parsed = LiftStatusService.parseFeedJson(cachedLifts.rawJson);
       if (parsed != null && !parsed.isStaleAt(DateTime.now())) {
         _liftStatusFeed = parsed;
+        notifyListeners();
+      }
+    }
+    if (_watchedWeekends.isEmpty) {
+      final fileWatches = await _localCacheService.loadWatchedWeekendsJson();
+      if (fileWatches != null) {
+        _parseAndPruneWatchedWeekends(fileWatches);
         notifyListeners();
       }
     }
@@ -537,6 +565,105 @@ class AppStateViewModel extends ChangeNotifier {
     await _syncNativeWidgetAndAlerts(requestPermission: false);
   }
 
+  TravelModePreference get travelMode =>
+      TravelModePreference.fromKey(_preferencesService.getTravelMode());
+
+  Future<void> setTravelMode(TravelModePreference mode) async {
+    await _preferencesService.setTravelMode(mode.key);
+    notifyListeners();
+  }
+
+  bool get globalAlertsEnabled => _preferencesService.getGlobalAlertsEnabled();
+
+  Future<void> setGlobalAlertsEnabled(bool value) async {
+    await _preferencesService.setGlobalAlertsEnabled(value);
+    notifyListeners();
+    await _syncNativeWidgetAndAlerts(requestPermission: value);
+  }
+
+  int get defaultMinSnowCm => _preferencesService.getDefaultMinSnowCm();
+
+  Future<void> setDefaultMinSnowCm(int cm) async {
+    await _preferencesService.setDefaultMinSnowCm(cm);
+    notifyListeners();
+  }
+
+  int get defaultMaxGustMph => _preferencesService.getDefaultMaxGustMph();
+
+  Future<void> setDefaultMaxGustMph(int mph) async {
+    await _preferencesService.setDefaultMaxGustMph(mph);
+    notifyListeners();
+  }
+
+  List<WatchedWeekend> get watchedWeekends =>
+      List.unmodifiable(_watchedWeekends);
+
+  bool isWatchingWeekend(String hillId, String weekendStartIso) {
+    final key = '${hillId}_$weekendStartIso';
+    return _watchedWeekends.any((w) => w.key == key);
+  }
+
+  Future<void> toggleWatchWeekend(TripResortEvaluation evaluation) async {
+    final key = '${evaluation.hill.id}_${evaluation.window.weekendStartIso}';
+    final existingIdx = _watchedWeekends.indexWhere((w) => w.key == key);
+    if (existingIdx >= 0) {
+      _watchedWeekends = List<WatchedWeekend>.from(_watchedWeekends)
+        ..removeAt(existingIdx);
+    } else {
+      final watch = WatchedWeekend(
+        hillId: evaluation.hill.id,
+        hillName: evaluation.hill.name,
+        weekendStartIso: evaluation.window.weekendStartIso,
+        weekendEndIso: evaluation.window.weekendEndIso,
+        snapshotVerdict: evaluation.verdict.name,
+        snapshotTotalSnowCm: evaluation.totalSnowCm,
+        snapshotPeakDaytimeGustMph: evaluation.peakDaytimeGustMph,
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      _watchedWeekends = [..._watchedWeekends, watch];
+    }
+    await _persistWatchedWeekends();
+    notifyListeners();
+    await _syncNativeWidgetAndAlerts(
+      requestPermission: existingIdx < 0,
+    );
+  }
+
+  Future<void> unwatchWeekend(String key) async {
+    _watchedWeekends =
+        _watchedWeekends.where((w) => w.key != key).toList();
+    await _persistWatchedWeekends();
+    notifyListeners();
+    await _syncNativeWidgetAndAlerts(requestPermission: false);
+  }
+
+  void _loadPersistedWatchedWeekends() {
+    final raw = _preferencesService.getWatchedWeekendsJson();
+    if (raw != null && raw.isNotEmpty) {
+      _parseAndPruneWatchedWeekends(raw);
+    }
+  }
+
+  void _parseAndPruneWatchedWeekends(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List<dynamic>) return;
+      final now = DateTime.now();
+      _watchedWeekends = decoded
+          .whereType<Map<String, dynamic>>()
+          .map(WatchedWeekend.fromJson)
+          .whereType<WatchedWeekend>()
+          .where((w) => !w.isExpired(now))
+          .toList();
+    } catch (_) {}
+  }
+
+  Future<void> _persistWatchedWeekends() async {
+    final raw = jsonEncode(_watchedWeekends.map((w) => w.toJson()).toList());
+    await _preferencesService.saveWatchedWeekendsJson(raw);
+    await _localCacheService.saveWatchedWeekendsJson(raw);
+  }
+
   CustomHillAlertRule getCustomAlertRule(String hillId) =>
       _preferencesService.getCustomAlertRule(hillId);
 
@@ -578,6 +705,8 @@ class AppStateViewModel extends ChangeNotifier {
       hills: _hills,
       getPrefs: _preferencesService.getHillAlerts,
       getCustomRule: _preferencesService.getCustomAlertRule,
+      watchedWeekends: _watchedWeekends,
+      globalAlertsEnabled: globalAlertsEnabled,
       quietHoursEnabled: quietHoursEnabled,
       requestPermission: requestPermission,
     );
@@ -1111,7 +1240,7 @@ class AppStateViewModel extends ChangeNotifier {
 
     final baseHour = DateTime(now.year, now.month, now.day, now.hour);
     final windDir = hillId == 'cairngorm' ? 270.0 : 225.0;
-    final next7dHourly = List<HourlyForecastPoint>.generate(168, (h) {
+    final next14dHourly = List<HourlyForecastPoint>.generate(336, (h) {
       final coolingOffset = snow72hCm >= 5.0
           ? -((h % 24) / 24.0) * 2.2
           : (h % 24 <= 12
@@ -1131,9 +1260,15 @@ class AppStateViewModel extends ChangeNotifier {
         snowfallCm: snowPulse,
         weatherCode: snow72hCm >= 5.0 ? 75 : (snow72hCm > 0 ? 71 : 2),
         windDirectionDeg: (windDir + ((h % 3) - 1) * 10.0) % 360.0,
+        ukmoSnowCm: h < 144 ? snowPulse * 1.05 : null,
+        ecmwfSnowCm: snowPulse,
+        gfsSnowCm: snowPulse * 0.95,
+        visibilityM: visibility == SummitVisibility.good ? 18000.0 : 3500.0,
+        cloudCoverLowPct: visibility == SummitVisibility.good ? 15.0 : 60.0,
       );
     });
-    final next24Hours = next7dHourly.sublist(0, 24);
+    final next7dHourly = next14dHourly.sublist(0, 168);
+    final next24Hours = next14dHourly.sublist(0, 24);
 
     return HillForecast(
       hillId: hillId,
@@ -1179,6 +1314,7 @@ class AppStateViewModel extends ChangeNotifier {
       daily: daily,
       next24Hours: next24Hours,
       next7dHourly: next7dHourly,
+      next14dHourly: next14dHourly,
       recentSnowTrend: trend,
       past48h: Past48hSummary(
         snowfallCm: snow72hCm * 0.5,

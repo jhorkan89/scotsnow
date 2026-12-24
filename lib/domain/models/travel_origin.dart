@@ -10,23 +10,61 @@ class TravelOrigin {
   final double latitude;
   final double longitude;
 
-  static final RegExp _ukPostcodeRegex = RegExp(
+  static final RegExp _ukFullPostcodeRegex = RegExp(
     r'^(GIR\s0AA|[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2})$',
   );
+  static final RegExp _ukSectorRegex = RegExp(
+    r'^[A-Z]{1,2}\d[A-Z\d]?\s\d$',
+  );
+  static final RegExp _ukOutcodeRegex = RegExp(
+    r'^[A-Z]{1,2}\d[A-Z\d]?$',
+  );
 
-  /// Trims, uppercases, collapses spaces, and inserts a single space before
-  /// the 3-character inward code (e.g. `ne65xx` -> `NE6 5XX`).
+  /// Trims, uppercases, collapses spaces, and formats full postcodes (`NE6 5XX`),
+  /// sector codes (`G1 1`, `EH2 2`), and outcodes (`PH1`, `DD1`, `AB11`).
   static String normalizePostcode(String raw) {
     final compact = raw.trim().toUpperCase().replaceAll(RegExp(r'\s+'), '');
-    if (compact.length < 5) return compact;
-    final split = compact.length - 3;
-    return '${compact.substring(0, split)} ${compact.substring(split)}';
+    if (compact.isEmpty) return '';
+    // Full postcode: 5..7 chars ending in digit + 2 letters
+    if (RegExp(r'^(GIR0AA|[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2})$').hasMatch(compact)) {
+      final split = compact.length - 3;
+      return '${compact.substring(0, split)} ${compact.substring(split)}';
+    }
+    // Sector code: outcode + single digit (e.g. G11 -> G1 1, EH22 -> EH2 2)
+    if (RegExp(r'^[A-Z]{1,2}\d[A-Z\d]?\d$').hasMatch(compact) &&
+        !_ukOutcodeRegex.hasMatch(compact)) {
+      final split = compact.length - 1;
+      return '${compact.substring(0, split)} ${compact.substring(split)}';
+    }
+    // Already spaced sector or outcode
+    final collapsed = raw.trim().toUpperCase().replaceAll(RegExp(r'\s+'), ' ');
+    return collapsed;
   }
 
-  /// Validates standard UK postcode syntax after normalization.
+  /// True for full UK postcodes (`NE6 5XX`, `EH1 1AA`).
+  static bool isFullUkPostcode(String raw) {
+    return _ukFullPostcodeRegex.hasMatch(normalizePostcode(raw));
+  }
+
+  /// Extracts the outcode (`G1`, `EH2`, `PH1`) for partial/sector postcodes.
+  /// Returns `null` for full postcodes or invalid strings.
+  static String? extractOutcode(String raw) {
+    final normalized = normalizePostcode(raw);
+    if (_ukSectorRegex.hasMatch(normalized)) {
+      return normalized.split(' ').first;
+    }
+    if (_ukOutcodeRegex.hasMatch(normalized)) {
+      return normalized;
+    }
+    return null;
+  }
+
+  /// Validates full postcodes, sector codes (`G1 1`), and outcodes (`PH1`).
   static bool isValidUkPostcode(String raw) {
     final normalized = normalizePostcode(raw);
-    return _ukPostcodeRegex.hasMatch(normalized);
+    return _ukFullPostcodeRegex.hasMatch(normalized) ||
+        _ukSectorRegex.hasMatch(normalized) ||
+        _ukOutcodeRegex.hasMatch(normalized);
   }
 
   Map<String, dynamic> toJson() => {

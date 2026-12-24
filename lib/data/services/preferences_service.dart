@@ -47,8 +47,6 @@ class PreferencesService {
   static const String _cacheSummitKey = 'om_cache_summit_v1';
   static const String _cacheTimeKey = 'om_cache_time_v1';
   static const String _cacheTrendsKey = 'om_cache_trends_v1';
-  static const String _rvCacheJsonKey = 'rv_cache_json_v1';
-  static const String _rvCacheTimeKey = 'rv_cache_time_v1';
   static const String _offlinePackTimeKey = 'offline_pack_time_v1';
   static const String _offlinePackTilesKey = 'offline_pack_tiles_v1';
   static const String _originPostcodeKey = 'origin_postcode';
@@ -57,6 +55,11 @@ class PreferencesService {
   static const String _onboardingDoneKey = 'has_completed_onboarding';
   static const String _routeCacheKey = 'route_estimates_cache_v1';
   static const String _quietHoursKey = 'alerts_quiet_hours_enabled';
+  static const String _travelModeKey = 'travel_mode_pref';
+  static const String _globalAlertsKey = 'alerts_global_enabled';
+  static const String _defaultMinSnowKey = 'default_alert_min_snow_cm';
+  static const String _defaultMaxGustKey = 'default_alert_max_gust_mph';
+  static const String _watchedWeekendsKey = 'watched_weekends_v1';
 
   static const List<String> defaultFavourites = [
     'glenshee',
@@ -258,21 +261,42 @@ class PreferencesService {
     }
   }
 
-  ({String rawJson, DateTime fetchedAt})? getCachedRadarJson() {
-    final raw = _prefs.getString(_rvCacheJsonKey);
-    final timeStr = _prefs.getString(_rvCacheTimeKey);
-    if (raw == null || timeStr == null) return null;
-    final fetchedAt = DateTime.tryParse(timeStr);
-    if (fetchedAt == null) return null;
-    return (rawJson: raw, fetchedAt: fetchedAt);
+  Future<void> saveOfflinePackStatus({
+    required DateTime savedAt,
+    required int tileCount,
+  }) async {
+    await _prefs.setString(_offlinePackTimeKey, savedAt.toIso8601String());
+    await _prefs.setInt(_offlinePackTilesKey, tileCount);
   }
 
-  Future<void> saveRadarCache({
-    required String rawJson,
-    required DateTime fetchedAt,
-  }) async {
-    await _prefs.setString(_rvCacheJsonKey, rawJson);
-    await _prefs.setString(_rvCacheTimeKey, fetchedAt.toIso8601String());
+  String getTravelMode() => _prefs.getString(_travelModeKey) ?? 'driving';
+
+  Future<void> setTravelMode(String mode) async {
+    await _prefs.setString(_travelModeKey, mode);
+  }
+
+  bool getGlobalAlertsEnabled() => _prefs.getBool(_globalAlertsKey) ?? true;
+
+  Future<void> setGlobalAlertsEnabled(bool value) async {
+    await _prefs.setBool(_globalAlertsKey, value);
+  }
+
+  int getDefaultMinSnowCm() => _prefs.getInt(_defaultMinSnowKey) ?? 10;
+
+  Future<void> setDefaultMinSnowCm(int cm) async {
+    await _prefs.setInt(_defaultMinSnowKey, cm);
+  }
+
+  int getDefaultMaxGustMph() => _prefs.getInt(_defaultMaxGustKey) ?? 40;
+
+  Future<void> setDefaultMaxGustMph(int mph) async {
+    await _prefs.setInt(_defaultMaxGustKey, mph);
+  }
+
+  String? getWatchedWeekendsJson() => _prefs.getString(_watchedWeekendsKey);
+
+  Future<void> saveWatchedWeekendsJson(String rawJson) async {
+    await _prefs.setString(_watchedWeekendsKey, rawJson);
   }
 
   ({DateTime savedAt, int tileCount})? getOfflinePackStatus() {
@@ -284,13 +308,5 @@ class PreferencesService {
       savedAt: savedAt,
       tileCount: _prefs.getInt(_offlinePackTilesKey) ?? 0,
     );
-  }
-
-  Future<void> saveOfflinePackStatus({
-    required DateTime savedAt,
-    required int tileCount,
-  }) async {
-    await _prefs.setString(_offlinePackTimeKey, savedAt.toIso8601String());
-    await _prefs.setInt(_offlinePackTilesKey, tileCount);
   }
 }

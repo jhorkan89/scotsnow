@@ -11,7 +11,6 @@ import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
-import 'package:scotsnow/ui/features/snow_tracker/widgets/weekend_planner_sheet.dart';
 
 enum SnowWindow {
   h24('Next 24h'),
@@ -56,15 +55,6 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Snow Forecast'),
-            actions: [
-              TextButton.icon(
-                onPressed: () =>
-                    showWeekendPlannerSheet(context, widget.viewModel),
-                icon: const Icon(Icons.event_available_outlined, size: 17),
-                label: const Text('Weekend Planner ›'),
-              ),
-              const SizedBox(width: 6),
-            ],
           ),
           body: Column(
             children: [

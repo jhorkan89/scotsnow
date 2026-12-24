@@ -6,7 +6,6 @@ import '../catalog/hills_catalog.dart';
 import '../services/local_cache_service.dart';
 import '../services/open_meteo_service.dart';
 import '../services/preferences_service.dart';
-import '../services/rainviewer_service.dart';
 
 /// Snapshot returned by [HillsRepository] containing hills, coverage, and forecasts.
 class HillsSnapshot {
@@ -161,37 +160,6 @@ class HillsRepository {
             ? entry.value.copyWith(recentSnowTrend: cachedTrends[entry.key])
             : entry.value,
     };
-  }
-}
-
-/// Repository for live RainViewer past-2-hour radar frames with offline manifest fallback.
-class RadarRepository {
-  RadarRepository({
-    required this._rainViewerService,
-    this._preferencesService,
-  });
-
-  static const Duration _maxRadarCacheAge = Duration(hours: 2);
-
-  final RainViewerService _rainViewerService;
-  final PreferencesService? _preferencesService;
-
-  Future<({String host, List<RadarFrame> frames})> loadRadar() async {
-    try {
-      final rawJson = await _rainViewerService.fetchRawRadarJson();
-      await _preferencesService?.saveRadarCache(
-        rawJson: rawJson,
-        fetchedAt: DateTime.now(),
-      );
-      return _rainViewerService.parseRadarJson(rawJson);
-    } catch (_) {
-      final cached = _preferencesService?.getCachedRadarJson();
-      if (cached != null &&
-          DateTime.now().difference(cached.fetchedAt) <= _maxRadarCacheAge) {
-        return _rainViewerService.parseRadarJson(cached.rawJson);
-      }
-      rethrow;
-    }
   }
 }
 

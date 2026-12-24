@@ -302,6 +302,11 @@ class HourlyForecastPoint {
     required this.snowfallCm,
     this.weatherCode,
     this.windDirectionDeg,
+    this.ukmoSnowCm,
+    this.ecmwfSnowCm,
+    this.gfsSnowCm,
+    this.visibilityM,
+    this.cloudCoverLowPct,
   });
 
   final DateTime time;
@@ -312,6 +317,11 @@ class HourlyForecastPoint {
   final double snowfallCm;
   final int? weatherCode;
   final double? windDirectionDeg;
+  final double? ukmoSnowCm;
+  final double? ecmwfSnowCm;
+  final double? gfsSnowCm;
+  final double? visibilityM;
+  final double? cloudCoverLowPct;
 }
 
 /// Past 48-hour (`< now`) weather summary for surface condition classification.
@@ -426,6 +436,7 @@ class HillForecast {
     required this.daily,
     this.next24Hours = const [],
     this.next7dHourly = const [],
+    this.next14dHourly = const [],
     this.recentSnowTrend,
     this.past48h,
     this.hasPrecipNext24h = false,
@@ -441,6 +452,7 @@ class HillForecast {
   final List<DailyMountainSummary> daily;
   final List<HourlyForecastPoint> next24Hours;
   final List<HourlyForecastPoint> next7dHourly;
+  final List<HourlyForecastPoint> next14dHourly;
   final RecentSnowTrend? recentSnowTrend;
   final Past48hSummary? past48h;
   final bool hasPrecipNext24h;
@@ -493,6 +505,7 @@ class HillForecast {
       daily: daily,
       next24Hours: next24Hours,
       next7dHourly: next7dHourly,
+      next14dHourly: next14dHourly,
       recentSnowTrend: recentSnowTrend ?? this.recentSnowTrend,
       past48h: past48h ?? this.past48h,
       hasPrecipNext24h: hasPrecipNext24h,

@@ -683,6 +683,7 @@ class _ForecastModelsTab extends StatelessWidget {
           const SizedBox(height: 14),
           HourlyTrendChartCard(
             hours: fc.next24Hours,
+            hours7d: fc.next7dHourly,
             hill: hill,
             forecast: fc,
           ),

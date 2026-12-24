@@ -2,19 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scotsnow/data/catalog/hills_catalog.dart';
-import 'package:scotsnow/data/repositories/hills_repository.dart';
 import 'package:scotsnow/data/services/home_widget_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
-import 'package:scotsnow/data/services/rainviewer_service.dart';
 import 'package:scotsnow/domain/models/hill_coverage.dart';
 import 'package:scotsnow/domain/use_cases/send_it_calculator.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-class _FailingRainViewerService extends RainViewerService {
-  @override
-  Future<String> fetchRawRadarJson() => Future.error(Exception('offline'));
-}
 
 void main() {
   test('All 10 natural-snow hills report honest unverified lift & unknown road status', () {
@@ -194,31 +186,5 @@ void main() {
         'https://www.snowgatecameras.co.uk/strathdon/image.jpg',
       ]),
     );
-  });
-
-  test('RadarRepository enforces 2-hour max age on cached RainViewer manifest', () async {
-    const sampleJson =
-        '{"host":"https://tilecache.rainviewer.com","radar":{"past":[{"time":1700000000,"path":"/v2/radar/1700000000"}]}}';
-    SharedPreferences.setMockInitialValues({});
-    final prefs = PreferencesService(await SharedPreferences.getInstance());
-    final repo = RadarRepository(
-      rainViewerService: _FailingRainViewerService(),
-      preferencesService: prefs,
-    );
-
-    // Fresh (< 2h) cache succeeds when offline.
-    await prefs.saveRadarCache(
-      rawJson: sampleJson,
-      fetchedAt: DateTime.now().subtract(const Duration(minutes: 45)),
-    );
-    final fresh = await repo.loadRadar();
-    expect(fresh.frames.length, 1);
-
-    // Stale (> 2h) cache rethrows so stale 404 paths are not used.
-    await prefs.saveRadarCache(
-      rawJson: sampleJson,
-      fetchedAt: DateTime.now().subtract(const Duration(hours: 3)),
-    );
-    await expectLater(repo.loadRadar(), throwsException);
   });
 }

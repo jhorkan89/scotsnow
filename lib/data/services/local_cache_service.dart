@@ -178,6 +178,26 @@ class LocalCacheService {
     }
   }
 
+  // --- Watched Weekends JSON ---
+
+  Future<void> saveWatchedWeekendsJson(String rawJson) async {
+    try {
+      final f = await _file('watched_weekends.json');
+      if (f == null) return;
+      await f.writeAsString(rawJson);
+    } catch (_) {}
+  }
+
+  Future<String?> loadWatchedWeekendsJson() async {
+    try {
+      final f = await _file('watched_weekends.json');
+      if (f == null || !f.existsSync()) return null;
+      return await f.readAsString();
+    } catch (_) {
+      return null;
+    }
+  }
+
   // --- Rolling Webcam Snapshots (max 2 per resort: today & yesterday) ---
 
   Future<Directory?> _webcamDir(String hillId) async {

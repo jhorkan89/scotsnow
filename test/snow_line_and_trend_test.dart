@@ -271,9 +271,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('BASE TEMP'), findsWidgets);
-    expect(find.text('72H SNOW'), findsWidgets);
-    expect(find.text('WIND'), findsWidgets);
+    expect(find.text('Glenshee Ski Centre'), findsOneWidget);
+    expect(find.text('Live Report ›'), findsWidgets);
     expect(find.text('Rain to Summit'), findsNothing);
   });
 }

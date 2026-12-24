@@ -73,6 +73,34 @@ class MountainElevationProfile extends StatelessWidget {
                   ),
                 ),
               ),
+              // Off-scale freezing level indicator when above summit
+              if (freezingLevelM != null &&
+                  freezingLevelM! > hill.summitElevationM)
+                Positioned(
+                  top: 10,
+                  left: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.amberWarn.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppTheme.amberWarn.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: Text(
+                      'Freeze ${freezingLevelM!.round()}m ↑',
+                      style: AppTheme.telemetryStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.amberWarn,
+                      ),
+                    ),
+                  ),
+                ),
               // Summit badge (top-right)
               Positioned(
                 top: 10,
@@ -254,13 +282,26 @@ class _ElevationSlopePainter extends CustomPainter {
         ..color = AppTheme.iceCyan.withValues(alpha: isDark ? 0.85 : 0.90),
     );
 
-    if (freezingLevelM != null) {
+    if (freezingLevelM != null && freezingLevelM! <= summitElevationM) {
+      final fy = yForElev(freezingLevelM!);
       _drawDashedLine(
         canvas,
         size,
-        yForElev(freezingLevelM!),
+        fy,
         AppTheme.amberWarn.withValues(alpha: 0.78),
       );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: 'Freeze ${freezingLevelM!.round()}m',
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.amberWarn.withValues(alpha: 0.95),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(10, (fy - 13).clamp(4.0, size.height - 14)));
     }
     if (estSnowLineM != null) {
       _drawDashedLine(

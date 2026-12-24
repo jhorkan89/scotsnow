@@ -7,8 +7,6 @@ import 'package:scotsnow/data/repositories/hills_repository.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/open_meteo_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
-import 'package:scotsnow/data/services/rainviewer_service.dart';
-import 'package:scotsnow/domain/models/radar_and_news.dart';
 import 'package:scotsnow/main.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
@@ -30,15 +28,6 @@ class _StubHillsRepository extends HillsRepository {
       fetchedAt: DateTime.now(),
       isFromCache: true,
     );
-  }
-}
-
-class _StubRadarRepository extends RadarRepository {
-  _StubRadarRepository() : super(rainViewerService: RainViewerService());
-
-  @override
-  Future<({String host, List<RadarFrame> frames})> loadRadar() async {
-    return (host: 'https://tilecache.rainviewer.com', frames: const <RadarFrame>[]);
   }
 }
 
@@ -68,17 +57,16 @@ void main() {
     await tester.pumpWidget(
       ScotSnowApp(
         appState: appState,
-        radarRepository: _StubRadarRepository(),
       ),
     );
     await tester.pumpAndSettle();
 
     // All 3 navigation destinations present inside floating frosted-glass dock.
     expect(find.byType(FrostedGlassBar), findsOneWidget);
-    expect(find.byType(AtmosphericGlassCard), findsWidgets);
     expect(find.text('Resorts'), findsWidgets);
     expect(find.text('Snow Forecast'), findsOneWidget);
-    expect(find.text('Weather Radar'), findsOneWidget);
+    expect(find.text('Trip Planner'), findsOneWidget);
+    expect(find.text('Weather Radar'), findsNothing);
     expect(find.text('News'), findsNothing);
 
     // Filter to Club Hills and verify Weardale appears.
@@ -128,7 +116,7 @@ void main() {
     expect(appState.isDarkMode, isFalse);
     await tester.tap(find.byTooltip('Data Sources & Credits'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ScotSnow v1.5.1'), findsOneWidget);
+    expect(find.textContaining('ScotSnow v1.6.0'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(find.text('postcodes.io'), findsOneWidget);

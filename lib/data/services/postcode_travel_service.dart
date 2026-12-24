@@ -190,17 +190,24 @@ class PostcodeTravelService {
     if (!TravelOrigin.isValidUkPostcode(normalized)) {
       return const PostcodeLookupResult.failure(
         PostcodeLookupError.invalidFormat,
-        'Enter a valid UK postcode (e.g. NE6 5XX or EH1 1AA).',
+        'Enter a valid UK postcode or outcode (e.g. G1 1, PH1, NE6 5XX).',
       );
     }
 
-    final encoded = Uri.encodeComponent(normalized.replaceAll(' ', ''));
-    final uri = Uri.parse('https://api.postcodes.io/postcodes/$encoded');
+    final outcode = TravelOrigin.extractOutcode(normalized);
+    final isPartial = outcode != null;
+    final uri = isPartial
+        ? Uri.parse(
+            'https://api.postcodes.io/outcodes/${Uri.encodeComponent(outcode)}',
+          )
+        : Uri.parse(
+            'https://api.postcodes.io/postcodes/${Uri.encodeComponent(normalized.replaceAll(' ', ''))}',
+          );
 
     try {
       final response = await _client.get(
         uri,
-        headers: const {'User-Agent': 'ScotSnow/1.3 (uk.co.scotsnow.app)'},
+        headers: const {'User-Agent': 'ScotSnow/1.6 (uk.co.scotsnow.app)'},
       ).timeout(_timeout);
 
       if (response.statusCode == 200) {
@@ -208,7 +215,9 @@ class PostcodeTravelService {
         final result = decoded['result'] as Map<String, dynamic>?;
         final lat = (result?['latitude'] as num?)?.toDouble();
         final lon = (result?['longitude'] as num?)?.toDouble();
-        final canonical = (result?['postcode'] as String?) ?? normalized;
+        final canonical = isPartial
+            ? normalized
+            : ((result?['postcode'] as String?) ?? normalized);
         if (lat == null || lon == null) {
           return const PostcodeLookupResult.failure(
             PostcodeLookupError.notFound,

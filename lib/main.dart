@@ -6,7 +6,6 @@ import 'data/repositories/hills_repository.dart';
 import 'data/services/home_widget_service.dart';
 import 'data/services/open_meteo_service.dart';
 import 'data/services/preferences_service.dart';
-import 'data/services/rainviewer_service.dart';
 import 'routing/app_router.dart';
 import 'ui/core/theme/app_theme.dart';
 import 'ui/core/view_models/app_state_view_model.dart';
@@ -17,10 +16,6 @@ Future<void> main() async {
   final prefsService = PreferencesService(prefs);
   final hillsRepo = HillsRepository(
     openMeteoService: OpenMeteoService(),
-    preferencesService: prefsService,
-  );
-  final radarRepo = RadarRepository(
-    rainViewerService: RainViewerService(),
     preferencesService: prefsService,
   );
   const homeWidgetService = HomeWidgetService();
@@ -35,7 +30,6 @@ Future<void> main() async {
   runApp(
     ScotSnowApp(
       appState: appState,
-      radarRepository: radarRepo,
       initialHillId: initialHillId,
     ),
   );
@@ -45,12 +39,10 @@ class ScotSnowApp extends StatefulWidget {
   const ScotSnowApp({
     super.key,
     required this.appState,
-    required this.radarRepository,
     this.initialHillId,
   });
 
   final AppStateViewModel appState;
-  final RadarRepository radarRepository;
   final String? initialHillId;
 
   @override
@@ -65,7 +57,6 @@ class _ScotSnowAppState extends State<ScotSnowApp> {
     super.initState();
     _router = createAppRouter(
       appState: widget.appState,
-      radarRepository: widget.radarRepository,
     );
     final hillId = widget.initialHillId;
     if (hillId != null && hillId.isNotEmpty) {

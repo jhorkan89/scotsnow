@@ -69,6 +69,8 @@ class SkiHill {
     required this.mwisUrl,
     required this.webcams,
     required this.roadAccess,
+    this.pisteMapAsset,
+    this.primaryRoadLabel,
   });
 
   final String id;
@@ -94,6 +96,8 @@ class SkiHill {
   final String? mwisUrl;
   final List<WebcamFeed> webcams;
   final RoadAccessInfo roadAccess;
+  final String? pisteMapAsset;
+  final String? primaryRoadLabel;
 
   int get verticalDropM => summitElevationM - baseElevationM;
 

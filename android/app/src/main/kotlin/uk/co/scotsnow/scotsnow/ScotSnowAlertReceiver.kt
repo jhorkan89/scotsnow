@@ -65,14 +65,17 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val rules = try {
-                JSONObject(rulesJson).optJSONArray("rules") ?: JSONArray()
+            val rootObj = try {
+                JSONObject(rulesJson)
             } catch (_: Exception) {
-                JSONArray()
+                JSONObject()
             }
+            val globalEnabled = rootObj.optBoolean("globalAlertsEnabled", true)
+            val rules = rootObj.optJSONArray("rules") ?: JSONArray()
+            val watches = rootObj.optJSONArray("watchedWeekends") ?: JSONArray()
 
             val workManager = WorkManager.getInstance(context)
-            if (rules.length() == 0) {
+            if (!globalEnabled || (rules.length() == 0 && watches.length() == 0)) {
                 alarmMgr.cancel(pending)
                 workManager.cancelUniqueWork(WORK_NAME)
                 return
@@ -162,11 +165,28 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
             } catch (_: Exception) {
                 return
             }
+            val globalEnabled = rootObj.optBoolean("globalAlertsEnabled", true)
+            if (!globalEnabled) return
             val quietHoursEnabled = rootObj.optBoolean("quietHoursEnabled", true)
             val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             if (quietHoursEnabled && (hour >= 22 || hour < 7)) return
 
-            val rules = rootObj.optJSONArray("rules") ?: return
+            val rules = rootObj.optJSONArray("rules") ?: JSONArray()
+            val watches = rootObj.optJSONArray("watchedWeekends") ?: JSONArray()
+
+            if (rules.length() > 0) {
+                evaluatePerHillRules(context, prefs, rules)
+            }
+            if (watches.length() > 0) {
+                evaluateWatchedWeekends(context, prefs, watches)
+            }
+        }
+
+        private fun evaluatePerHillRules(
+            context: Context,
+            prefs: android.content.SharedPreferences,
+            rules: JSONArray
+        ) {
             if (rules.length() == 0) return
 
             val lats = mutableListOf<String>()
@@ -297,6 +317,204 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                         prefs.edit().putBoolean(sentKey, true).apply()
                     }
                 }
+            }
+        }
+
+        private fun evaluateWatchedWeekends(
+            context: Context,
+            prefs: android.content.SharedPreferences,
+            watches: JSONArray
+        ) {
+            val nowMs = System.currentTimeMillis()
+            val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.UK)
+            val activeIndices = mutableListOf<Int>()
+            val lats = mutableListOf<String>()
+            val lons = mutableListOf<String>()
+            val elevs = mutableListOf<String>()
+
+            for (i in 0 until watches.length()) {
+                val w = watches.getJSONObject(i)
+                val endIso = w.optString("weekendEndIso")
+                val sunDate = try {
+                    isoFormat.parse(endIso)
+                } catch (_: Exception) {
+                    null
+                }
+                if (sunDate != null) {
+                    val cal = Calendar.getInstance().apply {
+                        time = sunDate
+                        set(Calendar.HOUR_OF_DAY, 15)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                    }
+                    if (nowMs >= cal.timeInMillis) continue
+                }
+                activeIndices.add(i)
+                lats.add(w.optDouble("lat", 56.8872).toString())
+                lons.add(w.optDouble("lon", -3.4150).toString())
+                elevs.add(w.optInt("summitElev", 1068).toString())
+            }
+
+            if (activeIndices.isEmpty()) return
+
+            val urlStr =
+                "https://api.open-meteo.com/v1/forecast" +
+                    "?latitude=${lats.joinToString(",")}" +
+                    "&longitude=${lons.joinToString(",")}" +
+                    "&elevation=${elevs.joinToString(",")}" +
+                    "&hourly=temperature_2m,snowfall,wind_gusts_10m,freezing_level_height" +
+                    "&models=ukmo_seamless,ecmwf_ifs025,gfs_seamless" +
+                    "&forecast_days=14&wind_speed_unit=mph&timezone=Europe%2FLondon"
+
+            val conn = try {
+                (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 9000
+                    readTimeout = 9000
+                }
+            } catch (_: Exception) {
+                return
+            }
+
+            if (conn.responseCode != 200) return
+            val body = conn.inputStream.bufferedReader().use { it.readText() }.trim()
+            val list = if (body.startsWith("[")) {
+                JSONArray(body)
+            } else {
+                JSONArray().apply { put(JSONObject(body)) }
+            }
+
+            val cooldownMs = 12L * 60L * 60L * 1000L
+
+            for (idx in 0 until minOf(activeIndices.size, list.length())) {
+                val w = watches.getJSONObject(activeIndices[idx])
+                val hillId = w.optString("hillId")
+                val hillName = w.optString("hillName")
+                val shortName = shortResortName(hillName)
+                val satIso = w.optString("weekendStartIso")
+                val sunIso = w.optString("weekendEndIso")
+                val oldVerdict = w.optString("snapshotVerdict", "marginal")
+                val oldSnow = w.optDouble("snapshotTotalSnowCm", 0.0)
+                val oldGust = if (w.isNull("snapshotPeakDaytimeGustMph")) {
+                    null
+                } else {
+                    w.optDouble("snapshotPeakDaytimeGustMph")
+                }
+                val baseElev = w.optInt("baseElev", 650)
+                val summitElev = w.optInt("summitElev", 1068)
+
+                val satDate = try {
+                    isoFormat.parse(satIso)
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                val thuCal = Calendar.getInstance().apply {
+                    time = satDate
+                    add(Calendar.DAY_OF_YEAR, -2)
+                }
+                val friCal = Calendar.getInstance().apply {
+                    time = satDate
+                    add(Calendar.DAY_OF_YEAR, -1)
+                }
+                val thuIso = isoFormat.format(thuCal.time)
+                val friIso = isoFormat.format(friCal.time)
+
+                val hourly = list.getJSONObject(idx).optJSONObject("hourly") ?: continue
+                val times = hourly.optJSONArray("time") ?: continue
+                val uSnow = hourly.optJSONArray("snowfall_ukmo_seamless")
+                val eSnow = hourly.optJSONArray("snowfall_ecmwf_ifs025")
+                val gSnow = hourly.optJSONArray("snowfall_gfs_seamless")
+                val gusts = hourly.optJSONArray("wind_gusts_10m_ecmwf_ifs025")
+                    ?: hourly.optJSONArray("wind_gusts_10m_gfs_seamless")
+                val frz = hourly.optJSONArray("freezing_level_height_gfs_seamless")
+                    ?: hourly.optJSONArray("freezing_level_height_ukmo_seamless")
+
+                var totalSnow = 0.0
+                var peakDayGust: Double? = null
+                var frzSum = 0.0
+                var frzCount = 0
+
+                for (h in 0 until times.length()) {
+                    val tStr = times.optString(h)
+                    if (tStr.length < 13) continue
+                    val datePart = tStr.substring(0, 10)
+                    val hourPart = tStr.substring(11, 13).toIntOrNull() ?: continue
+
+                    val isBuildUp = datePart == thuIso || datePart == friIso
+                    val isWeekendDaytime =
+                        (datePart == satIso || datePart == sunIso) &&
+                            hourPart in 9..16
+
+                    if (!isBuildUp && !isWeekendDaytime) continue
+
+                    var snowSum = 0.0
+                    var snowCnt = 0
+                    for (arr in listOf(uSnow, eSnow, gSnow)) {
+                        if (arr != null && h < arr.length() && !arr.isNull(h)) {
+                            snowSum += arr.optDouble(h, 0.0)
+                            snowCnt++
+                        }
+                    }
+                    if (snowCnt > 0) totalSnow += snowSum / snowCnt
+
+                    if (isWeekendDaytime) {
+                        if (gusts != null && h < gusts.length() && !gusts.isNull(h)) {
+                            val g = gusts.optDouble(h)
+                            if (peakDayGust == null || g > peakDayGust) peakDayGust = g
+                        }
+                        if (frz != null && h < frz.length() && !frz.isNull(h)) {
+                            frzSum += frz.optDouble(h)
+                            frzCount++
+                        }
+                    }
+                }
+
+                val highMph = when (hillId) {
+                    "glencoe", "nevis_range" -> 45.0
+                    else -> 48.0
+                }
+                val modMph = when (hillId) {
+                    "glencoe", "nevis_range" -> 32.0
+                    else -> 35.0
+                }
+                val avgFrz = if (frzCount > 0) frzSum / frzCount else null
+                val midElev = (baseElev + summitElev) / 2.0
+
+                val newVerdict = when {
+                    peakDayGust != null && peakDayGust >= highMph -> "windHold"
+                    avgFrz != null && avgFrz > summitElev + 250 && totalSnow < 2.0 -> "thawRisk"
+                    totalSnow >= 10.0 && (peakDayGust == null || peakDayGust < modMph) &&
+                        (avgFrz == null || avgFrz <= midElev + 150) -> "prime"
+                    totalSnow >= 4.0 -> "good"
+                    else -> "marginal"
+                }
+
+                val verdictFlipped = newVerdict != oldVerdict
+                val isWindHoldDowngrade = newVerdict == "windHold" && oldVerdict != "windHold"
+                val snowSwung = kotlin.math.abs(totalSnow - oldSnow) >= 5.0
+                val gustCrossed45 = oldGust != null && peakDayGust != null &&
+                    ((oldGust < 45.0 && peakDayGust >= 45.0) ||
+                        (oldGust >= 45.0 && peakDayGust < 45.0))
+
+                if (!verdictFlipped && !snowSwung && !gustCrossed45) continue
+
+                val watchCooldownKey = "last_notified_watch_${hillId}_$satIso"
+                val lastSentMs = prefs.getLong(watchCooldownKey, 0L)
+                if (!isWindHoldDowngrade && (nowMs - lastSentMs) < cooldownMs) continue
+
+                val bodyText = when {
+                    verdictFlipped -> "Weekend verdict shifted: $oldVerdict → $newVerdict (${Math.round(totalSnow)} cm total)."
+                    gustCrossed45 -> "Daytime summit gusts shifted to ${peakDayGust?.toInt() ?: 0} mph."
+                    else -> "Weekend snow forecast shifted to ${Math.round(totalSnow)} cm (was ${Math.round(oldSnow)} cm)."
+                }
+
+                showNotification(
+                    context,
+                    hillId,
+                    "$shortName Weekend Shift",
+                    bodyText,
+                    6000 + idx
+                )
+                prefs.edit().putLong(watchCooldownKey, nowMs).apply()
             }
         }
 

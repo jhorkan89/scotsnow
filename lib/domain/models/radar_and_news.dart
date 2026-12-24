@@ -1,22 +1,3 @@
-/// A single past precipitation radar frame from RainViewer.
-class RadarFrame {
-  const RadarFrame({
-    required this.timeEpochSec,
-    required this.path,
-  });
-
-  final int timeEpochSec;
-  final String path;
-
-  DateTime get timestamp =>
-      DateTime.fromMillisecondsSinceEpoch(timeEpochSec * 1000, isUtc: true)
-          .toLocal();
-
-  /// Universal Blue (colour scheme 2) tile template required by RainViewer's 2026 API.
-  String tileUrlTemplate(String host) =>
-      '$host$path/256/{z}/{x}/{y}/2/1_1.png';
-}
-
 /// News, conditions update, or club alert item for a ski venue.
 class NewsItem {
   const NewsItem({
