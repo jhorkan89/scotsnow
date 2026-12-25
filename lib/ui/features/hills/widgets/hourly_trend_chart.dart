@@ -7,6 +7,8 @@ import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/domain/use_cases/scottish_intelligence.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
+import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
+import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 
 enum HourlyTrendMetric {
   temp('Temp °C'),
@@ -94,43 +96,33 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
                 ),
               ),
               if (widget.hours7d.isNotEmpty)
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('24h')),
-                    ButtonSegment(value: true, label: Text('7 Days')),
-                  ],
-                  selected: {_show7Days},
-                  showSelectedIcon: false,
-                  style: ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                SizedBox(
+                  width: 148,
+                  child: InstrumentSegmentedBar<bool>(
+                    dense: true,
+                    segments: const [
+                      InstrumentSegment(value: false, label: '24h'),
+                      InstrumentSegment(value: true, label: '7 Days'),
+                    ],
+                    selected: _show7Days,
+                    onSelected: (v) {
+                      setState(() {
+                        _show7Days = v;
+                        _scrubIndex.value = null;
+                      });
+                    },
                   ),
-                  onSelectionChanged: (s) {
-                    setState(() {
-                      _show7Days = s.first;
-                      _scrubIndex.value = null;
-                    });
-                  },
                 ),
             ],
           ),
           const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: HourlyTrendMetric.values.map((m) {
-                final selected = _metric == m;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(m.label),
-                    selected: selected,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _metric = m),
-                  ),
-                );
-              }).toList(),
-            ),
+          InstrumentSegmentedBar<HourlyTrendMetric>(
+            dense: true,
+            segments: HourlyTrendMetric.values
+                .map((m) => InstrumentSegment(value: m, label: m.label))
+                .toList(),
+            selected: _metric,
+            onSelected: (m) => setState(() => _metric = m),
           ),
           const SizedBox(height: 10),
           ValueListenableBuilder<int?>(
@@ -209,12 +201,12 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
                 onHorizontalDragUpdate: (d) =>
                     _updateScrub(d.localPosition.dx, constraints.maxWidth),
                 child: Container(
-                  height: 158,
+                  height: 176,
                   decoration: BoxDecoration(
                     color: isDark
                         ? AppTheme.abyssBg.withValues(alpha: 0.42)
                         : AppTheme.glacialSurfaceHigh.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
                     border: Border.all(
                       color: colors.outlineVariant.withValues(alpha: 0.75),
                     ),
@@ -223,7 +215,7 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
                     valueListenable: _scrubIndex,
                     builder: (context, activeIndex, _) {
                       return CustomPaint(
-                        size: Size(constraints.maxWidth, 158),
+                        size: Size(constraints.maxWidth, 176),
                         painter: _HourlyTrendPainter(
                           hours: series,
                           metric: _metric,
@@ -285,11 +277,29 @@ class _HourlyTrendPainter extends CustomPainter {
 
     const leftGutter = 40.0;
     const rightPad = 10.0;
-    const topPad = 12.0;
+    const topPad = 26.0;
     const bottomAxisH = 22.0;
     final chartW = size.width - leftGutter - rightPad;
     final chartH = size.height - topPad - bottomAxisH;
     if (chartW <= 0 || chartH <= 0) return;
+
+    // -1. Hourly WMO weather icons plotted along the top edge.
+    if (show7Days) {
+      var lastDay = -1;
+      for (var i = 0; i < hours.length; i++) {
+        final t = hours[i].time;
+        if (t.day != lastDay && t.hour >= 11 && t.hour <= 14) {
+          lastDay = t.day;
+          final x = leftGutter + (i / (hours.length - 1)) * chartW;
+          _drawWeatherIcon(canvas, hours[i].weatherCode, Offset(x - 6, 4));
+        }
+      }
+    } else {
+      for (var i = 0; i < hours.length; i += 3) {
+        final x = leftGutter + (i / (hours.length - 1)) * chartW;
+        _drawWeatherIcon(canvas, hours[i].weatherCode, Offset(x - 6, 4));
+      }
+    }
 
     // 0. Daytime lift-hour shading (09:00-16:00) in 7-Day mode.
     if (show7Days) {
@@ -413,9 +423,12 @@ class _HourlyTrendPainter extends CustomPainter {
       );
     }
 
-    // 5. Metric line.
+    // 5. Smooth translucent area fill + Metric line.
     final linePath = Path();
+    final areaPath = Path();
     var started = false;
+    Offset? firstPt;
+    Offset? lastPt;
     final points = <Offset?>[];
     for (var i = 0; i < hours.length; i++) {
       final v = _valueOf(hours[i]);
@@ -428,10 +441,34 @@ class _HourlyTrendPainter extends CustomPainter {
       points.add(pt);
       if (!started) {
         linePath.moveTo(pt.dx, pt.dy);
+        areaPath.moveTo(pt.dx, topPad + chartH);
+        areaPath.lineTo(pt.dx, pt.dy);
+        firstPt = pt;
         started = true;
       } else {
         linePath.lineTo(pt.dx, pt.dy);
+        areaPath.lineTo(pt.dx, pt.dy);
       }
+      lastPt = pt;
+    }
+
+    if (started && firstPt != null && lastPt != null) {
+      areaPath.lineTo(lastPt.dx, topPad + chartH);
+      areaPath.close();
+      canvas.drawPath(
+        areaPath,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              accent.withValues(alpha: isDark ? 0.24 : 0.18),
+              accent.withValues(alpha: 0.0),
+            ],
+          ).createShader(
+            Rect.fromLTWH(leftGutter, topPad, chartW, chartH),
+          ),
+      );
     }
 
     canvas.drawPath(
@@ -571,6 +608,30 @@ class _HourlyTrendPainter extends CustomPainter {
       textAlign: align,
       textDirection: TextDirection.ltr,
     )..layout(minWidth: width, maxWidth: width);
+    tp.paint(canvas, offset);
+  }
+
+  void _drawWeatherIcon(Canvas canvas, int? code, Offset offset) {
+    final condition = WmoWeatherCondition.fromCode(code);
+    final icon = StatusPill.iconForWmoCondition(condition);
+    final iconColor = switch (condition) {
+      WmoWeatherCondition.clear => AppTheme.amberWarn,
+      WmoWeatherCondition.snow => AppTheme.iceCyan,
+      WmoWeatherCondition.rain || WmoWeatherCondition.sleet => AppTheme.iceCyan,
+      _ => labelColor.withValues(alpha: 0.85),
+    };
+    final tp = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(
+          fontSize: 12,
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          color: iconColor,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
     tp.paint(canvas, offset);
   }
 

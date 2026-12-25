@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../domain/models/travel_origin.dart';
 import '../theme/app_theme.dart';
 import '../view_models/app_state_view_model.dart';
-import 'atmospheric_glass.dart';
 
 /// Opens a frosted-glass modal bottom sheet to set or update the user's UK
 /// origin postcode.
@@ -86,9 +85,18 @@ class _PostcodePickerSheetState extends State<_PostcodePickerSheet> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + bottomInset),
-      child: FrostedGlassBar(
-        borderRadius: 26,
+      child: Container(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+        decoration: BoxDecoration(
+          color: isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          border: Border.all(
+            color: isDark
+                ? AppTheme.darkBorderSubtle
+                : AppTheme.lightBorderSubtle,
+            width: 1,
+          ),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,7 +162,7 @@ class _PostcodePickerSheetState extends State<_PostcodePickerSheet> {
                     ? AppTheme.abyssBg.withValues(alpha: 0.55)
                     : AppTheme.glacialSurfaceHigh.withValues(alpha: 0.65),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
                 ),
                 prefixIcon: Icon(
                   Icons.pin_drop_outlined,
@@ -170,7 +178,7 @@ class _PostcodePickerSheetState extends State<_PostcodePickerSheet> {
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
                   ),
                 ),
                 child: _isSaving

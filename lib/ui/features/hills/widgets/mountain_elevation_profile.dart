@@ -33,121 +33,107 @@ class MountainElevationProfile extends StatelessWidget {
     final summitTemp = summitSnap.tempC != null
         ? '${summitSnap.tempC!.toStringAsFixed(1)}°C'
         : '--';
-    final freezeText =
-        freezingLevelM != null ? 'Freeze ${freezingLevelM!.round()}m' : 'Freeze --';
-    final snowLineText = snowLine == null
-        ? null
-        : (snowLine!.estSnowLineM != null
-            ? 'Est. Snow Line ~${snowLine!.estSnowLineM}m'
-            : 'Est. Snow Line --');
     final snowLineColor = snowLine != null
         ? StatusPill.forSnowLineBand(snowLine!.band)
         : AppTheme.iceCyan;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          height: 158,
-          decoration: BoxDecoration(
-            color: isDark
-                ? AppTheme.abyssBg.withValues(alpha: 0.45)
-                : AppTheme.glacialSurfaceHigh.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: colors.outlineVariant.withValues(alpha: 0.8),
+    return Container(
+      height: 168,
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppTheme.abyssBg.withValues(alpha: 0.65)
+            : AppTheme.glacialSurfaceHigh.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.8),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          if (hill.pisteMapAsset != null)
+            Positioned.fill(
+              child: Image.asset(
+                hill.pisteMapAsset!,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                cacheWidth: 720,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          if (hill.pisteMapAsset != null)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xBD070C12)
+                      : const Color(0xC8EEF4F8),
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _ElevationSlopePainter(
+                baseElevationM: hill.baseElevationM,
+                summitElevationM: hill.summitElevationM,
+                freezingLevelM: freezingLevelM,
+                estSnowLineM: snowLine?.estSnowLineM?.toDouble(),
+                snowLineColor: snowLineColor,
+                isDark: isDark,
+              ),
             ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _ElevationSlopePainter(
-                    baseElevationM: hill.baseElevationM,
-                    summitElevationM: hill.summitElevationM,
-                    freezingLevelM: freezingLevelM,
-                    estSnowLineM: snowLine?.estSnowLineM?.toDouble(),
-                    snowLineColor: snowLineColor,
-                    isDark: isDark,
+          // Off-scale freezing level indicator when above summit
+          if (freezingLevelM != null && freezingLevelM! > hill.summitElevationM)
+            Positioned(
+              top: 10,
+              left: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.amberWarn.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                  border: Border.all(
+                    color: AppTheme.amberWarn.withValues(alpha: 0.55),
+                  ),
+                ),
+                child: Text(
+                  'Freeze ${freezingLevelM!.round()}m ↑',
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.amberWarn,
                   ),
                 ),
               ),
-              // Off-scale freezing level indicator when above summit
-              if (freezingLevelM != null &&
-                  freezingLevelM! > hill.summitElevationM)
-                Positioned(
-                  top: 10,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.amberWarn.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: AppTheme.amberWarn.withValues(alpha: 0.55),
-                      ),
-                    ),
-                    child: Text(
-                      'Freeze ${freezingLevelM!.round()}m ↑',
-                      style: AppTheme.telemetryStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.amberWarn,
-                      ),
-                    ),
-                  ),
-                ),
-              // Summit badge (top-right)
-              Positioned(
-                top: 10,
-                right: 12,
-                child: _EndpointChip(
-                  title: 'Summit ${hill.summitElevationM}m',
-                  temp: summitTemp,
-                  gust: summitSnap.gustMph,
-                  alignRight: true,
-                ),
-              ),
-              // Base badge (bottom-left)
-              Positioned(
-                bottom: 10,
-                left: 12,
-                child: _EndpointChip(
-                  title: 'Base ${hill.baseElevationM}m',
-                  temp: baseTemp,
-                  gust: baseSnap.gustMph,
-                  alignRight: false,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            StatusPill(
-              icon: Icons.thermostat_rounded,
-              label: freezeText,
-              color: (freezingLevelM != null &&
-                      freezingLevelM! <= hill.baseElevationM)
-                  ? AppTheme.iceCyan
-                  : AppTheme.amberWarn,
             ),
-            if (hill.category.isRealSnow && snowLineText != null)
-              StatusPill(
-                icon: Icons.ac_unit_rounded,
-                label: '$snowLineText • ${snowLine!.band.shortLabel}',
-                color: snowLineColor,
-              ),
-          ],
-        ),
-      ],
+          // Summit badge (top-right)
+          Positioned(
+            top: 10,
+            right: 12,
+            child: _EndpointChip(
+              title: 'Summit ${hill.summitElevationM}m',
+              temp: summitTemp,
+              gust: summitSnap.gustMph,
+              alignRight: true,
+            ),
+          ),
+          // Base badge (bottom-left)
+          Positioned(
+            bottom: 10,
+            left: 12,
+            child: _EndpointChip(
+              title: 'Base ${hill.baseElevationM}m',
+              temp: baseTemp,
+              gust: baseSnap.gustMph,
+              alignRight: false,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -174,7 +160,7 @@ class _EndpointChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: (isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface)
             .withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
@@ -304,12 +290,25 @@ class _ElevationSlopePainter extends CustomPainter {
       tp.paint(canvas, Offset(10, (fy - 13).clamp(4.0, size.height - 14)));
     }
     if (estSnowLineM != null) {
+      final sy = yForElev(estSnowLineM!);
       _drawDashedLine(
         canvas,
         size,
-        yForElev(estSnowLineM!),
+        sy,
         snowLineColor.withValues(alpha: 0.85),
       );
+      final slTp = TextPainter(
+        text: TextSpan(
+          text: '~Snow Line ${estSnowLineM!.round()}m',
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            color: snowLineColor,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      slTp.paint(canvas, Offset(10, (sy + 3).clamp(4.0, size.height - 14)));
     }
   }
 

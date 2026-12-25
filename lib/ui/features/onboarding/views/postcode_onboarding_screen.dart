@@ -100,11 +100,11 @@ class _PostcodeOnboardingScreenState extends State<PostcodeOnboardingScreen> {
                           index: 0,
                           child: AtmosphericGlassCard(
                             glowColor: AppTheme.iceCyan,
-                            borderRadius: 28,
+                            borderRadius: AppTheme.cardRadius,
                             child: AlpineCardBackdrop(
                               seedKey: 'scotsnow_onboarding_glenshee',
                               tintColor: AppTheme.iceCyan,
-                              borderRadius: 27,
+                              borderRadius: AppTheme.cardRadius - 0.5,
                               child: Padding(
                                 padding:
                                     const EdgeInsets.fromLTRB(24, 30, 24, 24),
@@ -115,7 +115,7 @@ class _PostcodeOnboardingScreenState extends State<PostcodeOnboardingScreen> {
                                     const Center(
                                       child: ScotSnowBrandLogo(
                                         size: 76,
-                                        borderRadius: 22,
+                                        borderRadius: 10,
                                       ),
                                     ),
                                     const SizedBox(height: 18),
@@ -184,8 +184,9 @@ class _PostcodeOnboardingScreenState extends State<PostcodeOnboardingScreen> {
                                             : AppTheme.glacialSurfaceHigh
                                                 .withValues(alpha: 0.6),
                                         border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
+                                          borderRadius: BorderRadius.circular(
+                                            AppTheme.buttonRadius,
+                                          ),
                                         ),
                                         prefixIcon: Icon(
                                           Icons.location_on_outlined,
@@ -206,8 +207,9 @@ class _PostcodeOnboardingScreenState extends State<PostcodeOnboardingScreen> {
                                           vertical: 15,
                                         ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(14),
+                                          borderRadius: BorderRadius.circular(
+                                            AppTheme.buttonRadius,
+                                          ),
                                         ),
                                       ),
                                       child: _isSubmitting

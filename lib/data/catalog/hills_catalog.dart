@@ -23,7 +23,8 @@ class HillsCatalog {
       totalLifts: 11,
       totalRuns: 32,
       websiteUrl: 'https://www.cairngormmountain.co.uk/',
-      snowReportUrl: 'https://www.cairngormmountain.co.uk/mountain-report/',
+      snowReportUrl:
+          'https://www.cairngormmountain.co.uk/weather-webcams/mountain-report/',
       facebookUrl: 'https://www.facebook.com/cairngormmountainscotlandltd/',
       instagramUrl: 'https://www.instagram.com/cairngormmountain/',
       logoUrl:
@@ -38,8 +39,7 @@ class HillsCatalog {
       saisUrl: 'https://www.sais.gov.uk/northern-cairngorms/',
       mwisUrl:
           'https://www.mwis.org.uk/forecasts/scottish/cairngorms-np-and-monadhliath',
-      metOfficeUrl:
-          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/east-highlands',
+      metOfficeUrl: 'https://weather.metoffice.gov.uk/forecast/gfjkvjeuz',
       webcams: [
         WebcamFeed(
           title: 'Base Station',
@@ -106,7 +106,7 @@ class HillsCatalog {
         routeName: 'B970 / Cairngorm Ski Road',
         gateName: 'Glenmore Snow Gate',
         statusSummary: 'Check Traffic Scotland & winter tyres above Glenmore',
-        trafficUrl: 'https://www.traffic.gov.scot/',
+        trafficUrl: 'https://www.traffic.gov.scot/traffic-cameras',
       ),
     ),
     SkiHill(
@@ -123,7 +123,7 @@ class HillsCatalog {
       totalLifts: 22,
       totalRuns: 36,
       websiteUrl: 'https://www.ski-glenshee.co.uk/',
-      snowReportUrl: 'https://www.ski-glenshee.co.uk/',
+      snowReportUrl: 'https://www.ski-glenshee.co.uk/Glenshee-Lift-Status',
       facebookUrl: 'https://www.facebook.com/GlensheeSkiCentre',
       instagramUrl: 'https://www.instagram.com/glenshee_ski_centre/',
       logoUrl: 'https://www.ski-glenshee.co.uk/apple-touch-icon.png',
@@ -136,8 +136,7 @@ class HillsCatalog {
       saisUrl: 'https://www.sais.gov.uk/southern-cairngorms/',
       mwisUrl:
           'https://www.mwis.org.uk/forecasts/scottish/southeastern-highlands',
-      metOfficeUrl:
-          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/east-highlands',
+      metOfficeUrl: 'https://weather.metoffice.gov.uk/forecast/gfjed570x',
       webcams: [
         WebcamFeed(
           title: 'Glenshee Live Slope Cam',
@@ -159,7 +158,7 @@ class HillsCatalog {
         routeName: 'A93 Cairnwell Pass',
         gateName: 'Spittal & Braemar Snow Gates',
         statusSummary: 'Check A93 Spittal & Braemar snow gates before travel',
-        trafficUrl: 'https://www.traffic.gov.scot/',
+        trafficUrl: 'https://www.traffic.gov.scot/traffic-cameras',
       ),
     ),
     SkiHill(
@@ -190,8 +189,7 @@ class HillsCatalog {
       saisRegionName: 'Glencoe',
       saisUrl: 'https://www.sais.gov.uk/glencoe/',
       mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/west-highlands',
-      metOfficeUrl:
-          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/west-highlands',
+      metOfficeUrl: 'https://weather.metoffice.gov.uk/forecast/gfhd4hnq0',
       webcams: [
         WebcamFeed(
           title: 'Flypaper & East Ridge',
@@ -264,7 +262,7 @@ class HillsCatalog {
         routeName: 'A82 Rannoch Moor',
         gateName: 'A82 Moorland Approach',
         statusSummary: 'Exposed to crosswinds & drifting over Rannoch Moor',
-        trafficUrl: 'https://www.traffic.gov.scot/',
+        trafficUrl: 'https://www.traffic.gov.scot/traffic-cameras',
       ),
     ),
     SkiHill(
@@ -295,14 +293,13 @@ class HillsCatalog {
       saisRegionName: 'Lochaber',
       saisUrl: 'https://www.sais.gov.uk/lochaber/',
       mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/west-highlands',
-      metOfficeUrl:
-          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/west-highlands',
+      metOfficeUrl: 'https://weather.metoffice.gov.uk/forecast/gfh7qfg88',
       webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'A82 / Torlundy Access Road',
         gateName: 'Torlundy Car Park',
         statusSummary: 'Low-level access to Gondola base',
-        trafficUrl: 'https://www.traffic.gov.scot/',
+        trafficUrl: 'https://www.traffic.gov.scot/traffic-cameras',
       ),
     ),
     SkiHill(
@@ -332,8 +329,7 @@ class HillsCatalog {
       saisUrl: 'https://www.sais.gov.uk/southern-cairngorms/',
       mwisUrl:
           'https://www.mwis.org.uk/forecasts/scottish/cairngorms-np-and-monadhliath',
-      metOfficeUrl:
-          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/east-highlands',
+      metOfficeUrl: 'https://weather.metoffice.gov.uk/forecast/gfjtmxtts',
       webcams: [
         WebcamFeed(
           title: 'Lecht Base & Penguin Slope',
@@ -350,7 +346,7 @@ class HillsCatalog {
         routeName: 'A939 Cock Bridge – Tomintoul',
         gateName: 'Cock Bridge & Tomintoul Gates',
         statusSummary: 'Check A939 snow gates before attempting the 20% hill',
-        trafficUrl: 'https://www.traffic.gov.scot/',
+        trafficUrl: 'https://www.traffic.gov.scot/traffic-cameras',
       ),
     ),
 

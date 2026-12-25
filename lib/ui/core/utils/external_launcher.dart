@@ -11,21 +11,21 @@ class ExternalLauncher {
     if (uri == null) return;
 
     try {
-      final launchedInApp = await launchUrl(
-        uri,
-        mode: LaunchMode.inAppBrowserView,
-      );
-      if (launchedInApp) return;
-    } catch (_) {
-      // Fall through to external application mode.
-    }
-
-    try {
       final launchedExternal = await launchUrl(
         uri,
         mode: LaunchMode.externalApplication,
       );
       if (launchedExternal) return;
+    } catch (_) {
+      // Fall through to in-app browser view.
+    }
+
+    try {
+      final launchedInApp = await launchUrl(
+        uri,
+        mode: LaunchMode.inAppBrowserView,
+      );
+      if (launchedInApp) return;
     } catch (_) {
       // Fall through to SnackBar.
     }

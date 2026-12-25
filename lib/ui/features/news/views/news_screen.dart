@@ -5,8 +5,8 @@ import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
+import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
-import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 
 enum _SocialPlatform {
   facebook('Facebook (All 14)'),
@@ -60,12 +60,12 @@ class _NewsScreenState extends State<NewsScreen> {
                 style: TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 10),
-              SegmentedButton<_SocialPlatform>(
+              InstrumentSegmentedBar<_SocialPlatform>(
                 segments: _SocialPlatform.values
-                    .map((p) => ButtonSegment(value: p, label: Text(p.label)))
+                    .map((p) => InstrumentSegment(value: p, label: p.label))
                     .toList(),
-                selected: {_platform},
-                onSelectionChanged: (s) => setState(() => _platform = s.first),
+                selected: _platform,
+                onSelected: (p) => setState(() => _platform = p),
               ),
               const SizedBox(height: 10),
               SizedBox(
@@ -110,9 +110,13 @@ class _NewsScreenState extends State<NewsScreen> {
                       children: [
                         Row(
                           children: [
-                            StatusPill(
-                              label: item.category,
-                              color: AppTheme.iceCyan,
+                            Text(
+                              '● ${item.category.toUpperCase()}',
+                              style: AppTheme.telemetryStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
                             const Spacer(),
                             Text(

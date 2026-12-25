@@ -8,6 +8,7 @@ import '../../../data/repositories/hills_repository.dart';
 import '../../../data/services/home_widget_service.dart';
 import '../../../data/services/lift_status_service.dart';
 import '../../../data/services/local_cache_service.dart';
+import '../../../data/services/met_office_warnings_service.dart';
 import '../../../data/services/offline_map_pack_service.dart';
 import '../../../data/services/postcode_travel_service.dart';
 import '../../../data/services/preferences_service.dart';
@@ -96,6 +97,7 @@ class AppStateViewModel extends ChangeNotifier {
     PostcodeTravelService? postcodeTravelService,
     SaisService? saisService,
     LiftStatusService? liftStatusService,
+    MetOfficeWarningsService? metOfficeWarningsService,
     LocalCacheService? localCacheService,
   })  : _postcodeTravelService = postcodeTravelService ??
             PostcodeTravelService(preferencesService: _preferencesService),
@@ -103,7 +105,9 @@ class AppStateViewModel extends ChangeNotifier {
         _hasExplicitSaisService = saisService != null,
         _localCacheService = localCacheService ?? LocalCacheService(),
         _liftStatusService = liftStatusService,
-        _hasExplicitLiftStatusService = liftStatusService != null {
+        _hasExplicitLiftStatusService = liftStatusService != null,
+        _metOfficeWarningsService = metOfficeWarningsService,
+        _hasExplicitMetOfficeService = metOfficeWarningsService != null {
     _favouriteIds = _preferencesService.getFavouriteIds().toSet();
     _customHillOrder = _preferencesService.getCustomHillOrder();
     _persistedOrigin = _preferencesService.getOriginPostcode();
@@ -132,11 +136,14 @@ class AppStateViewModel extends ChangeNotifier {
   final LocalCacheService _localCacheService;
   final LiftStatusService? _liftStatusService;
   final bool _hasExplicitLiftStatusService;
+  final MetOfficeWarningsService? _metOfficeWarningsService;
+  final bool _hasExplicitMetOfficeService;
 
   List<SkiHill> _hills = HillsCatalog.allHills;
   Map<String, HillCoverage> _coverageByHill = HillsCatalog.seedCoverage();
   Map<String, HillForecast> _forecastsByHill = const {};
   Map<String, SaisReport> _saisReportsByRegion = const {};
+  Map<String, List<MetOfficeWarning>> _metOfficeWarningsByRegion = const {};
   LiftStatusFeed? _liftStatusFeed;
   List<NewsItem> _newsItems = const [];
   List<WatchedWeekend> _watchedWeekends = const [];
@@ -278,6 +285,30 @@ class AppStateViewModel extends ChangeNotifier {
     return _saisReportsByRegion[region];
   }
 
+  List<MetOfficeWarning> metOfficeWarningsFor(SkiHill hill) {
+    final regionCode = MetOfficeWarningsService.regionCodeForHill(hill.id);
+    if (regionCode == null) return const [];
+    if (_qaPreset == QaSimulationPreset.stormLockout) {
+      final regionName =
+          MetOfficeWarningsService.regionNameForCode(regionCode) ?? 'Scotland';
+      return [
+        MetOfficeWarning(
+          title: 'Amber Warning of Snow & Wind ($regionName)',
+          summary:
+              'SIMULATED: Frequent snow showers and severe gales causing drifting over mountain passes.',
+          severity: MetOfficeSeverity.amber,
+          regionCode: regionCode,
+          regionName: regionName,
+          url: MetOfficeWarningsService.regionUrls[regionCode]!,
+        ),
+      ];
+    }
+    if (_qaPreset == QaSimulationPreset.brokenTelemetry) {
+      return const [];
+    }
+    return _metOfficeWarningsByRegion[regionCode] ?? const [];
+  }
+
   Future<void> initialize() async {
     final cachedSnapshot = await _hillsRepository.loadCachedSnapshot();
     if (cachedSnapshot != null) {
@@ -344,6 +375,7 @@ class AppStateViewModel extends ChangeNotifier {
       await Future.wait([
         _refreshSaisReports(),
         _refreshLiftStatus(),
+        _refreshMetOfficeWarnings(),
       ]);
       await _syncNativeWidgetAndAlerts(requestPermission: false);
     } catch (e) {
@@ -384,6 +416,21 @@ class AppStateViewModel extends ChangeNotifier {
       _liftStatusFeed = feed;
     } catch (_) {
       // Lift status is strictly best-effort; never fail refresh.
+    }
+  }
+
+  Future<void> _refreshMetOfficeWarnings() async {
+    final inFlutterTest =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (inFlutterTest && !_hasExplicitMetOfficeService) return;
+    try {
+      final service = _metOfficeWarningsService ?? MetOfficeWarningsService();
+      final warnings = await service.fetchAll();
+      if (warnings.isNotEmpty) {
+        _metOfficeWarningsByRegion = warnings;
+      }
+    } catch (_) {
+      // Met Office RSS is strictly best-effort; never fail refresh.
     }
   }
 
@@ -1280,20 +1327,33 @@ class AppStateViewModel extends ChangeNotifier {
     final gfs = makeModel('gfs', 'NOAA GFS', 0.95);
 
     final startDay = DateTime(now.year, now.month, now.day);
-    final daily = List<DailyMountainSummary>.generate(7, (i) {
+    final daily14 = List<DailyMountainSummary>.generate(14, (i) {
       final calmFuture = i == 2;
+      final dayVis = calmFuture ? SummitVisibility.good : visibility;
+      final dayLight = switch (dayVis) {
+        SummitVisibility.good => MountainLightState.bluebird,
+        SummitVisibility.patchy => MountainLightState.brightBroken,
+        SummitVisibility.poor => MountainLightState.clagWhiteout,
+        SummitVisibility.unknown => MountainLightState.flatLight,
+      };
       return DailyMountainSummary(
         date: startDay.add(Duration(days: i)),
-        ukmoSnowCm: ukmo.dailyCm[i],
-        ecmwfSnowCm: ecmwf.dailyCm[i],
-        gfsSnowCm: gfs.dailyCm[i],
+        ukmoSnowCm: i < 7 ? ukmo.dailyCm[i] : 0.0,
+        ecmwfSnowCm: i < 7 ? ecmwf.dailyCm[i] : 1.0,
+        gfsSnowCm: i < 7 ? gfs.dailyCm[i] : 1.0,
         minSummitTempC: summitTempC - (calmFuture ? 1.0 : 0.0),
         maxSummitGustMph: calmFuture ? 16.0 : summitGustMph,
         minFreezingLevelM: freezingLevelM,
         daylightFreezingLevelM: freezingLevelM,
-        visibility: calmFuture ? SummitVisibility.good : visibility,
+        visibility: dayVis,
+        lightState: dayLight,
+        dominantWeatherCode: calmFuture ? 1 : (snow72hCm >= 5.0 ? 75 : 2),
+        amPeakGustMph: calmFuture ? 16.0 : summitGustMph,
+        pmPeakGustMph: calmFuture ? 14.0 : (summitGustMph - 3).clamp(5.0, 95.0),
+        isExtendedOutlook: i >= 7,
       );
     });
+    final daily = daily14.sublist(0, 7);
 
     final resolvedPastSnow = past7dSnowfallCm ?? (snow72hCm * 1.15);
     final resolvedThawHrs = past7dThawHours ?? (summitTempC > 0 ? 28 : 4);
@@ -1337,6 +1397,9 @@ class AppStateViewModel extends ChangeNotifier {
         gfsSnowCm: snowPulse * 0.95,
         visibilityM: visibility == SummitVisibility.good ? 18000.0 : 3500.0,
         cloudCoverLowPct: visibility == SummitVisibility.good ? 15.0 : 60.0,
+        directRadiationWm2: visibility == SummitVisibility.good ? 260.0 : 45.0,
+        diffuseRadiationWm2: visibility == SummitVisibility.good ? 60.0 : 120.0,
+        sunshineDurationSec: visibility == SummitVisibility.good ? 3000.0 : 600.0,
       );
     });
     final next7dHourly = next14dHourly.sublist(0, 168);
@@ -1352,6 +1415,12 @@ class AppStateViewModel extends ChangeNotifier {
         gustMph: baseGustMph,
         weatherCode: 73,
         windDirectionDeg: windDir,
+        visibilityM: visibility == SummitVisibility.good ? 15000.0 : 2500.0,
+        cloudCoverLowPct: visibility == SummitVisibility.good ? 20.0 : 70.0,
+        cloudCoverPct: visibility == SummitVisibility.good ? 25.0 : 80.0,
+        directRadiationWm2: visibility == SummitVisibility.good ? 240.0 : 35.0,
+        diffuseRadiationWm2: visibility == SummitVisibility.good ? 70.0 : 110.0,
+        sunshineDurationSec: visibility == SummitVisibility.good ? 2700.0 : 400.0,
       ),
       summitCurrent: ElevationWeatherSnapshot(
         tempC: summitTempC,
@@ -1379,11 +1448,36 @@ class AppStateViewModel extends ChangeNotifier {
           SummitVisibility.unknown => null,
         },
         visibilityTier: visibility,
+        directRadiationWm2: switch (visibility) {
+          SummitVisibility.good => 280.0,
+          SummitVisibility.patchy => 95.0,
+          SummitVisibility.poor => 15.0,
+          SummitVisibility.unknown => null,
+        },
+        diffuseRadiationWm2: switch (visibility) {
+          SummitVisibility.good => 60.0,
+          SummitVisibility.patchy => 110.0,
+          SummitVisibility.poor => 85.0,
+          SummitVisibility.unknown => null,
+        },
+        sunshineDurationSec: switch (visibility) {
+          SummitVisibility.good => 3200.0,
+          SummitVisibility.patchy => 1200.0,
+          SummitVisibility.poor => 0.0,
+          SummitVisibility.unknown => null,
+        },
+        lightState: switch (visibility) {
+          SummitVisibility.good => MountainLightState.bluebird,
+          SummitVisibility.patchy => MountainLightState.brightBroken,
+          SummitVisibility.poor => MountainLightState.clagWhiteout,
+          SummitVisibility.unknown => MountainLightState.flatLight,
+        },
       ),
       currentFreezingLevelM: freezingLevelM,
       modelSnowDepthCm: 40.0,
       models: [ukmo, ecmwf, gfs],
       daily: daily,
+      daily14: daily14,
       next24Hours: next24Hours,
       next7dHourly: next7dHourly,
       next14dHourly: next14dHourly,

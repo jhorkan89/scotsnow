@@ -9,7 +9,6 @@ import 'package:scotsnow/data/services/open_meteo_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
 import 'package:scotsnow/main.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
-import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubHillsRepository extends HillsRepository {
@@ -61,8 +60,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // All 3 navigation destinations present inside floating frosted-glass dock.
-    expect(find.byType(FrostedGlassBar), findsOneWidget);
+    // All 3 navigation destinations present inside edge-to-edge bottom navigation bar.
+    expect(find.byKey(const ValueKey('bottom_nav_bar')), findsOneWidget);
     expect(find.text('Resorts'), findsWidgets);
     expect(find.text('Snow Forecast'), findsOneWidget);
     expect(find.text('Trip Planner'), findsOneWidget);
@@ -107,19 +106,26 @@ void main() {
     expect(find.text('Alerts & Links'), findsOneWidget);
     expect(find.text('Cams & Roads'), findsNothing);
 
-    // Navigate back, switch to Crisp Glacial Daylight theme, and verify About v1.6.1 via Drawer.
+    // Navigate back, switch to Daylight Snow theme via Drawer, and verify About v1.6.2 via Drawer.
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Switch to Daylight Snow theme'));
-    await tester.pumpAndSettle();
-    expect(appState.isDarkMode, isFalse);
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(Drawer).first, const Offset(0, -400));
+    await tester.tap(find.byKey(const ValueKey('drawer_theme_switch')));
+    await tester.pumpAndSettle();
+    expect(appState.isDarkMode, isFalse);
+    await tester.scrollUntilVisible(
+      find.text('Credits & Info'),
+      250,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Credits & Info'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ScotSnow v1.6.1'), findsOneWidget);
+    expect(find.textContaining('ScotSnow v1.6.2'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(find.text('postcodes.io'), findsOneWidget);

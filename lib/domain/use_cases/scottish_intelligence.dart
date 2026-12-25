@@ -72,9 +72,68 @@ class ScottishVisibilityAssessment {
   final int? cloudBaseM;
 }
 
+/// Rider-first light & cloud-inversion assessment built on the 4-state
+/// [MountainLightState] engine.
+class MountainLightAssessment {
+  const MountainLightAssessment({
+    required this.state,
+    required this.isCloudInversion,
+    required this.displayLabel,
+    required this.shortLabel,
+    required this.reason,
+  });
+
+  final MountainLightState state;
+  final bool isCloudInversion;
+  final String displayLabel;
+  final String shortLabel;
+  final String reason;
+}
+
 /// Pure, unit-tested Scottish mountain intelligence classifiers.
 class ScottishIntelligence {
   const ScottishIntelligence._();
+
+  static MountainLightAssessment evaluateLight({
+    required SkiHill hill,
+    required HillForecast forecast,
+  }) {
+    final summitState = forecast.currentSummitLightState;
+    final inversion = forecast.isCloudInversion;
+    final visM = forecast.summitCurrent.visibilityM;
+    final lowCloud = forecast.summitCurrent.cloudCoverLowPct;
+    final directRad = forecast.summitCurrent.directRadiationWm2;
+
+    if (inversion) {
+      return MountainLightAssessment(
+        state: summitState,
+        isCloudInversion: true,
+        displayLabel: 'Cloud Inversion',
+        shortLabel: 'Cloud Inversion',
+        reason:
+            'Valley clag or low cloud trapped near base (${hill.baseElevationM}m) while upper slopes (${hill.summitElevationM}m) sit in ${summitState.label}.',
+      );
+    }
+
+    final reason = switch (summitState) {
+      MountainLightState.bluebird =>
+        'High direct sun${directRad != null ? ' (${directRad.round()} W/m²)' : ''} and clear skies — crisp snow definition.',
+      MountainLightState.brightBroken =>
+        'Mixed sun and cloud giving decent surface contrast across the hill.',
+      MountainLightState.flatLight =>
+        'Overcast diffuse sky with low direct sun — pack high-contrast amber/rose goggles.',
+      MountainLightState.clagWhiteout =>
+        'Dense low cloud${visM != null ? ' (~${visM.round()}m vis)' : ''}${lowCloud != null ? ' • ${lowCloud.round()}% low cloud' : ''} — inside the cloud.',
+    };
+
+    return MountainLightAssessment(
+      state: summitState,
+      isCloudInversion: false,
+      displayLabel: summitState.label,
+      shortLabel: summitState.shortLabel,
+      reason: reason,
+    );
+  }
 
   static const _compassPoints = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 

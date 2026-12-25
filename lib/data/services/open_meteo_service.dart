@@ -30,9 +30,8 @@ class OpenMeteoService {
   final http.Client _client;
 
   static const String _baseHourlyVars =
-      'temperature_2m,apparent_temperature,snowfall,snow_depth,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,weather_code';
-  static const String _summitHourlyVars =
-      '$_baseHourlyVars,visibility,cloud_cover_low,cloud_cover,rain';
+      'temperature_2m,apparent_temperature,snowfall,snow_depth,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,weather_code,visibility,cloud_cover_low,cloud_cover,direct_radiation,diffuse_radiation,sunshine_duration';
+  static const String _summitHourlyVars = '$_baseHourlyVars,rain';
   static const String _models = 'ukmo_seamless,ecmwf_ifs025,gfs_seamless';
 
   Future<({String baseJson, String summitJson})> fetchRawBatches(
@@ -149,8 +148,7 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
     final currentIndex = _findFirstAtOrAfter(parsedTimes, currentHourFloor);
 
     final baseSnapshot = _snapshotAt(baseHourly, currentIndex);
-    final summitSnapshot =
-        _snapshotAt(summitHourly, currentIndex, includeVisibility: true);
+    final summitSnapshot = _snapshotAt(summitHourly, currentIndex);
 
     // Verified live: freezing_level_height_ukmo_seamless is populated ~58h,
     // ecmwf is null, gfs is 168h. Fall back from UKMO to GFS; keep null if missing.
@@ -202,14 +200,12 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       fallbackStartIndex: currentIndex,
     );
 
-    final daily = _computeDailySummaries(
+    final daily14 = _computeDailySummaries(
       parsedTimes: parsedTimes,
       todayUkDate: todayUkDate,
       summitHourly: summitHourly,
-      ukmoDaily: ukmoTotals.dailyCm,
-      ecmwfDaily: ecmwfTotals.dailyCm,
-      gfsDaily: gfsTotals.dailyCm,
     );
+    final daily = daily14.length > 7 ? daily14.sublist(0, 7) : daily14;
 
     final hasPastWindow =
         parsedTimes.any((t) => t != null && t.isBefore(todayUkDate));
@@ -270,6 +266,7 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
       modelSnowDepthCm: snowDepthM != null ? snowDepthM * 100.0 : null,
       models: [ukmoTotals, ecmwfTotals, gfsTotals],
       daily: daily,
+      daily14: daily14,
       next24Hours: next24Hours,
       next7dHourly: next7dHourly,
       next14dHourly: next14dHourly,
@@ -349,9 +346,8 @@ int _findFirstAtOrAfter(List<DateTime?> parsedTimes, DateTime target) {
 
 ElevationWeatherSnapshot _snapshotAt(
   Map<String, dynamic> hourly,
-  int idx, {
-  bool includeVisibility = false,
-}) {
+  int idx,
+) {
   final temp = _doubleAt(hourly['temperature_2m_ukmo_seamless'], idx) ??
       _doubleAt(hourly['temperature_2m_ecmwf_ifs025'], idx) ??
       _doubleAt(hourly['temperature_2m_gfs_seamless'], idx);
@@ -372,27 +368,43 @@ ElevationWeatherSnapshot _snapshotAt(
       _doubleAt(hourly['wind_direction_10m_ecmwf_ifs025'], idx) ??
       _doubleAt(hourly['wind_direction_10m_gfs_seamless'], idx);
 
-  double? visibilityM;
-  double? cloudCoverLowPct;
-  double? cloudCoverPct;
-  var visibilityTier = SummitVisibility.unknown;
+  // Verified live: visibility_ecmwf_ifs025 is 100% null; fall back UKMO -> GFS.
+  final visibilityM = _doubleAt(hourly['visibility_ukmo_seamless'], idx) ??
+      _doubleAt(hourly['visibility_gfs_seamless'], idx) ??
+      _doubleAt(hourly['visibility_ecmwf_ifs025'], idx);
+  final cloudCoverLowPct =
+      _doubleAt(hourly['cloud_cover_low_ukmo_seamless'], idx) ??
+          _doubleAt(hourly['cloud_cover_low_ecmwf_ifs025'], idx) ??
+          _doubleAt(hourly['cloud_cover_low_gfs_seamless'], idx);
+  final cloudCoverPct = _doubleAt(hourly['cloud_cover_ukmo_seamless'], idx) ??
+      _doubleAt(hourly['cloud_cover_ecmwf_ifs025'], idx) ??
+      _doubleAt(hourly['cloud_cover_gfs_seamless'], idx);
+  final directRad =
+      _doubleAt(hourly['direct_radiation_ukmo_seamless'], idx) ??
+          _doubleAt(hourly['direct_radiation_ecmwf_ifs025'], idx) ??
+          _doubleAt(hourly['direct_radiation_gfs_seamless'], idx);
+  final diffuseRad =
+      _doubleAt(hourly['diffuse_radiation_ukmo_seamless'], idx) ??
+          _doubleAt(hourly['diffuse_radiation_ecmwf_ifs025'], idx) ??
+          _doubleAt(hourly['diffuse_radiation_gfs_seamless'], idx);
+  final sunshineSec =
+      _doubleAt(hourly['sunshine_duration_ukmo_seamless'], idx) ??
+          _doubleAt(hourly['sunshine_duration_ecmwf_ifs025'], idx) ??
+          _doubleAt(hourly['sunshine_duration_gfs_seamless'], idx);
 
-  if (includeVisibility) {
-    // Verified live: visibility_ecmwf_ifs025 is 100% null; fall back UKMO -> GFS.
-    visibilityM = _doubleAt(hourly['visibility_ukmo_seamless'], idx) ??
-        _doubleAt(hourly['visibility_gfs_seamless'], idx);
-    cloudCoverLowPct =
-        _doubleAt(hourly['cloud_cover_low_ukmo_seamless'], idx) ??
-            _doubleAt(hourly['cloud_cover_low_ecmwf_ifs025'], idx) ??
-            _doubleAt(hourly['cloud_cover_low_gfs_seamless'], idx);
-    cloudCoverPct = _doubleAt(hourly['cloud_cover_ukmo_seamless'], idx) ??
-        _doubleAt(hourly['cloud_cover_ecmwf_ifs025'], idx) ??
-        _doubleAt(hourly['cloud_cover_gfs_seamless'], idx);
-    visibilityTier = SummitVisibility.classify(
-      visibilityM: visibilityM,
-      cloudCoverLowPct: cloudCoverLowPct,
-    );
-  }
+  final visibilityTier = SummitVisibility.classify(
+    visibilityM: visibilityM,
+    cloudCoverLowPct: cloudCoverLowPct,
+  );
+  final lightState = MountainLightState.classify(
+    directRadiationWm2: directRad,
+    diffuseRadiationWm2: diffuseRad,
+    sunshineDurationSec: sunshineSec,
+    cloudCoverLowPct: cloudCoverLowPct,
+    cloudCoverPct: cloudCoverPct,
+    visibilityM: visibilityM,
+    weatherCode: code,
+  );
 
   return ElevationWeatherSnapshot(
     tempC: temp,
@@ -405,6 +417,10 @@ ElevationWeatherSnapshot _snapshotAt(
     cloudCoverLowPct: cloudCoverLowPct,
     cloudCoverPct: cloudCoverPct,
     visibilityTier: visibilityTier,
+    directRadiationWm2: directRad,
+    diffuseRadiationWm2: diffuseRad,
+    sunshineDurationSec: sunshineSec,
+    lightState: lightState,
   );
 }
 
@@ -470,12 +486,28 @@ List<DailyMountainSummary> _computeDailySummaries({
   required List<DateTime?> parsedTimes,
   required DateTime todayUkDate,
   required Map<String, dynamic> summitHourly,
-  required List<double> ukmoDaily,
-  required List<double> ecmwfDaily,
-  required List<double> gfsDaily,
 }) {
+  final ukmoSeries = summitHourly['snowfall_ukmo_seamless'] as List<dynamic>?;
+  final ecmwfSeries = summitHourly['snowfall_ecmwf_ifs025'] as List<dynamic>?;
+  final gfsSeries = summitHourly['snowfall_gfs_seamless'] as List<dynamic>?;
+
+  final ukmoDaily = List<double>.filled(14, 0.0);
+  final ecmwfDaily = List<double>.filled(14, 0.0);
+  final gfsDaily = List<double>.filled(14, 0.0);
+
+  for (var i = 0; i < parsedTimes.length; i++) {
+    final t = parsedTimes[i];
+    if (t == null || t.isBefore(todayUkDate)) continue;
+    final dayIdx =
+        DateTime.utc(t.year, t.month, t.day).difference(todayUkDate).inDays;
+    if (dayIdx < 0 || dayIdx >= 14) continue;
+    ukmoDaily[dayIdx] += _doubleAt(ukmoSeries, i) ?? 0.0;
+    ecmwfDaily[dayIdx] += _doubleAt(ecmwfSeries, i) ?? 0.0;
+    gfsDaily[dayIdx] += _doubleAt(gfsSeries, i) ?? 0.0;
+  }
+
   final summaries = <DailyMountainSummary>[];
-  for (var day = 0; day < 7; day++) {
+  for (var day = 0; day < 14; day++) {
     final date = DateTime.utc(
       todayUkDate.year,
       todayUkDate.month,
@@ -484,6 +516,8 @@ List<DailyMountainSummary> _computeDailySummaries({
 
     double? minTemp;
     double? maxGust;
+    double? amPeakGust;
+    double? pmPeakGust;
     double? minFreeze;
     var freezeSum = 0.0;
     var freezeCount = 0;
@@ -491,6 +525,16 @@ List<DailyMountainSummary> _computeDailySummaries({
     var visCount = 0;
     var lowCloudSum = 0.0;
     var lowCloudCount = 0;
+    var totalCloudSum = 0.0;
+    var totalCloudCount = 0;
+    var directRadSum = 0.0;
+    var directRadCount = 0;
+    var diffuseRadSum = 0.0;
+    var diffuseRadCount = 0;
+    var sunshineSum = 0.0;
+    var sunshineCount = 0;
+    int? middayCode;
+    int? maxCode;
 
     for (var i = 0; i < parsedTimes.length; i++) {
       final tStamp = parsedTimes[i];
@@ -511,7 +555,15 @@ List<DailyMountainSummary> _computeDailySummaries({
       final g = _doubleAt(summitHourly['wind_gusts_10m_ukmo_seamless'], i) ??
           _doubleAt(summitHourly['wind_gusts_10m_ecmwf_ifs025'], i) ??
           _doubleAt(summitHourly['wind_gusts_10m_gfs_seamless'], i);
-      if (g != null && (maxGust == null || g > maxGust)) maxGust = g;
+      if (g != null) {
+        if (maxGust == null || g > maxGust) maxGust = g;
+        if (tStamp.hour <= 12 && (amPeakGust == null || g > amPeakGust)) {
+          amPeakGust = g;
+        }
+        if (tStamp.hour >= 13 && (pmPeakGust == null || g > pmPeakGust)) {
+          pmPeakGust = g;
+        }
+      }
 
       final f =
           _doubleAt(summitHourly['freezing_level_height_ukmo_seamless'], i) ??
@@ -523,7 +575,8 @@ List<DailyMountainSummary> _computeDailySummaries({
       }
 
       final v = _doubleAt(summitHourly['visibility_ukmo_seamless'], i) ??
-          _doubleAt(summitHourly['visibility_gfs_seamless'], i);
+          _doubleAt(summitHourly['visibility_gfs_seamless'], i) ??
+          _doubleAt(summitHourly['visibility_ecmwf_ifs025'], i);
       if (v != null) {
         visSum += v;
         visCount++;
@@ -537,12 +590,76 @@ List<DailyMountainSummary> _computeDailySummaries({
         lowCloudSum += lc;
         lowCloudCount++;
       }
+
+      final tc = _doubleAt(summitHourly['cloud_cover_ukmo_seamless'], i) ??
+          _doubleAt(summitHourly['cloud_cover_ecmwf_ifs025'], i) ??
+          _doubleAt(summitHourly['cloud_cover_gfs_seamless'], i);
+      if (tc != null) {
+        totalCloudSum += tc;
+        totalCloudCount++;
+      }
+
+      final dr =
+          _doubleAt(summitHourly['direct_radiation_ukmo_seamless'], i) ??
+              _doubleAt(summitHourly['direct_radiation_ecmwf_ifs025'], i) ??
+              _doubleAt(summitHourly['direct_radiation_gfs_seamless'], i);
+      if (dr != null) {
+        directRadSum += dr;
+        directRadCount++;
+      }
+
+      final dfr =
+          _doubleAt(summitHourly['diffuse_radiation_ukmo_seamless'], i) ??
+              _doubleAt(summitHourly['diffuse_radiation_ecmwf_ifs025'], i) ??
+              _doubleAt(summitHourly['diffuse_radiation_gfs_seamless'], i);
+      if (dfr != null) {
+        diffuseRadSum += dfr;
+        diffuseRadCount++;
+      }
+
+      final ss =
+          _doubleAt(summitHourly['sunshine_duration_ukmo_seamless'], i) ??
+              _doubleAt(summitHourly['sunshine_duration_ecmwf_ifs025'], i) ??
+              _doubleAt(summitHourly['sunshine_duration_gfs_seamless'], i);
+      if (ss != null) {
+        sunshineSum += ss;
+        sunshineCount++;
+      }
+
+      final wCode =
+          (_doubleAt(summitHourly['weather_code_ukmo_seamless'], i) ??
+                  _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], i) ??
+                  _doubleAt(summitHourly['weather_code_gfs_seamless'], i))
+              ?.round();
+      if (wCode != null) {
+        if (tStamp.hour == 12) middayCode = wCode;
+        if (maxCode == null || wCode > maxCode) maxCode = wCode;
+      }
     }
 
+    final avgVis = visCount > 0 ? visSum / visCount : null;
+    final avgLowCloud = lowCloudCount > 0 ? lowCloudSum / lowCloudCount : null;
+    final avgTotalCloud =
+        totalCloudCount > 0 ? totalCloudSum / totalCloudCount : null;
+    final avgDirectRad =
+        directRadCount > 0 ? directRadSum / directRadCount : null;
+    final avgDiffuseRad =
+        diffuseRadCount > 0 ? diffuseRadSum / diffuseRadCount : null;
+    final avgSunshine = sunshineCount > 0 ? sunshineSum / sunshineCount : null;
+    final dominantCode = middayCode ?? maxCode;
+
     final daylightVisibility = SummitVisibility.classify(
-      visibilityM: visCount > 0 ? visSum / visCount : null,
-      cloudCoverLowPct:
-          lowCloudCount > 0 ? lowCloudSum / lowCloudCount : null,
+      visibilityM: avgVis,
+      cloudCoverLowPct: avgLowCloud,
+    );
+    final daylightLight = MountainLightState.classify(
+      directRadiationWm2: avgDirectRad,
+      diffuseRadiationWm2: avgDiffuseRad,
+      sunshineDurationSec: avgSunshine,
+      cloudCoverLowPct: avgLowCloud,
+      cloudCoverPct: avgTotalCloud,
+      visibilityM: avgVis,
+      weatherCode: dominantCode,
     );
 
     summaries.add(
@@ -557,6 +674,11 @@ List<DailyMountainSummary> _computeDailySummaries({
         daylightFreezingLevelM:
             freezeCount > 0 ? freezeSum / freezeCount : null,
         visibility: daylightVisibility,
+        lightState: daylightLight,
+        dominantWeatherCode: dominantCode,
+        amPeakGustMph: amPeakGust,
+        pmPeakGustMph: pmPeakGust,
+        isExtendedOutlook: day >= 7,
       ),
     );
   }
@@ -836,20 +958,62 @@ HourlyForecastPoint _buildHourlyPoint(
           _doubleAt(summitHourly['wind_direction_10m_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['wind_direction_10m_gfs_seamless'], idx);
   final visibilityM = _doubleAt(summitHourly['visibility_ukmo_seamless'], idx) ??
-      _doubleAt(summitHourly['visibility_gfs_seamless'], idx);
+      _doubleAt(summitHourly['visibility_gfs_seamless'], idx) ??
+      _doubleAt(summitHourly['visibility_ecmwf_ifs025'], idx);
   final cloudLowPct =
       _doubleAt(summitHourly['cloud_cover_low_ukmo_seamless'], idx) ??
           _doubleAt(summitHourly['cloud_cover_low_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['cloud_cover_low_gfs_seamless'], idx);
+  final cloudPct = _doubleAt(summitHourly['cloud_cover_ukmo_seamless'], idx) ??
+      _doubleAt(summitHourly['cloud_cover_ecmwf_ifs025'], idx) ??
+      _doubleAt(summitHourly['cloud_cover_gfs_seamless'], idx);
+  final directRad =
+      _doubleAt(summitHourly['direct_radiation_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['direct_radiation_ecmwf_ifs025'], idx) ??
+          _doubleAt(summitHourly['direct_radiation_gfs_seamless'], idx);
+  final diffuseRad =
+      _doubleAt(summitHourly['diffuse_radiation_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['diffuse_radiation_ecmwf_ifs025'], idx) ??
+          _doubleAt(summitHourly['diffuse_radiation_gfs_seamless'], idx);
+  final sunshineSec =
+      _doubleAt(summitHourly['sunshine_duration_ukmo_seamless'], idx) ??
+          _doubleAt(summitHourly['sunshine_duration_ecmwf_ifs025'], idx) ??
+          _doubleAt(summitHourly['sunshine_duration_gfs_seamless'], idx);
+
+  final baseVisibilityM = _doubleAt(baseHourly['visibility_ukmo_seamless'], idx) ??
+      _doubleAt(baseHourly['visibility_gfs_seamless'], idx) ??
+      _doubleAt(baseHourly['visibility_ecmwf_ifs025'], idx);
+  final baseCloudLowPct =
+      _doubleAt(baseHourly['cloud_cover_low_ukmo_seamless'], idx) ??
+          _doubleAt(baseHourly['cloud_cover_low_ecmwf_ifs025'], idx) ??
+          _doubleAt(baseHourly['cloud_cover_low_gfs_seamless'], idx);
+  final baseCloudPct = _doubleAt(baseHourly['cloud_cover_ukmo_seamless'], idx) ??
+      _doubleAt(baseHourly['cloud_cover_ecmwf_ifs025'], idx) ??
+      _doubleAt(baseHourly['cloud_cover_gfs_seamless'], idx);
+  final baseDirectRad =
+      _doubleAt(baseHourly['direct_radiation_ukmo_seamless'], idx) ??
+          _doubleAt(baseHourly['direct_radiation_ecmwf_ifs025'], idx) ??
+          _doubleAt(baseHourly['direct_radiation_gfs_seamless'], idx);
+  final baseDiffuseRad =
+      _doubleAt(baseHourly['diffuse_radiation_ukmo_seamless'], idx) ??
+          _doubleAt(baseHourly['diffuse_radiation_ecmwf_ifs025'], idx) ??
+          _doubleAt(baseHourly['diffuse_radiation_gfs_seamless'], idx);
+  final baseSunshineSec =
+      _doubleAt(baseHourly['sunshine_duration_ukmo_seamless'], idx) ??
+          _doubleAt(baseHourly['sunshine_duration_ecmwf_ifs025'], idx) ??
+          _doubleAt(baseHourly['sunshine_duration_gfs_seamless'], idx);
+  final baseCode = (_doubleAt(baseHourly['weather_code_ukmo_seamless'], idx) ??
+          _doubleAt(baseHourly['weather_code_ecmwf_ifs025'], idx) ??
+          _doubleAt(baseHourly['weather_code_gfs_seamless'], idx))
+      ?.round();
+
   final rainMm = _doubleAt(summitHourly['rain_ukmo_seamless'], idx) ??
       _doubleAt(summitHourly['rain_ecmwf_ifs025'], idx) ??
       _doubleAt(summitHourly['rain_gfs_seamless'], idx);
   final code = (_doubleAt(summitHourly['weather_code_ukmo_seamless'], idx) ??
           _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['weather_code_gfs_seamless'], idx) ??
-          _doubleAt(baseHourly['weather_code_ukmo_seamless'], idx) ??
-          _doubleAt(baseHourly['weather_code_ecmwf_ifs025'], idx) ??
-          _doubleAt(baseHourly['weather_code_gfs_seamless'], idx))
+          baseCode)
       ?.round();
 
   final uSnow = _doubleAt(summitHourly['snowfall_ukmo_seamless'], idx);
@@ -885,5 +1049,16 @@ HourlyForecastPoint _buildHourlyPoint(
     visibilityM: visibilityM,
     cloudCoverLowPct: cloudLowPct,
     rainMm: rainMm,
+    cloudCoverPct: cloudPct,
+    directRadiationWm2: directRad,
+    diffuseRadiationWm2: diffuseRad,
+    sunshineDurationSec: sunshineSec,
+    baseVisibilityM: baseVisibilityM,
+    baseCloudCoverLowPct: baseCloudLowPct,
+    baseCloudCoverPct: baseCloudPct,
+    baseDirectRadiationWm2: baseDirectRad,
+    baseDiffuseRadiationWm2: baseDiffuseRad,
+    baseSunshineDurationSec: baseSunshineSec,
+    baseWeatherCode: baseCode,
   );
 }
