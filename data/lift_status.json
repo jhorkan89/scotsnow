@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T11:13:06Z",
+  "updatedAt": "2026-12-25T12:07:39Z",
   "resorts": {
     "cairngorm": {
       "liftsOpen": 0,
@@ -34,7 +34,7 @@
       "liftsTotal": 14,
       "runsOpen": 0,
       "status": "Closed",
-      "note": "Awaiting live winter report"
+      "note": ""
     }
   }
 }
