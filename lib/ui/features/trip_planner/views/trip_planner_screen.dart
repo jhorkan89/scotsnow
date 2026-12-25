@@ -127,7 +127,10 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         StatusPill(
                           icon: _showNextWeekend
@@ -140,16 +143,13 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                               ? AppTheme.powderViolet
                               : AppTheme.iceCyan,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Scored on 48h build-up + 09:00–16:00 lift hours',
-                            style: AppTheme.bodyStyle(
-                              fontSize: 11.5,
-                              color: colors.onSurfaceVariant,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                        Text(
+                          'Scored on pre-weekend snowpack + 09:00–16:00 lift hours',
+                          style: AppTheme.bodyStyle(
+                            fontSize: 11.5,
+                            color: colors.onSurfaceVariant,
                           ),
+                          softWrap: true,
                         ),
                       ],
                     ),
@@ -157,10 +157,13 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                 ),
               ),
               Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
-                  itemCount: evaluations.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                child: RefreshIndicator(
+                  onRefresh: () => vm.refresh(forceRefresh: true),
+                  child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+                    itemCount: evaluations.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, idx) {
                     final eval = evaluations[idx];
                     final verdictColor = _verdictColor(eval.verdict);
@@ -256,8 +259,8 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                                   StatusPill(
                                     icon: Icons.ac_unit_rounded,
                                     label:
-                                        '48h Build-Up: ${eval.buildUp48hCm.toStringAsFixed(1)} cm',
-                                    color: eval.buildUp48hCm >= 5
+                                        'Week Build-Up: ${eval.weekBuildUpCm.toStringAsFixed(1)} cm',
+                                    color: eval.weekBuildUpCm >= 5
                                         ? AppTheme.iceCyan
                                         : AppTheme.frostSlate,
                                   ),
@@ -273,8 +276,9 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                                   if (eval.avgDaytimeFreezeM != null)
                                     StatusPill(
                                       icon: Icons.thermostat_rounded,
-                                      label:
-                                          'Freeze ${eval.avgDaytimeFreezeM!.round()}m',
+                                      label: TripPlannerEngine.formatFreezingLevel(
+                                        eval.avgDaytimeFreezeM,
+                                      ),
                                       color: AppTheme.frostSlate,
                                     ),
                                 ],
@@ -317,6 +321,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                       ),
                     );
                   },
+                ),
                 ),
               ),
             ],

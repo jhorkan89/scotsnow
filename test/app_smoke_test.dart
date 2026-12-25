@@ -68,6 +68,7 @@ void main() {
     expect(find.text('Trip Planner'), findsOneWidget);
     expect(find.text('Weather Radar'), findsNothing);
     expect(find.text('News'), findsNothing);
+    expect(find.text('Favourites'), findsNothing);
 
     // Filter to Club Hills and verify Weardale appears.
     await tester.tap(find.text('Club Hills'));
@@ -82,14 +83,12 @@ void main() {
     expect(find.text('Forecast'), findsOneWidget);
     expect(find.text('Lifts & Map'), findsOneWidget);
     expect(find.text('Cams & Roads'), findsOneWidget);
-    expect(find.text('Socials & Alerts'), findsOneWidget);
+    expect(find.text('Alerts & Links'), findsOneWidget);
 
     await tester.tap(find.text('Lifts & Map'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('2 lifts • 3 runs total. Live lift scraping arrives in Phase 2.'),
-      findsOneWidget,
-    );
+    expect(find.text('2 lifts • 3 runs total.'), findsOneWidget);
+    expect(find.textContaining('Phase 2'), findsNothing);
 
     // Navigate back, filter to Dry Slopes, and verify 3-tab detail view.
     await tester.pageBack();
@@ -105,18 +104,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Forecast'), findsOneWidget);
     expect(find.text('Venue & Map'), findsOneWidget);
-    expect(find.text('Socials & Alerts'), findsOneWidget);
+    expect(find.text('Alerts & Links'), findsOneWidget);
     expect(find.text('Cams & Roads'), findsNothing);
 
-    // Navigate back, switch to Crisp Glacial Daylight theme, and verify About v1.5.1.
+    // Navigate back, switch to Crisp Glacial Daylight theme, and verify About v1.6.1 via Drawer.
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Switch to Daylight Snow theme'));
     await tester.pumpAndSettle();
     expect(appState.isDarkMode, isFalse);
-    await tester.tap(find.byTooltip('Data Sources & Credits'));
+    await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ScotSnow v1.6.0'), findsOneWidget);
+    await tester.drag(find.byType(Drawer).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Credits & Info'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ScotSnow v1.6.1'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(find.text('postcodes.io'), findsOneWidget);

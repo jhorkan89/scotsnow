@@ -307,6 +307,7 @@ class HourlyForecastPoint {
     this.gfsSnowCm,
     this.visibilityM,
     this.cloudCoverLowPct,
+    this.rainMm,
   });
 
   final DateTime time;
@@ -322,6 +323,7 @@ class HourlyForecastPoint {
   final double? gfsSnowCm;
   final double? visibilityM;
   final double? cloudCoverLowPct;
+  final double? rainMm;
 }
 
 /// Past 48-hour (`< now`) weather summary for surface condition classification.
@@ -437,6 +439,7 @@ class HillForecast {
     this.next24Hours = const [],
     this.next7dHourly = const [],
     this.next14dHourly = const [],
+    this.past7dHourly = const [],
     this.recentSnowTrend,
     this.past48h,
     this.hasPrecipNext24h = false,
@@ -453,6 +456,7 @@ class HillForecast {
   final List<HourlyForecastPoint> next24Hours;
   final List<HourlyForecastPoint> next7dHourly;
   final List<HourlyForecastPoint> next14dHourly;
+  final List<HourlyForecastPoint> past7dHourly;
   final RecentSnowTrend? recentSnowTrend;
   final Past48hSummary? past48h;
   final bool hasPrecipNext24h;

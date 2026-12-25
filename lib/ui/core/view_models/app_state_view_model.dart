@@ -25,8 +25,7 @@ import '../../../domain/use_cases/watched_weekend_evaluator.dart';
 enum HillFilterMode {
   resorts('Resorts'),
   clubHills('Club Hills'),
-  drySlopes('Dry Slopes'),
-  favourites('Favourites');
+  drySlopes('Dry Slopes');
 
   const HillFilterMode(this.label);
   final String label;
@@ -35,7 +34,8 @@ enum HillFilterMode {
 enum HillSortMode {
   bestConditions('Best Conditions'),
   incomingSnow('Incoming Snow (72h)'),
-  nearest('Nearest');
+  shortestDrive('Shortest Drive'),
+  customOrder('Custom Order');
 
   const HillSortMode(this.label);
   final String label;
@@ -105,6 +105,7 @@ class AppStateViewModel extends ChangeNotifier {
         _liftStatusService = liftStatusService,
         _hasExplicitLiftStatusService = liftStatusService != null {
     _favouriteIds = _preferencesService.getFavouriteIds().toSet();
+    _customHillOrder = _preferencesService.getCustomHillOrder();
     _persistedOrigin = _preferencesService.getOriginPostcode();
     _persistedOnboardingCompleted =
         _preferencesService.getHasCompletedOnboarding();
@@ -141,6 +142,7 @@ class AppStateViewModel extends ChangeNotifier {
   List<WatchedWeekend> _watchedWeekends = const [];
 
   late Set<String> _favouriteIds;
+  late List<String> _customHillOrder;
   TravelOrigin? _persistedOrigin;
   bool _persistedOnboardingCompleted = false;
   Map<String, RouteEstimate> _routeEstimates = const {};
@@ -718,6 +720,51 @@ class AppStateViewModel extends ChangeNotifier {
     return _buildSummary(hill);
   }
 
+  Future<void> reorderVisibleHills(
+    int oldIndex,
+    int newIndex, {
+    bool adjustForRemoval = true,
+  }) async {
+    final visible = filteredAndSortedHills.map((e) => e.hill.id).toList();
+    if (oldIndex < 0 ||
+        oldIndex >= visible.length ||
+        newIndex < 0 ||
+        newIndex > visible.length) {
+      return;
+    }
+    var targetIndex = newIndex;
+    if (adjustForRemoval && oldIndex < targetIndex) {
+      targetIndex -= 1;
+    }
+    if (targetIndex >= visible.length) {
+      targetIndex = visible.length - 1;
+    }
+    final moved = visible.removeAt(oldIndex);
+    visible.insert(targetIndex, moved);
+
+    final baseOrder = _customHillOrder.isNotEmpty
+        ? List<String>.from(_customHillOrder)
+        : _hills.map((h) => h.id).toList();
+    for (final id in _hills.map((h) => h.id)) {
+      if (!baseOrder.contains(id)) {
+        baseOrder.add(id);
+      }
+    }
+    final visibleSet = visible.toSet();
+    var visibleCursor = 0;
+    final updated = <String>[];
+    for (final id in baseOrder) {
+      if (visibleSet.contains(id)) {
+        updated.add(visible[visibleCursor++]);
+      } else {
+        updated.add(id);
+      }
+    }
+    _customHillOrder = updated;
+    await _preferencesService.setCustomHillOrder(_customHillOrder);
+    notifyListeners();
+  }
+
   List<HillSummaryItem> get filteredAndSortedHills {
     final filtered = _hills.where((hill) {
       switch (_filterMode) {
@@ -727,12 +774,33 @@ class AppStateViewModel extends ChangeNotifier {
           return hill.category == HillCategory.clubHills;
         case HillFilterMode.drySlopes:
           return hill.category == HillCategory.drySlopes;
-        case HillFilterMode.favourites:
-          return _favouriteIds.contains(hill.id);
       }
     }).map(_buildSummary).toList();
 
+    if (_sortMode == HillSortMode.customOrder) {
+      final orderMap = <String, int>{
+        for (var i = 0; i < _customHillOrder.length; i++) _customHillOrder[i]: i,
+      };
+      final catalogOrder = <String, int>{
+        for (var i = 0; i < _hills.length; i++) _hills[i].id: i,
+      };
+      filtered.sort((a, b) {
+        final idxA = orderMap[a.hill.id];
+        final idxB = orderMap[b.hill.id];
+        if (idxA != null && idxB != null) return idxA.compareTo(idxB);
+        if (idxA != null) return -1;
+        if (idxB != null) return 1;
+        return (catalogOrder[a.hill.id] ?? 0)
+            .compareTo(catalogOrder[b.hill.id] ?? 0);
+      });
+      return filtered;
+    }
+
     filtered.sort((a, b) {
+      // Pin to Top: starred hills always float to the top of their current tab.
+      if (a.isFavourite != b.isFavourite) {
+        return a.isFavourite ? -1 : 1;
+      }
       switch (_sortMode) {
         case HillSortMode.bestConditions:
           final rankCmp = b.assessment.verdictRank.compareTo(
@@ -744,10 +812,14 @@ class AppStateViewModel extends ChangeNotifier {
           final snowB = b.forecast?.consensus72hSnowCm ?? 0.0;
           final snowA = a.forecast?.consensus72hSnowCm ?? 0.0;
           return snowB.compareTo(snowA);
-        case HillSortMode.nearest:
-          final distA = a.assessment.distanceMiles ?? 999999;
-          final distB = b.assessment.distanceMiles ?? 999999;
-          return distA.compareTo(distB);
+        case HillSortMode.shortestDrive:
+          final minsA = routeEstimateFor(a.hill.id)?.durationMinutes ??
+              ((a.assessment.distanceMiles ?? 999999) * 2);
+          final minsB = routeEstimateFor(b.hill.id)?.durationMinutes ??
+              ((b.assessment.distanceMiles ?? 999999) * 2);
+          return minsA.compareTo(minsB);
+        case HillSortMode.customOrder:
+          return 0;
       }
     });
 

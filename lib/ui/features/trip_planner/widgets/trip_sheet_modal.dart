@@ -142,7 +142,7 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                   ),
                                   StatusPill(
                                     label:
-                                        '48h Build-Up: ${eval.buildUp48hCm.toStringAsFixed(1)} cm',
+                                        'Week Build-Up: ${eval.weekBuildUpCm.toStringAsFixed(1)} cm',
                                     color: AppTheme.iceCyan,
                                   ),
                                 ],
@@ -469,7 +469,7 @@ class _DaySummaryTile extends StatelessWidget {
             ),
           ),
           Text(
-            'Freeze: ${breakdown.avgFreezeM != null ? '${breakdown.avgFreezeM!.round()}m' : '--'} • ${breakdown.visibility.label}',
+            'Freeze: ${TripPlannerEngine.formatFreezingLevel(breakdown.avgFreezeM, prefix: false)} • ${breakdown.visibility.label}',
             style: AppTheme.telemetryStyle(
               fontSize: 11.5,
               color: colors.onSurfaceVariant,

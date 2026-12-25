@@ -71,6 +71,9 @@ class SkiHill {
     required this.roadAccess,
     this.pisteMapAsset,
     this.primaryRoadLabel,
+    this.pisteCenterLat,
+    this.pisteCenterLon,
+    this.metOfficeUrl,
   });
 
   final String id;
@@ -98,6 +101,12 @@ class SkiHill {
   final RoadAccessInfo roadAccess;
   final String? pisteMapAsset;
   final String? primaryRoadLabel;
+  final double? pisteCenterLat;
+  final double? pisteCenterLon;
+  final String? metOfficeUrl;
+
+  double get mapCenterLat => pisteCenterLat ?? latitude;
+  double get mapCenterLon => pisteCenterLon ?? longitude;
 
   int get verticalDropM => summitElevationM - baseElevationM;
 

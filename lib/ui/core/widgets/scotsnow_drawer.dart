@@ -84,7 +84,8 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                 : '--:--';
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Row(
                   children: [
@@ -102,7 +103,7 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                             ),
                           ),
                           Text(
-                            'v1.6.0 • Scottish Alpine',
+                            'v1.6.1 • Scottish Alpine',
                             style: AppTheme.bodyStyle(
                               fontSize: 12,
                               color: colors.onSurfaceVariant,
@@ -334,7 +335,10 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     OutlinedButton.icon(
                       onPressed: vm.isLoading
@@ -343,7 +347,6 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                       icon: const Icon(Icons.refresh, size: 16),
                       label: const Text('Refresh'),
                     ),
-                    const SizedBox(width: 8),
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).pop();

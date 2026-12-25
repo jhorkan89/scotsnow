@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
@@ -19,7 +19,6 @@ import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
-import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
 import 'package:scotsnow/ui/core/widgets/qa_simulation_banner.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
@@ -107,6 +106,12 @@ class HillDetailScreen extends StatelessWidget {
               ],
               bottom: TabBar(
                 isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+                labelStyle: AppTheme.bodyStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
                 labelColor: colors.primary,
                 unselectedLabelColor: colors.onSurfaceVariant,
                 indicatorColor: colors.primary,
@@ -116,12 +121,12 @@ class HillDetailScreen extends StatelessWidget {
                         Tab(text: 'Forecast'),
                         Tab(text: 'Lifts & Map'),
                         Tab(text: 'Cams & Roads'),
-                        Tab(text: 'Socials & Alerts'),
+                        Tab(text: 'Alerts & Links'),
                       ]
                     : const [
                         Tab(text: 'Forecast'),
                         Tab(text: 'Venue & Map'),
-                        Tab(text: 'Socials & Alerts'),
+                        Tab(text: 'Alerts & Links'),
                       ],
               ),
             ),
@@ -188,138 +193,10 @@ class _CoverageTab extends StatelessWidget {
     final hill = summary.hill;
     final cov = summary.coverage;
     final liftColor = StatusPill.forLiftStatus(cov.operationStatus);
-    final route = viewModel.routeEstimateFor(hill.id);
-    final origin = viewModel.origin;
-    final colors = Theme.of(context).colorScheme;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        AtmosphericGlassCard(
-          glowColor: AppTheme.iceCyan,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: colors.primary.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.directions_outlined,
-                      color: colors.primary,
-                      size: 17,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Journey & Navigation',
-                      style: AppTheme.displayStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                  ),
-                  if (origin != null)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => showPostcodePickerSheet(context, viewModel),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        child: Text(
-                          origin.postcode,
-                          style: AppTheme.telemetryStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: colors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (origin == null)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Set your UK postcode to calculate drive time and distance.',
-                        style: AppTheme.bodyStyle(
-                          fontSize: 12.5,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () =>
-                          showPostcodePickerSheet(context, viewModel),
-                      child: const Text('Set Postcode'),
-                    ),
-                  ],
-                )
-              else if (route != null)
-                Text(
-                  'From ${origin.postcode}: ${route.formattedSummary}',
-                  style: AppTheme.telemetryStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.1,
-                    color: colors.onSurface,
-                  ),
-                )
-              else if (summary.assessment.distanceMiles != null)
-                Text(
-                  'From ${origin.postcode}: ~${summary.assessment.distanceMiles} mi ~approx',
-                  style: AppTheme.telemetryStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.1,
-                    color: colors.onSurface,
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: () => ExternalLauncher.openGoogleMapsNavigation(
-                      context,
-                      hill.latitude,
-                      hill.longitude,
-                    ),
-                    icon: const Icon(Icons.navigation_outlined, size: 16),
-                    label: const Text('Google Maps'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => ExternalLauncher.openWazeNavigation(
-                      context,
-                      hill.latitude,
-                      hill.longitude,
-                    ),
-                    icon: const Icon(Icons.directions_car_outlined, size: 16),
-                    label: const Text('Waze'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
         AtmosphericGlassCard(
           glowColor: liftColor,
           padding: const EdgeInsets.all(16),
@@ -366,7 +243,7 @@ class _CoverageTab extends StatelessWidget {
                 ),
               ] else ...[
                 Text(
-                  '${hill.totalLifts} lifts • ${hill.totalRuns} runs total. Live lift scraping arrives in Phase 2.',
+                  '${hill.totalLifts} lifts • ${hill.totalRuns} runs total.',
                   style: AppTheme.bodyStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -436,46 +313,6 @@ class _CoverageTab extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 14),
-        if (hill.saisUrl != null || hill.mwisUrl != null) ...[
-          AtmosphericGlassCard(
-            glowColor: AppTheme.amberWarn,
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Mountain Safety & Avalanche',
-                  style: AppTheme.displayStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (hill.saisUrl != null)
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            ExternalLauncher.openUrl(context, hill.saisUrl!),
-                        icon: const Icon(Icons.warning_amber, size: 16),
-                        label: Text('SAIS ${hill.saisRegionName}'),
-                      ),
-                    if (hill.mwisUrl != null)
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            ExternalLauncher.openUrl(context, hill.mwisUrl!),
-                        icon: const Icon(Icons.terrain, size: 16),
-                        label: const Text('MWIS Mountain Forecast'),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
         AtmosphericGlassCard(
           glowColor: AppTheme.frostSlate,
           child: Column(
@@ -496,7 +333,7 @@ class _CoverageTab extends StatelessWidget {
                 child: FlutterMap(
                   key: ValueKey('map_${hill.id}'),
                   options: MapOptions(
-                    initialCenter: LatLng(hill.latitude, hill.longitude),
+                    initialCenter: LatLng(hill.mapCenterLat, hill.mapCenterLon),
                     initialZoom: 13.0,
                   ),
                   children: [
@@ -517,7 +354,7 @@ class _CoverageTab extends StatelessWidget {
                     MarkerLayer(
                       markers: [
                         Marker(
-                          point: LatLng(hill.latitude, hill.longitude),
+                          point: LatLng(hill.mapCenterLat, hill.mapCenterLon),
                           width: 36,
                           height: 36,
                           child: const Icon(
@@ -814,67 +651,124 @@ class _WebcamsRoadsTab extends StatefulWidget {
   State<_WebcamsRoadsTab> createState() => _WebcamsRoadsTabState();
 }
 
+class _CamSnapshotState {
+  const _CamSnapshotState({
+    this.todayBytes,
+    this.todayDate,
+    this.yesterdayBytes,
+    this.yesterdayDate,
+  });
+
+  final Uint8List? todayBytes;
+  final String? todayDate;
+  final Uint8List? yesterdayBytes;
+  final String? yesterdayDate;
+
+  bool get canCompare => yesterdayBytes != null && todayBytes != null;
+}
+
 class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
+  static const Map<String, String> _webcamHeaders = {
+    'User-Agent':
+        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  };
+
   int _refreshNonce = DateTime.now().millisecondsSinceEpoch;
-  Uint8List? _todayBytes;
-  Uint8List? _yesterdayBytes;
-  String? _todayDate;
-  String? _yesterdayDate;
-  bool _showCompare = false;
+  final Map<String, _CamSnapshotState> _snapshots = {};
+  final Set<String> _compareEnabledKeys = {};
 
   @override
   void initState() {
     super.initState();
-    _loadAndCachePrimaryWebcam();
+    _loadAndCacheAllWebcams();
   }
 
-  WebcamFeed? get _primaryStillCam {
-    for (final cam in widget.summary.hill.webcams) {
-      if (cam.imageUrl != null) return cam;
-    }
-    return null;
+  String _camKey(int index, WebcamFeed cam) {
+    final firstStillIdx =
+        widget.summary.hill.webcams.indexWhere((c) => c.imageUrl != null);
+    if (index == firstStillIdx) return 'primary';
+    final slug = cam.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+    return 'cam_${index}_$slug';
   }
 
-  Future<void> _loadAndCachePrimaryWebcam() async {
+  Future<void> _loadAndCacheAllWebcams() async {
     final hillId = widget.summary.hill.id;
     final cache = widget.viewModel.localCacheService;
-    final existing = await cache.loadWebcamSnapshots(hillId);
-    if (mounted) {
-      setState(() {
-        _todayBytes = existing.todayBytes;
-        _yesterdayBytes = existing.yesterdayBytes;
-        _todayDate = existing.todayDate;
-        _yesterdayDate = existing.yesterdayDate;
-      });
+    final cams = widget.summary.hill.webcams;
+
+    // First load any existing cached snapshots for every still webcam.
+    for (var i = 0; i < cams.length; i++) {
+      final cam = cams[i];
+      if (cam.imageUrl == null) continue;
+      final key = _camKey(i, cam);
+      final existing = await cache.loadWebcamSnapshots(hillId, camKey: key);
+      if (mounted) {
+        setState(() {
+          _snapshots[key] = _CamSnapshotState(
+            todayBytes: existing.todayBytes,
+            todayDate: existing.todayDate,
+            yesterdayBytes: existing.yesterdayBytes,
+            yesterdayDate: existing.yesterdayDate,
+          );
+        });
+      }
     }
 
-    final primary = _primaryStillCam;
     final inTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-    if (primary == null || inTest || widget.viewModel.isOffline) return;
+    if (inTest || widget.viewModel.isOffline) return;
 
+    await Future.wait([
+      for (var i = 0; i < cams.length; i++)
+        if (cams[i].imageUrl != null)
+          _fetchAndCacheCam(hillId, _camKey(i, cams[i]), cams[i].imageUrl!),
+    ]);
+  }
+
+  Future<void> _fetchAndCacheCam(
+    String hillId,
+    String camKey,
+    String imageUrl,
+  ) async {
     try {
+      final cache = widget.viewModel.localCacheService;
       final resp = await http
           .get(
-            Uri.parse(_cacheBustedUrl(primary.imageUrl!)),
-            headers: const {
-              'User-Agent':
-                  'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-            },
+            Uri.parse(_cacheBustedUrl(imageUrl)),
+            headers: _webcamHeaders,
           )
           .timeout(const Duration(seconds: 8));
       if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
-        await cache.saveWebcamSnapshot(hillId, resp.bodyBytes);
-        final updated = await cache.loadWebcamSnapshots(hillId);
+        await cache.saveWebcamSnapshot(
+          hillId,
+          resp.bodyBytes,
+          camKey: camKey,
+        );
+        final updated = await cache.loadWebcamSnapshots(hillId, camKey: camKey);
         if (mounted) {
           setState(() {
-            _todayBytes = updated.todayBytes;
-            _yesterdayBytes = updated.yesterdayBytes;
-            _todayDate = updated.todayDate;
-            _yesterdayDate = updated.yesterdayDate;
+            _snapshots[camKey] = _CamSnapshotState(
+              todayBytes: updated.todayBytes,
+              todayDate: updated.todayDate,
+              yesterdayBytes: updated.yesterdayBytes,
+              yesterdayDate: updated.yesterdayDate,
+            );
           });
         }
       }
     } catch (_) {}
+  }
+
+  void _reloadAllCams() {
+    for (final cam in widget.summary.hill.webcams) {
+      if (cam.imageUrl == null) continue;
+      PaintingBinding.instance.imageCache.evict(
+        NetworkImage(_cacheBustedUrl(cam.imageUrl!), headers: _webcamHeaders),
+      );
+    }
+    setState(() {
+      _refreshNonce = DateTime.now().millisecondsSinceEpoch;
+    });
+    _loadAndCacheAllWebcams();
   }
 
   String _cacheBustedUrl(String rawUrl) {
@@ -975,12 +869,7 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
             ),
             if (hasStillCam && !widget.viewModel.isOffline)
               TextButton.icon(
-                onPressed: () {
-                  setState(
-                    () => _refreshNonce = DateTime.now().millisecondsSinceEpoch,
-                  );
-                  _loadAndCachePrimaryWebcam();
-                },
+                onPressed: _reloadAllCams,
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('Reload Cams'),
               ),
@@ -1022,11 +911,12 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
             ),
           )
         else
-          ...hill.webcams.map((cam) {
-            final isPrimaryCam = _primaryStillCam == cam;
-            final canCompare = isPrimaryCam &&
-                _yesterdayBytes != null &&
-                _todayBytes != null;
+          ...List.generate(hill.webcams.length, (camIndex) {
+            final cam = hill.webcams[camIndex];
+            final camKey = _camKey(camIndex, cam);
+            final snap = _snapshots[camKey];
+            final canCompare = snap != null && snap.canCompare;
+            final showCompare = canCompare && _compareEnabledKeys.contains(camKey);
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: AtmosphericGlassCard(
@@ -1050,10 +940,15 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                       trailing: canCompare
                           ? ChoiceChip(
                               label: const Text('Yesterday vs. Today'),
-                              selected: _showCompare,
+                              selected: showCompare,
                               showCheckmark: false,
-                              onSelected: (v) =>
-                                  setState(() => _showCompare = v),
+                              onSelected: (v) => setState(() {
+                                if (v) {
+                                  _compareEnabledKeys.add(camKey);
+                                } else {
+                                  _compareEnabledKeys.remove(camKey);
+                                }
+                              }),
                             )
                           : (cam.imageUrl != null && !widget.viewModel.isOffline
                               ? TextButton(
@@ -1067,20 +962,19 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                     ),
                     if (cam.imageUrl == null)
                       _buildOpenCamRow(context, cam)
-                    else if (canCompare && _showCompare)
+                    else if (showCompare)
                       _WebcamCompareSlider(
-                        yesterdayBytes: _yesterdayBytes!,
-                        todayBytes: _todayBytes!,
-                        yesterdayLabel: _yesterdayDate ?? 'Yesterday',
-                        todayLabel: _todayDate ?? 'Today',
+                        yesterdayBytes: snap.yesterdayBytes!,
+                        todayBytes: snap.todayBytes!,
+                        yesterdayLabel: snap.yesterdayDate ?? 'Yesterday',
+                        todayLabel: snap.todayDate ?? 'Today',
                       )
                     else if (widget.viewModel.isOffline &&
-                        isPrimaryCam &&
-                        _todayBytes != null)
+                        snap?.todayBytes != null)
                       SizedBox(
                         width: double.infinity,
                         child: Image.memory(
-                          _todayBytes!,
+                          snap!.todayBytes!,
                           fit: BoxFit.contain,
                         ),
                       )
@@ -1110,10 +1004,8 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                                 width: double.infinity,
                                 child: Image.network(
                                   _cacheBustedUrl(cam.imageUrl!),
-                                  headers: const {
-                                    'User-Agent':
-                                        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-                                  },
+                                  key: ValueKey('${cam.imageUrl}_$_refreshNonce'),
+                                  headers: _webcamHeaders,
                                   fit: BoxFit.contain,
                                   frameBuilder: (
                                     context,
@@ -1345,10 +1237,21 @@ class _WebcamLightboxDialogState extends State<_WebcamLightboxDialog> {
                   ),
                   IconButton(
                     tooltip: 'Refresh image',
-                    onPressed: () => setState(() {
-                      _nonce = DateTime.now().millisecondsSinceEpoch;
-                      _loadedAt = DateTime.now();
-                    }),
+                    onPressed: () {
+                      PaintingBinding.instance.imageCache.evict(
+                        NetworkImage(
+                          _imageUrl,
+                          headers: const {
+                            'User-Agent':
+                                'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+                          },
+                        ),
+                      );
+                      setState(() {
+                        _nonce = DateTime.now().millisecondsSinceEpoch;
+                        _loadedAt = DateTime.now();
+                      });
+                    },
                     icon: const Icon(Icons.refresh, color: Colors.white),
                   ),
                   IconButton(
@@ -1400,70 +1303,6 @@ class _SocialsAlertsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        Text(
-          'Official Channels',
-          style: AppTheme.displayStyle(fontWeight: FontWeight.w800, fontSize: 16),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _ChannelTile(
-                icon: Icons.facebook,
-                title: 'Facebook',
-                subtitle: 'Page & Group',
-                accent: AppTheme.iceCyan,
-                onTap: () => ExternalLauncher.openUrl(context, hill.facebookUrl),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _ChannelTile(
-                icon: Icons.camera_alt_outlined,
-                title: 'Instagram',
-                subtitle: igHandle ?? 'No Official IG',
-                accent: hill.instagramUrl != null
-                    ? AppTheme.powderViolet
-                    : AppTheme.stormSlate,
-                onTap: hill.instagramUrl != null
-                    ? () =>
-                        ExternalLauncher.openUrl(context, hill.instagramUrl!)
-                    : null,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _ChannelTile(
-                icon: Icons.public,
-                title: 'Website',
-                subtitle: 'Tickets & Info',
-                accent: AppTheme.emeraldOpen,
-                onTap: () => ExternalLauncher.openUrl(context, hill.websiteUrl),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _ChannelTile(
-                icon: Icons.warning_amber_rounded,
-                title: hill.saisUrl != null
-                    ? 'SAIS Avalanche'
-                    : (hill.mwisUrl != null ? 'MWIS Forecast' : 'Snow Report'),
-                subtitle: hill.saisRegionName ??
-                    (hill.mwisUrl != null ? 'Mountain Weather' : 'Live Updates'),
-                accent: AppTheme.amberWarn,
-                onTap: () => ExternalLauncher.openUrl(
-                  context,
-                  hill.saisUrl ?? hill.mwisUrl ?? hill.snowReportUrl,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
         AtmosphericGlassCard(
           glowColor: AppTheme.iceCyan,
           padding: const EdgeInsets.all(16),
@@ -1504,16 +1343,6 @@ class _SocialsAlertsTab extends StatelessWidget {
                 onChanged: (v) => viewModel.updateHillAlerts(
                   hill.id,
                   alerts.copyWith(powder10cm: v),
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Snow Gate / Road Watch'),
-                subtitle: const Text('Queued for Phase 2 DATEX II road scrapers'),
-                value: alerts.snowGate,
-                onChanged: (v) => viewModel.updateHillAlerts(
-                  hill.id,
-                  alerts.copyWith(snowGate: v),
                 ),
               ),
               const Divider(height: 16),
@@ -1644,6 +1473,70 @@ class _SocialsAlertsTab extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 18),
+        Text(
+          'Official Channels',
+          style: AppTheme.displayStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _ChannelTile(
+                badge: const _FacebookBrandBadge(),
+                title: 'Facebook',
+                subtitle: 'Page & Group',
+                accent: const Color(0xFF1877F2),
+                onTap: () => ExternalLauncher.openUrl(context, hill.facebookUrl),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ChannelTile(
+                badge: _InstagramBrandBadge(enabled: hill.instagramUrl != null),
+                title: 'Instagram',
+                subtitle: igHandle ?? 'No Official IG',
+                accent: hill.instagramUrl != null
+                    ? const Color(0xFFDD2A7B)
+                    : AppTheme.stormSlate,
+                onTap: hill.instagramUrl != null
+                    ? () =>
+                        ExternalLauncher.openUrl(context, hill.instagramUrl!)
+                    : null,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _ChannelTile(
+                badge: const _WebsiteBrandBadge(),
+                title: 'Website',
+                subtitle: 'Tickets & Info',
+                accent: const Color(0xFF0D9488),
+                onTap: () => ExternalLauncher.openUrl(context, hill.websiteUrl),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ChannelTile(
+                badge: const _AvalancheWarningBadge(),
+                title: hill.saisUrl != null
+                    ? 'SAIS Avalanche'
+                    : (hill.mwisUrl != null ? 'MWIS Forecast' : 'Snow Report'),
+                subtitle: hill.saisRegionName ??
+                    (hill.mwisUrl != null ? 'Mountain Weather' : 'Live Updates'),
+                accent: const Color(0xFFFACC15),
+                onTap: () => ExternalLauncher.openUrl(
+                  context,
+                  hill.saisUrl ?? hill.mwisUrl ?? hill.snowReportUrl,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -1651,14 +1544,14 @@ class _SocialsAlertsTab extends StatelessWidget {
 
 class _ChannelTile extends StatelessWidget {
   const _ChannelTile({
-    required this.icon,
+    required this.badge,
     required this.title,
     required this.subtitle,
     required this.accent,
     required this.onTap,
   });
 
-  final IconData icon;
+  final Widget badge;
   final String title;
   final String subtitle;
   final Color accent;
@@ -1679,14 +1572,7 @@ class _ChannelTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, size: 18, color: accent),
-                ),
+                badge,
                 const Spacer(),
                 if (onTap != null)
                   Icon(
@@ -1819,7 +1705,7 @@ class _DailyModelBarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final maxSnow = math.max(
-      10.0,
+      15.0,
       math.max(day.ukmoSnowCm, math.max(day.ecmwfSnowCm, day.gfsSnowCm)),
     );
     final label = DateFormat('EEE d').format(day.date);
@@ -1864,7 +1750,9 @@ class _DailyModelBarRow extends StatelessWidget {
                     ],
                   )
                 : AnimatedTelemetryBar(
-                    fraction: (day.averageSnowCm / maxSnow).clamp(0.03, 1.0),
+                    fraction: day.averageSnowCm <= 0
+                        ? 0.0
+                        : (day.averageSnowCm / maxSnow).clamp(0.0, 1.0),
                     color: day.averageSnowCm >= 5.0
                         ? AppTheme.iceCyan
                         : AppTheme.frostSlate,
@@ -1942,21 +1830,233 @@ class _MiniBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final frac = (value / max).clamp(0.0, 1.0);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: FractionallySizedBox(
-        widthFactor: frac == 0 ? 0.02 : frac,
-        child: Container(
+    final frac = value <= 0.0 ? 0.0 : (value / max).clamp(0.0, 1.0);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Container(
           height: 5,
+          width: constraints.maxWidth,
+          alignment: Alignment.centerLeft,
           decoration: BoxDecoration(
-            color: value == 0 ? color.withValues(alpha: 0.2) : color,
+            color: color.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(4),
           ),
-        ),
-      ),
+          child: frac <= 0.0
+              ? const SizedBox.shrink()
+              : Container(
+                  height: 5,
+                  width: math.max(2.0, constraints.maxWidth * frac),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+        );
+      },
     );
   }
+}
+
+class _FacebookBrandBadge extends StatelessWidget {
+  const _FacebookBrandBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 34,
+      height: 34,
+      child: CustomPaint(painter: _FacebookPainter()),
+    );
+  }
+}
+
+class _FacebookPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bg = Paint()..color = const Color(0xFF1877F2);
+    final r = size.width / 2;
+    canvas.drawCircle(Offset(r, r), r, bg);
+
+    final fPaint = Paint()..color = Colors.white;
+    final path = Path()
+      ..moveTo(size.width * 0.56, size.height)
+      ..lineTo(size.width * 0.56, size.height * 0.59)
+      ..lineTo(size.width * 0.70, size.height * 0.59)
+      ..lineTo(size.width * 0.72, size.height * 0.45)
+      ..lineTo(size.width * 0.56, size.height * 0.45)
+      ..lineTo(size.width * 0.56, size.height * 0.37)
+      ..quadraticBezierTo(
+        size.width * 0.56,
+        size.height * 0.29,
+        size.width * 0.65,
+        size.height * 0.29,
+      )
+      ..lineTo(size.width * 0.73, size.height * 0.29)
+      ..lineTo(size.width * 0.73, size.height * 0.17)
+      ..quadraticBezierTo(
+        size.width * 0.67,
+        size.height * 0.16,
+        size.width * 0.60,
+        size.height * 0.16,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.42,
+        size.height * 0.16,
+        size.width * 0.42,
+        size.height * 0.35,
+      )
+      ..lineTo(size.width * 0.42, size.height * 0.45)
+      ..lineTo(size.width * 0.31, size.height * 0.45)
+      ..lineTo(size.width * 0.31, size.height * 0.59)
+      ..lineTo(size.width * 0.42, size.height * 0.59)
+      ..lineTo(size.width * 0.42, size.height)
+      ..close();
+    canvas.drawPath(path, fPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _InstagramBrandBadge extends StatelessWidget {
+  const _InstagramBrandBadge({required this.enabled});
+
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: enabled
+            ? const LinearGradient(
+                begin: Alignment.bottomLeft,
+                end: Alignment.topRight,
+                colors: [
+                  Color(0xFFF58529),
+                  Color(0xFFDD2A7B),
+                  Color(0xFF8134AF),
+                  Color(0xFF515BD4),
+                ],
+              )
+            : LinearGradient(
+                colors: [
+                  AppTheme.stormSlate.withValues(alpha: 0.45),
+                  AppTheme.stormSlate.withValues(alpha: 0.30),
+                ],
+              ),
+      ),
+      child: CustomPaint(painter: _InstagramGlyphPainter()),
+    );
+  }
+}
+
+class _InstagramGlyphPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        size.width * 0.22,
+        size.height * 0.22,
+        size.width * 0.56,
+        size.height * 0.56,
+      ),
+      const Radius.circular(5.5),
+    );
+    canvas.drawRRect(rect, stroke);
+    canvas.drawCircle(
+      Offset(size.width * 0.5, size.height * 0.5),
+      size.width * 0.14,
+      stroke,
+    );
+    canvas.drawCircle(
+      Offset(size.width * 0.67, size.height * 0.33),
+      1.7,
+      Paint()..color = Colors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _WebsiteBrandBadge extends StatelessWidget {
+  const _WebsiteBrandBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1EE3CF), Color(0xFF0D9488)],
+        ),
+      ),
+      child: const Icon(Icons.language_rounded, color: Colors.white, size: 20),
+    );
+  }
+}
+
+class _AvalancheWarningBadge extends StatelessWidget {
+  const _AvalancheWarningBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 34,
+      height: 34,
+      child: CustomPaint(painter: _AvalancheTrianglePainter()),
+    );
+  }
+}
+
+class _AvalancheTrianglePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width * 0.5, size.height * 0.08)
+      ..lineTo(size.width * 0.94, size.height * 0.88)
+      ..lineTo(size.width * 0.06, size.height * 0.88)
+      ..close();
+
+    canvas.drawPath(path, Paint()..color = const Color(0xFFFACC15));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFF111827)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    final bang = Paint()
+      ..color = const Color(0xFF111827)
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(size.width * 0.5, size.height * 0.36),
+      Offset(size.width * 0.5, size.height * 0.62),
+      bang,
+    );
+    canvas.drawCircle(
+      Offset(size.width * 0.5, size.height * 0.74),
+      1.6,
+      Paint()..color = const Color(0xFF111827),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _ScottishIntelligenceStrip extends StatelessWidget {
@@ -2007,10 +2107,10 @@ class _ScottishIntelligenceStrip extends StatelessWidget {
       SaisHazardLevel.offSeason || null => AppTheme.stormSlate,
     };
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 24, 6),
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [

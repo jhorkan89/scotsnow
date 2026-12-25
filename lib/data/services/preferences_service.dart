@@ -60,6 +60,7 @@ class PreferencesService {
   static const String _defaultMinSnowKey = 'default_alert_min_snow_cm';
   static const String _defaultMaxGustKey = 'default_alert_max_gust_mph';
   static const String _watchedWeekendsKey = 'watched_weekends_v1';
+  static const String _customHillOrderKey = 'custom_hill_order_v1';
 
   static const List<String> defaultFavourites = [
     'glenshee',
@@ -297,6 +298,13 @@ class PreferencesService {
 
   Future<void> saveWatchedWeekendsJson(String rawJson) async {
     await _prefs.setString(_watchedWeekendsKey, rawJson);
+  }
+
+  List<String> getCustomHillOrder() =>
+      _prefs.getStringList(_customHillOrderKey) ?? const [];
+
+  Future<void> setCustomHillOrder(List<String> ids) async {
+    await _prefs.setStringList(_customHillOrderKey, ids);
   }
 
   ({DateTime savedAt, int tileCount})? getOfflinePackStatus() {

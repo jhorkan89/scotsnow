@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,41 +37,25 @@ GoRouter createAppRouter({
         builder: (context, state) =>
             PostcodeOnboardingScreen(viewModel: appState),
       ),
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) {
+      GoRoute(
+        path: '/hills',
+        builder: (context, state) {
+          final tabParam = int.tryParse(state.uri.queryParameters['tab'] ?? '');
           return _ScotSnowShell(
-            navigationShell: navigationShell,
             viewModel: appState,
+            initialTab: (tabParam != null && tabParam >= 0 && tabParam <= 2)
+                ? tabParam
+                : 0,
           );
         },
-        branches: [
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/hills',
-                builder: (context, state) => HillsScreen(viewModel: appState),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/snow',
-                builder: (context, state) =>
-                    SnowTrackerScreen(viewModel: appState),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/trip-planner',
-                builder: (context, state) =>
-                    TripPlannerScreen(viewModel: appState),
-              ),
-            ],
-          ),
-        ],
+      ),
+      GoRoute(
+        path: '/snow',
+        redirect: (_, _) => '/hills?tab=1',
+      ),
+      GoRoute(
+        path: '/trip-planner',
+        redirect: (_, _) => '/hills?tab=2',
       ),
       GoRoute(
         path: '/hills/:id',
@@ -99,15 +84,20 @@ class _DockTabSpec {
   final IconData selectedIcon;
 }
 
-class _ScotSnowShell extends StatelessWidget {
+class _ScotSnowShell extends StatefulWidget {
   const _ScotSnowShell({
-    required this.navigationShell,
     required this.viewModel,
+    this.initialTab = 0,
   });
 
-  final StatefulNavigationShell navigationShell;
   final AppStateViewModel viewModel;
+  final int initialTab;
 
+  @override
+  State<_ScotSnowShell> createState() => _ScotSnowShellState();
+}
+
+class _ScotSnowShellState extends State<_ScotSnowShell> {
   static const List<_DockTabSpec> _tabs = [
     _DockTabSpec(
       label: 'Resorts',
@@ -126,27 +116,84 @@ class _ScotSnowShell extends StatelessWidget {
     ),
   ];
 
+  late final PageController _pageController;
+  late int _currentIndex;
+  bool _isProgrammaticJump = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialTab;
+    _pageController = PageController(initialPage: widget.initialTab);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onPageChanged(int index) {
+    if (_currentIndex != index) {
+      setState(() => _currentIndex = index);
+      if (!_isProgrammaticJump) {
+        HapticFeedback.selectionClick();
+      }
+    }
+  }
+
+  Future<void> _onTapTab(int index) async {
+    if (index == _currentIndex) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _currentIndex = index;
+      _isProgrammaticJump = true;
+    });
+    await _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+    if (mounted) {
+      _isProgrammaticJump = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: widget.viewModel,
       builder: (context, _) {
         return Scaffold(
           extendBody: true,
           body: Column(
             children: [
               QaSimulationBanner(
-                viewModel: viewModel,
+                viewModel: widget.viewModel,
                 includeTopSafeArea: true,
               ),
               Expanded(
                 child: MediaQuery.removePadding(
                   context: context,
-                  removeTop: viewModel.isSimulating,
-                  child: navigationShell,
+                  removeTop: widget.viewModel.isSimulating,
+                  child: PageView(
+                    controller: _pageController,
+                    onPageChanged: _onPageChanged,
+                    children: [
+                      _KeepAlivePage(
+                        child: HillsScreen(viewModel: widget.viewModel),
+                      ),
+                      _KeepAlivePage(
+                        child: SnowTrackerScreen(viewModel: widget.viewModel),
+                      ),
+                      _KeepAlivePage(
+                        child: TripPlannerScreen(viewModel: widget.viewModel),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -161,7 +208,7 @@ class _ScotSnowShell extends StatelessWidget {
                 child: Row(
                   children: List.generate(_tabs.length, (index) {
                     final tab = _tabs[index];
-                    final selected = navigationShell.currentIndex == index;
+                    final selected = _currentIndex == index;
                     final activeColor = colors.primary;
                     final idleColor = colors.onSurfaceVariant;
 
@@ -172,13 +219,7 @@ class _ScotSnowShell extends StatelessWidget {
                         label: tab.label,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20),
-                          onTap: () {
-                            navigationShell.goBranch(
-                              index,
-                              initialLocation:
-                                  index == navigationShell.currentIndex,
-                            );
-                          },
+                          onTap: () => _onTapTab(index),
                           child: AnimatedContainer(
                             duration: AppTheme.motionBase,
                             curve: AppTheme.motionCurve,
@@ -243,5 +284,26 @@ class _ScotSnowShell extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+class _KeepAlivePage extends StatefulWidget {
+  const _KeepAlivePage({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

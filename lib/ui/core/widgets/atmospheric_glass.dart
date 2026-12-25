@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
@@ -266,35 +267,44 @@ class AnimatedTelemetryBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final safeFraction = fraction.clamp(0.06, 1.0);
+    final safeFraction = fraction <= 0.0 ? 0.0 : fraction.clamp(0.0, 1.0);
     return ClipRRect(
       borderRadius: BorderRadius.circular(height),
       child: Container(
         height: height,
         color: color.withValues(alpha: 0.14),
         alignment: Alignment.centerLeft,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.0, end: safeFraction),
-          duration: AppTheme.motionBase,
-          curve: AppTheme.motionCurve,
-          builder: (context, value, _) {
-            return FractionallySizedBox(
-              widthFactor: value.clamp(0.0, 1.0),
-              child: Container(
-                height: height,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(height),
-                  gradient: LinearGradient(
-                    colors: [
-                      color.withValues(alpha: 0.72),
-                      color,
-                    ],
-                  ),
-                ),
+        child: safeFraction == 0.0
+            ? const SizedBox.shrink()
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: safeFraction),
+                    duration: AppTheme.motionBase,
+                    curve: AppTheme.motionCurve,
+                    builder: (context, value, _) {
+                      if (value <= 0.0) return const SizedBox.shrink();
+                      final barWidth = math.max(
+                        2.0,
+                        constraints.maxWidth * value.clamp(0.0, 1.0),
+                      );
+                      return Container(
+                        width: barWidth,
+                        height: height,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(height),
+                          gradient: LinearGradient(
+                            colors: [
+                              color.withValues(alpha: 0.72),
+                              color,
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-            );
-          },
-        ),
       ),
     );
   }

@@ -82,7 +82,7 @@ class TripResortEvaluation {
     required this.window,
     required this.verdict,
     required this.score,
-    required this.buildUp48hCm,
+    required this.weekBuildUpCm,
     required this.weekendDaytimeSnowCm,
     required this.peakDaytimeGustMph,
     required this.avgDaytimeFreezeM,
@@ -96,7 +96,7 @@ class TripResortEvaluation {
   final WeekendWindowSpec window;
   final TripVerdict verdict;
   final double score;
-  final double buildUp48hCm;
+  final double weekBuildUpCm;
   final double weekendDaytimeSnowCm;
   final double? peakDaytimeGustMph;
   final double? avgDaytimeFreezeM;
@@ -105,12 +105,19 @@ class TripResortEvaluation {
   final RouteEstimate? routeEstimate;
   final String modelTag;
 
-  double get totalSnowCm => buildUp48hCm + weekendDaytimeSnowCm;
+  double get buildUp48hCm => weekBuildUpCm;
+  double get totalSnowCm => weekBuildUpCm + weekendDaytimeSnowCm;
 }
 
 /// Pure, unit-tested Scottish weekend Trip Planner engine.
 class TripPlannerEngine {
   const TripPlannerEngine._();
+
+  static String formatFreezingLevel(double? freezeM, {bool prefix = true}) {
+    if (freezeM == null) return prefix ? 'Freeze --' : '--';
+    if (freezeM < 50) return prefix ? 'Freeze Sea Level' : 'Sea Level';
+    return prefix ? 'Freeze ${freezeM.round()}m' : '${freezeM.round()}m';
+  }
 
   /// Resolves **This Weekend** and **Next Weekend** with auto-rollover
   /// after Sunday 16:00 local time.
@@ -195,7 +202,7 @@ class TripPlannerEngine {
         window: window,
         verdict: TripVerdict.marginal,
         score: -1,
-        buildUp48hCm: 0,
+        weekBuildUpCm: 0,
         weekendDaytimeSnowCm: 0,
         peakDaytimeGustMph: null,
         avgDaytimeFreezeM: null,
@@ -222,24 +229,30 @@ class TripPlannerEngine {
       );
     }
 
-    final hourly = forecast.next14dHourly.isNotEmpty
+    final forwardHourly = forecast.next14dHourly.isNotEmpty
         ? forecast.next14dHourly
         : forecast.next7dHourly;
+    final mergedByTime = <DateTime, HourlyForecastPoint>{
+      for (final pt in forecast.past7dHourly) pt.time: pt,
+      for (final pt in forwardHourly) pt.time: pt,
+    };
+    final combinedHourly = mergedByTime.values.toList()
+      ..sort((a, b) => a.time.compareTo(b.time));
 
-    // 48h Build-Up (Thu–Fri all hours).
-    final buildUpSnow = _sumSnowForDates(
-      hourly,
-      [window.thursday, window.friday],
+    // Pre-weekend retained snowpack across the 7 days leading into Saturday.
+    final buildUpSnow = _computePreWeekendRetainedSnow(
+      combinedHourly,
+      weekendStart: window.saturday,
       longRangeOnly: window.isLongRange,
     );
 
     final satBreakdown = _buildDayBreakdown(
-      hourly: hourly,
+      hourly: forwardHourly,
       date: window.saturday,
       longRangeOnly: window.isLongRange,
     );
     final sunBreakdown = _buildDayBreakdown(
-      hourly: hourly,
+      hourly: forwardHourly,
       date: window.sunday,
       longRangeOnly: window.isLongRange,
     );
@@ -319,7 +332,7 @@ class TripPlannerEngine {
       window: window,
       verdict: verdict,
       score: score.clamp(0.0, 100.0),
-      buildUp48hCm: buildUpSnow,
+      weekBuildUpCm: buildUpSnow,
       weekendDaytimeSnowCm: weekendDaySnow,
       peakDaytimeGustMph: peakGust,
       avgDaytimeFreezeM: avgFreeze,
@@ -346,24 +359,42 @@ class TripPlannerEngine {
     return pt.snowfallCm;
   }
 
-  static double _sumSnowForDates(
-    List<HourlyForecastPoint> hourly,
-    List<DateTime> dates, {
+  static double _computePreWeekendRetainedSnow(
+    List<HourlyForecastPoint> hourly, {
+    required DateTime weekendStart,
     required bool longRangeOnly,
   }) {
-    var sum = 0.0;
+    final start = DateTime(
+      weekendStart.year,
+      weekendStart.month,
+      weekendStart.day,
+    ).subtract(const Duration(days: 7));
+    final end = DateTime(
+      weekendStart.year,
+      weekendStart.month,
+      weekendStart.day,
+    );
+    var retained = 0.0;
     for (final pt in hourly) {
-      final matches = dates.any(
-        (d) =>
-            pt.time.year == d.year &&
-            pt.time.month == d.month &&
-            pt.time.day == d.day,
-      );
-      if (matches) {
-        sum += _pointSnow(pt, longRangeOnly: longRangeOnly);
+      if (pt.time.isBefore(start) || !pt.time.isBefore(end)) continue;
+      retained += _pointSnow(pt, longRangeOnly: longRangeOnly);
+      if (retained <= 0) continue;
+
+      final code = pt.weatherCode;
+      final isRainCode = code != null &&
+          ((code >= 51 && code <= 67) || (code >= 80 && code <= 82));
+      final hasHeavyRain = (pt.rainMm != null && pt.rainMm! > 1.0) ||
+          (pt.rainMm == null &&
+              isRainCode &&
+              (pt.summitTempC ?? 2.0) > 1.0);
+      if (hasHeavyRain) {
+        retained -= math.max(0.6, (pt.rainMm ?? 2.0) * 0.45);
+      } else if (pt.summitTempC != null && pt.summitTempC! > 1.0) {
+        retained -= (pt.summitTempC! - 1.0) * 0.25;
       }
+      retained = math.max(0.0, retained);
     }
-    return sum;
+    return retained;
   }
 
   static TripDayBreakdown _buildDayBreakdown({

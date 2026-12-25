@@ -198,14 +198,23 @@ class LocalCacheService {
     }
   }
 
-  // --- Rolling Webcam Snapshots (max 2 per resort: today & yesterday) ---
+  // --- Rolling Webcam Snapshots (max 2 per webcam: today & yesterday) ---
 
-  Future<Directory?> _webcamDir(String hillId) async {
+  Future<Directory?> _webcamDir(
+    String hillId, {
+    String camKey = 'primary',
+  }) async {
     final dir = await _cacheDir();
     if (dir == null) return null;
-    final sub = Directory(
-      '${dir.path}${Platform.pathSeparator}webcams${Platform.pathSeparator}$hillId',
-    );
+    final sep = Platform.pathSeparator;
+    final String path;
+    if (camKey == 'primary') {
+      path = '${dir.path}${sep}webcams$sep$hillId';
+    } else {
+      final safeKey = camKey.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      path = '${dir.path}${sep}webcams$sep$hillId$sep$safeKey';
+    }
+    final sub = Directory(path);
     if (!sub.existsSync()) {
       sub.createSync(recursive: true);
     }
@@ -216,10 +225,11 @@ class LocalCacheService {
     String hillId,
     Uint8List bytes, {
     DateTime? now,
+    String camKey = 'primary',
   }) async {
     if (bytes.isEmpty) return;
     try {
-      final dir = await _webcamDir(hillId);
+      final dir = await _webcamDir(hillId, camKey: camKey);
       if (dir == null) return;
       final todayStr = DateFormat('yyyy-MM-dd').format(now ?? DateTime.now());
       final sep = Platform.pathSeparator;
@@ -262,9 +272,12 @@ class LocalCacheService {
         String? todayDate,
         Uint8List? yesterdayBytes,
         String? yesterdayDate,
-      })> loadWebcamSnapshots(String hillId) async {
+      })> loadWebcamSnapshots(
+    String hillId, {
+    String camKey = 'primary',
+  }) async {
     try {
-      final dir = await _webcamDir(hillId);
+      final dir = await _webcamDir(hillId, camKey: camKey);
       if (dir == null) {
         return (
           todayBytes: null,

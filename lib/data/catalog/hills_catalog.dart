@@ -16,6 +16,8 @@ class HillsCatalog {
       category: HillCategory.scottishBig5,
       latitude: 57.1336,
       longitude: -3.6703,
+      pisteCenterLat: 57.1255,
+      pisteCenterLon: -3.6665,
       baseElevationM: 655,
       summitElevationM: 1245,
       totalLifts: 11,
@@ -36,6 +38,8 @@ class HillsCatalog {
       saisUrl: 'https://www.sais.gov.uk/northern-cairngorms/',
       mwisUrl:
           'https://www.mwis.org.uk/forecasts/scottish/cairngorms-np-and-monadhliath',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/east-highlands',
       webcams: [
         WebcamFeed(
           title: 'Base Station',
@@ -112,6 +116,8 @@ class HillsCatalog {
       category: HillCategory.scottishBig5,
       latitude: 56.8872,
       longitude: -3.4150,
+      pisteCenterLat: 56.8855,
+      pisteCenterLon: -3.4165,
       baseElevationM: 650,
       summitElevationM: 1068,
       totalLifts: 22,
@@ -130,6 +136,8 @@ class HillsCatalog {
       saisUrl: 'https://www.sais.gov.uk/southern-cairngorms/',
       mwisUrl:
           'https://www.mwis.org.uk/forecasts/scottish/southeastern-highlands',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/east-highlands',
       webcams: [
         WebcamFeed(
           title: 'Glenshee Live Slope Cam',
@@ -161,6 +169,8 @@ class HillsCatalog {
       category: HillCategory.scottishBig5,
       latitude: 56.6328,
       longitude: -4.8278,
+      pisteCenterLat: 56.6315,
+      pisteCenterLon: -4.8320,
       baseElevationM: 360,
       summitElevationM: 1108,
       totalLifts: 8,
@@ -180,6 +190,8 @@ class HillsCatalog {
       saisRegionName: 'Glencoe',
       saisUrl: 'https://www.sais.gov.uk/glencoe/',
       mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/west-highlands',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/west-highlands',
       webcams: [
         WebcamFeed(
           title: 'Flypaper & East Ridge',
@@ -262,6 +274,8 @@ class HillsCatalog {
       category: HillCategory.scottishBig5,
       latitude: 56.8511,
       longitude: -4.9628,
+      pisteCenterLat: 56.8240,
+      pisteCenterLon: -4.9720,
       baseElevationM: 650,
       summitElevationM: 1190,
       totalLifts: 12,
@@ -281,6 +295,8 @@ class HillsCatalog {
       saisRegionName: 'Lochaber',
       saisUrl: 'https://www.sais.gov.uk/lochaber/',
       mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/west-highlands',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/west-highlands',
       webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'A82 / Torlundy Access Road',
@@ -296,6 +312,8 @@ class HillsCatalog {
       category: HillCategory.scottishBig5,
       latitude: 57.1997,
       longitude: -3.2494,
+      pisteCenterLat: 57.1997,
+      pisteCenterLon: -3.2494,
       baseElevationM: 637,
       summitElevationM: 775,
       totalLifts: 14,
@@ -314,6 +332,8 @@ class HillsCatalog {
       saisUrl: 'https://www.sais.gov.uk/southern-cairngorms/',
       mwisUrl:
           'https://www.mwis.org.uk/forecasts/scottish/cairngorms-np-and-monadhliath',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/east-highlands',
       webcams: [
         WebcamFeed(
           title: 'Lecht Base & Penguin Slope',
@@ -358,6 +378,8 @@ class HillsCatalog {
       saisRegionName: null,
       saisUrl: null,
       mwisUrl: 'https://www.mwis.org.uk/forecasts/scottish/southern-uplands',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/southern-uplands',
       webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'B797 Mennock Pass / Wanlockhead',
@@ -389,6 +411,8 @@ class HillsCatalog {
       saisRegionName: null,
       saisUrl: null,
       mwisUrl: 'https://www.mwis.org.uk/forecasts/english-and-welsh',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/yorkshire-dales-and-pennines',
       webcams: [
         WebcamFeed(
           title: 'Swinhope Moor Tow Line',
@@ -429,6 +453,8 @@ class HillsCatalog {
       saisRegionName: null,
       saisUrl: null,
       mwisUrl: 'https://www.mwis.org.uk/forecasts/english-and-welsh',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/yorkshire-dales-and-pennines',
       webcams: [
         WebcamFeed(
           title: 'Yad Moss Poma Tow & Moor',
@@ -465,6 +491,8 @@ class HillsCatalog {
       saisRegionName: null,
       saisUrl: null,
       mwisUrl: 'https://www.mwis.org.uk/forecasts/english-and-welsh',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/yorkshire-dales-and-pennines',
       webcams: [],
       roadAccess: RoadAccessInfo(
         routeName: 'B6295 Allenheads Village',
@@ -495,6 +523,8 @@ class HillsCatalog {
       saisRegionName: null,
       saisUrl: null,
       mwisUrl: 'https://www.mwis.org.uk/forecasts/english-and-welsh/lake-district',
+      metOfficeUrl:
+          'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain/lake-district',
       webcams: [
         WebcamFeed(
           title: 'Raise Hut & Tow (Requires 1hr Hike-In)',
