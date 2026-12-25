@@ -35,24 +35,94 @@ class WeekendWindowSpec {
     required this.saturday,
     required this.sunday,
     required this.isLongRange,
+    this.ridingDays,
+    this.isCustom = false,
+    this.checkInDateOverride,
+    this.checkOutDateOverride,
   });
+
+  /// Builds a flexible 1–7 day custom trip within the 14-day forecast horizon.
+  factory WeekendWindowSpec.customRange({
+    required DateTime startDate,
+    required DateTime endDate,
+    DateTime? today,
+  }) {
+    final normStart = DateTime(startDate.year, startDate.month, startDate.day);
+    var normEnd = DateTime(endDate.year, endDate.month, endDate.day);
+    if (normEnd.isBefore(normStart)) {
+      normEnd = normStart;
+    }
+    final rawDays = normEnd.difference(normStart).inDays + 1;
+    final clampedDays = rawDays.clamp(1, 7);
+    final days = List<DateTime>.generate(
+      clampedDays,
+      (i) => DateTime(normStart.year, normStart.month, normStart.day + i),
+    );
+    final first = days.first;
+    final last = days.last;
+    final refNow = today ?? DateTime.now();
+    final refDate = DateTime(refNow.year, refNow.month, refNow.day);
+    final isExtended = last.difference(refDate).inDays >= 7;
+
+    return WeekendWindowSpec(
+      thursday: first.subtract(const Duration(days: 2)),
+      friday: first.subtract(const Duration(days: 1)),
+      saturday: first,
+      sunday: last,
+      isLongRange: isExtended,
+      ridingDays: days,
+      isCustom: true,
+      checkInDateOverride: first.subtract(const Duration(days: 1)),
+      checkOutDateOverride: last,
+    );
+  }
 
   final DateTime thursday;
   final DateTime friday;
   final DateTime saturday;
   final DateTime sunday;
   final bool isLongRange;
+  final List<DateTime>? ridingDays;
+  final bool isCustom;
+  final DateTime? checkInDateOverride;
+  final DateTime? checkOutDateOverride;
 
-  String get weekendStartIso => DateFormat('yyyy-MM-dd').format(saturday);
-  String get weekendEndIso => DateFormat('yyyy-MM-dd').format(sunday);
-  String get fridayIso => DateFormat('yyyy-MM-dd').format(friday);
-  String get sundayIso => DateFormat('yyyy-MM-dd').format(sunday);
+  List<DateTime> get effectiveRidingDays =>
+      (ridingDays != null && ridingDays!.isNotEmpty)
+          ? ridingDays!
+          : [saturday, sunday];
+
+  DateTime get checkInDate =>
+      checkInDateOverride ??
+      effectiveRidingDays.first.subtract(const Duration(days: 1));
+
+  DateTime get checkOutDate =>
+      checkOutDateOverride ?? effectiveRidingDays.last;
+
+  String get checkInIso => DateFormat('yyyy-MM-dd').format(checkInDate);
+  String get checkOutIso => DateFormat('yyyy-MM-dd').format(checkOutDate);
+
+  String get weekendStartIso =>
+      DateFormat('yyyy-MM-dd').format(effectiveRidingDays.first);
+  String get weekendEndIso =>
+      DateFormat('yyyy-MM-dd').format(effectiveRidingDays.last);
+  String get fridayIso => checkInIso;
+  String get sundayIso => checkOutIso;
 
   String get dateRangeLabel {
-    if (saturday.month == sunday.month) {
-      return 'Sat ${saturday.day} – Sun ${DateFormat('d MMM').format(sunday)}';
+    final days = effectiveRidingDays;
+    final first = days.first;
+    final last = days.last;
+    if (days.length == 1 ||
+        (first.year == last.year &&
+            first.month == last.month &&
+            first.day == last.day)) {
+      return DateFormat('EEE d MMM').format(first);
     }
-    return 'Sat ${DateFormat('d MMM').format(saturday)} – Sun ${DateFormat('d MMM').format(sunday)}';
+    if (first.month == last.month && first.year == last.year) {
+      return '${DateFormat('EEE d').format(first)} – ${DateFormat('EEE d MMM').format(last)}';
+    }
+    return '${DateFormat('EEE d MMM').format(first)} – ${DateFormat('EEE d MMM').format(last)}';
   }
 }
 
@@ -65,6 +135,11 @@ class TripDayBreakdown {
     required this.avgFreezeM,
     required this.visibility,
     required this.hourlyPoints,
+    this.amPeakGustMph,
+    this.pmPeakGustMph,
+    this.lightState = MountainLightState.flatLight,
+    this.liftWindRisk = LiftWindRisk.unknown,
+    this.isExtendedOutlook = false,
   });
 
   final DateTime date;
@@ -74,6 +149,21 @@ class TripDayBreakdown {
   final double? avgFreezeM;
   final SummitVisibility visibility;
   final List<HourlyForecastPoint> hourlyPoints;
+  final double? amPeakGustMph;
+  final double? pmPeakGustMph;
+  final MountainLightState lightState;
+  final LiftWindRisk liftWindRisk;
+  final bool isExtendedOutlook;
+
+  String get windTrendLabel {
+    if (amPeakGustMph != null && pmPeakGustMph != null) {
+      return 'Wind ${amPeakGustMph!.round()} → ${pmPeakGustMph!.round()} mph';
+    }
+    if (peakGustMph != null) {
+      return 'Wind ${peakGustMph!.round()} mph';
+    }
+    return 'Wind --';
+  }
 }
 
 class TripResortEvaluation {
@@ -90,6 +180,9 @@ class TripResortEvaluation {
     required this.sundayBreakdown,
     required this.routeEstimate,
     required this.modelTag,
+    this.dayBreakdowns = const [],
+    this.dominantLightState = MountainLightState.flatLight,
+    this.hasExtendedOutlookDays = false,
   });
 
   final SkiHill hill;
@@ -104,6 +197,14 @@ class TripResortEvaluation {
   final TripDayBreakdown sundayBreakdown;
   final RouteEstimate? routeEstimate;
   final String modelTag;
+  final List<TripDayBreakdown> dayBreakdowns;
+  final MountainLightState dominantLightState;
+  final bool hasExtendedOutlookDays;
+
+  List<TripDayBreakdown> get effectiveDayBreakdowns =>
+      dayBreakdowns.isNotEmpty
+          ? dayBreakdowns
+          : [saturdayBreakdown, sundayBreakdown];
 
   double get buildUp48hCm => weekBuildUpCm;
   double get totalSnowCm => weekBuildUpCm + weekendDaytimeSnowCm;
@@ -191,12 +292,32 @@ class TripPlannerEngine {
     required HillForecast? forecast,
     required WeekendWindowSpec window,
     required RouteEstimate? routeEstimate,
+    DateTime? now,
   }) {
-    final modelTag = window.isLongRange
-        ? 'Long-Range • ECMWF/GFS'
+    final refNow = now ?? DateTime.now();
+    final refDate = DateTime(refNow.year, refNow.month, refNow.day);
+    final targetDays = window.effectiveRidingDays;
+    final hasExtended = window.isLongRange ||
+        targetDays.any((d) => d.difference(refDate).inDays >= 7);
+    final modelTag = hasExtended
+        ? 'Extended Outlook (ECMWF/GFS)'
         : 'UKMO / ECMWF / GFS';
 
     if (forecast == null) {
+      final emptyBreakdowns = targetDays
+          .map(
+            (d) => TripDayBreakdown(
+              date: d,
+              dayLabel: DateFormat('EEE d MMM').format(d),
+              snowCm: 0,
+              peakGustMph: null,
+              avgFreezeM: null,
+              visibility: SummitVisibility.unknown,
+              hourlyPoints: const [],
+              isExtendedOutlook: d.difference(refDate).inDays >= 7,
+            ),
+          )
+          .toList();
       return TripResortEvaluation(
         hill: hill,
         window: window,
@@ -206,26 +327,14 @@ class TripPlannerEngine {
         weekendDaytimeSnowCm: 0,
         peakDaytimeGustMph: null,
         avgDaytimeFreezeM: null,
-        saturdayBreakdown: TripDayBreakdown(
-          date: window.saturday,
-          dayLabel: DateFormat('EEE d MMM').format(window.saturday),
-          snowCm: 0,
-          peakGustMph: null,
-          avgFreezeM: null,
-          visibility: SummitVisibility.unknown,
-          hourlyPoints: const [],
-        ),
-        sundayBreakdown: TripDayBreakdown(
-          date: window.sunday,
-          dayLabel: DateFormat('EEE d MMM').format(window.sunday),
-          snowCm: 0,
-          peakGustMph: null,
-          avgFreezeM: null,
-          visibility: SummitVisibility.unknown,
-          hourlyPoints: const [],
-        ),
+        saturdayBreakdown: emptyBreakdowns.first,
+        sundayBreakdown: emptyBreakdowns.length > 1
+            ? emptyBreakdowns[1]
+            : emptyBreakdowns.first,
+        dayBreakdowns: emptyBreakdowns,
         routeEstimate: routeEstimate,
         modelTag: modelTag,
+        hasExtendedOutlookDays: hasExtended,
       );
     }
 
@@ -239,45 +348,45 @@ class TripPlannerEngine {
     final combinedHourly = mergedByTime.values.toList()
       ..sort((a, b) => a.time.compareTo(b.time));
 
-    // Pre-weekend retained snowpack across the 7 days leading into Saturday.
+    // Pre-trip retained snowpack across the 7 days leading into the first riding day.
     final buildUpSnow = _computePreWeekendRetainedSnow(
       combinedHourly,
-      weekendStart: window.saturday,
-      longRangeOnly: window.isLongRange,
+      weekendStart: targetDays.first,
+      longRangeOnly: hasExtended,
     );
 
-    final satBreakdown = _buildDayBreakdown(
-      hourly: forwardHourly,
-      date: window.saturday,
-      longRangeOnly: window.isLongRange,
-    );
-    final sunBreakdown = _buildDayBreakdown(
-      hourly: forwardHourly,
-      date: window.sunday,
-      longRangeOnly: window.isLongRange,
-    );
+    final breakdowns = <TripDayBreakdown>[
+      for (final d in targetDays)
+        _buildDayBreakdown(
+          hourly: forwardHourly,
+          dailySummaries:
+              forecast.daily14.isNotEmpty ? forecast.daily14 : forecast.daily,
+          date: d,
+          longRangeOnly: d.difference(refDate).inDays >= 7,
+        ),
+    ];
 
-    final weekendDaySnow = satBreakdown.snowCm + sunBreakdown.snowCm;
+    final weekendDaySnow =
+        breakdowns.fold<double>(0.0, (acc, b) => acc + b.snowCm);
 
     // Strictly 09:00–16:00 daytime peak gusts & freezing level.
-    final gusts = [
-      if (satBreakdown.peakGustMph != null) satBreakdown.peakGustMph!,
-      if (sunBreakdown.peakGustMph != null) sunBreakdown.peakGustMph!,
-    ];
+    final gusts = breakdowns
+        .map((b) => b.peakGustMph)
+        .whereType<double>()
+        .toList();
     final peakGust = gusts.isNotEmpty ? gusts.reduce(math.max) : null;
 
-    final freezes = [
-      if (satBreakdown.avgFreezeM != null) satBreakdown.avgFreezeM!,
-      if (sunBreakdown.avgFreezeM != null) sunBreakdown.avgFreezeM!,
-    ];
+    final freezes = breakdowns
+        .map((b) => b.avgFreezeM)
+        .whereType<double>()
+        .toList();
     final avgFreeze = freezes.isNotEmpty
         ? freezes.reduce((a, b) => a + b) / freezes.length
         : null;
 
     // Check daytime precipitation when freezing level is high -> Thaw Risk.
     final daytimeHours = [
-      ...satBreakdown.hourlyPoints,
-      ...sunBreakdown.hourlyPoints,
+      for (final b in breakdowns) ...b.hourlyPoints,
     ];
     final hasDaytimePrecip = daytimeHours.any(
       (pt) => (pt.weatherCode != null && pt.weatherCode! >= 51) || pt.snowfallCm > 0,
@@ -286,6 +395,20 @@ class TripPlannerEngine {
 
     final profile = WindProfile.forHill(hill);
     final totalSnow = buildUpSnow + weekendDaySnow;
+
+    // Dominant light state across selected riding days
+    final lightCounts = <MountainLightState, int>{};
+    for (final b in breakdowns) {
+      lightCounts[b.lightState] = (lightCounts[b.lightState] ?? 0) + 1;
+    }
+    var dominantLight = breakdowns.first.lightState;
+    var bestCount = -1;
+    for (final entry in lightCounts.entries) {
+      if (entry.value > bestCount) {
+        bestCount = entry.value;
+        dominantLight = entry.key;
+      }
+    }
 
     final TripVerdict verdict;
     if (peakGust != null && peakGust >= profile.highMph) {
@@ -326,6 +449,12 @@ class TripPlannerEngine {
         score -= 18.0;
       }
     }
+    score += switch (dominantLight) {
+      MountainLightState.bluebird => 8.0,
+      MountainLightState.brightBroken => 3.0,
+      MountainLightState.flatLight => -2.0,
+      MountainLightState.clagWhiteout => -8.0,
+    };
 
     return TripResortEvaluation(
       hill: hill,
@@ -336,8 +465,12 @@ class TripPlannerEngine {
       weekendDaytimeSnowCm: weekendDaySnow,
       peakDaytimeGustMph: peakGust,
       avgDaytimeFreezeM: avgFreeze,
-      saturdayBreakdown: satBreakdown,
-      sundayBreakdown: sunBreakdown,
+      saturdayBreakdown: breakdowns.first,
+      sundayBreakdown:
+          breakdowns.length > 1 ? breakdowns[1] : breakdowns.first,
+      dayBreakdowns: breakdowns,
+      dominantLightState: dominantLight,
+      hasExtendedOutlookDays: hasExtended,
       routeEstimate: routeEstimate,
       modelTag: modelTag,
     );
@@ -399,6 +532,7 @@ class TripPlannerEngine {
 
   static TripDayBreakdown _buildDayBreakdown({
     required List<HourlyForecastPoint> hourly,
+    required List<DailyMountainSummary> dailySummaries,
     required DateTime date,
     required bool longRangeOnly,
   }) {
@@ -424,6 +558,20 @@ class TripPlannerEngine {
         .toList();
     final peakGust = gusts.isNotEmpty ? gusts.reduce(math.max) : null;
 
+    final amGusts = liftHours
+        .where((pt) => pt.time.hour <= 12)
+        .map((pt) => pt.summitGustMph)
+        .whereType<double>()
+        .toList();
+    final amPeakGust = amGusts.isNotEmpty ? amGusts.reduce(math.max) : null;
+
+    final pmGusts = liftHours
+        .where((pt) => pt.time.hour >= 13)
+        .map((pt) => pt.summitGustMph)
+        .whereType<double>()
+        .toList();
+    final pmPeakGust = pmGusts.isNotEmpty ? pmGusts.reduce(math.max) : null;
+
     final freezes = liftHours
         .map((pt) => pt.freezingLevelM)
         .whereType<double>()
@@ -440,14 +588,70 @@ class TripPlannerEngine {
         .map((pt) => pt.cloudCoverLowPct)
         .whereType<double>()
         .toList();
+    final totalCloudVals = liftHours
+        .map((pt) => pt.cloudCoverPct)
+        .whereType<double>()
+        .toList();
+    final directRadVals = liftHours
+        .map((pt) => pt.directRadiationWm2)
+        .whereType<double>()
+        .toList();
+    final diffuseRadVals = liftHours
+        .map((pt) => pt.diffuseRadiationWm2)
+        .whereType<double>()
+        .toList();
+    final sunshineVals = liftHours
+        .map((pt) => pt.sunshineDurationSec)
+        .whereType<double>()
+        .toList();
+    final codes = liftHours
+        .map((pt) => pt.weatherCode)
+        .whereType<int>()
+        .toList();
+
+    final avgVis = visVals.isNotEmpty
+        ? visVals.reduce((a, b) => a + b) / visVals.length
+        : null;
+    final avgLowCloud = cloudVals.isNotEmpty
+        ? cloudVals.reduce((a, b) => a + b) / cloudVals.length
+        : null;
+    final avgTotalCloud = totalCloudVals.isNotEmpty
+        ? totalCloudVals.reduce((a, b) => a + b) / totalCloudVals.length
+        : null;
+    final avgDirectRad = directRadVals.isNotEmpty
+        ? directRadVals.reduce((a, b) => a + b) / directRadVals.length
+        : null;
+    final avgDiffuseRad = diffuseRadVals.isNotEmpty
+        ? diffuseRadVals.reduce((a, b) => a + b) / diffuseRadVals.length
+        : null;
+    final avgSunshine = sunshineVals.isNotEmpty
+        ? sunshineVals.reduce((a, b) => a + b) / sunshineVals.length
+        : null;
+
     final visTier = SummitVisibility.classify(
-      visibilityM: visVals.isNotEmpty
-          ? visVals.reduce((a, b) => a + b) / visVals.length
-          : null,
-      cloudCoverLowPct: cloudVals.isNotEmpty
-          ? cloudVals.reduce((a, b) => a + b) / cloudVals.length
-          : null,
+      visibilityM: avgVis,
+      cloudCoverLowPct: avgLowCloud,
     );
+
+    final matchingDaily = dailySummaries.where(
+      (d) =>
+          d.date.year == date.year &&
+          d.date.month == date.month &&
+          d.date.day == date.day,
+    );
+    final lightState = liftHours.isNotEmpty
+        ? MountainLightState.classify(
+            directRadiationWm2: avgDirectRad,
+            diffuseRadiationWm2: avgDiffuseRad,
+            sunshineDurationSec: avgSunshine,
+            cloudCoverLowPct: avgLowCloud,
+            cloudCoverPct: avgTotalCloud,
+            visibilityM: avgVis,
+            weatherCode: codes.isNotEmpty ? codes[codes.length ~/ 2] : null,
+          )
+        : (matchingDaily.isNotEmpty
+            ? matchingDaily.first.lightState
+            : MountainLightState.flatLight);
 
     return TripDayBreakdown(
       date: date,
@@ -457,6 +661,11 @@ class TripPlannerEngine {
       avgFreezeM: avgFreeze,
       visibility: visTier,
       hourlyPoints: liftHours,
+      amPeakGustMph: amPeakGust,
+      pmPeakGustMph: pmPeakGust,
+      lightState: lightState,
+      liftWindRisk: LiftWindRisk.classify(peakGust),
+      isExtendedOutlook: longRangeOnly,
     );
   }
 

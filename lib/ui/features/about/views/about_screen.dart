@@ -107,11 +107,11 @@ class _AboutScreenState extends State<AboutScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const ScotSnowBrandLogo(size: 44, borderRadius: 12),
+                            const ScotSnowBrandLogo(size: 44, borderRadius: 10),
                             const SizedBox(width: 14),
                             Expanded(
                               child: Text(
-                                'ScotSnow v1.6.1 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
+                                'ScotSnow v1.6.2 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
                                 'Always verify avalanche forecasts (SAIS) and live road snow gates before mountain travel.',
                                 style: AppTheme.bodyStyle(
                                   fontSize: 13.5,

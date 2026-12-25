@@ -5,6 +5,7 @@ import 'package:scotsnow/domain/models/travel_origin.dart';
 import 'package:scotsnow/domain/use_cases/custom_alert_evaluator.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/scotsnow_brand_logo.dart';
 
 /// Slide-out drawer triggered from the top-left ☰ menu on Resorts.
@@ -103,7 +104,7 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                             ),
                           ),
                           Text(
-                            'v1.6.1 • Scottish Alpine',
+                            'v1.6.2 • Scottish Alpine',
                             style: AppTheme.bodyStyle(
                               fontSize: 12,
                               color: colors.onSurfaceVariant,
@@ -120,6 +121,40 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                   ],
                 ),
                 const Divider(height: 24),
+
+                // Appearance (Theme Switch)
+                Text(
+                  'APPEARANCE',
+                  style: AppTheme.telemetryStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: colors.primary,
+                  ),
+                ),
+                SwitchListTile(
+                  key: const ValueKey('drawer_theme_switch'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    vm.isDarkMode
+                        ? Icons.dark_mode_outlined
+                        : Icons.light_mode_outlined,
+                    size: 20,
+                    color: colors.primary,
+                  ),
+                  title: const Text('Dark Mode'),
+                  subtitle: Text(
+                    vm.isDarkMode ? 'Dark Alpine' : 'Daylight Snow',
+                    style: AppTheme.bodyStyle(
+                      fontSize: 11.5,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  value: vm.isDarkMode,
+                  onChanged: (_) => vm.toggleDarkMode(),
+                ),
+                const Divider(height: 20),
 
                 // 1. Starting Location / Postcode
                 Text(
@@ -158,7 +193,9 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                           hintText: 'G1 1, EH2 2, PH1, AB11',
                           errorText: _postcodeError,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.controlRadius,
+                            ),
                           ),
                         ),
                       ),
@@ -194,21 +231,22 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SegmentedButton<TravelModePreference>(
+                InstrumentSegmentedBar<TravelModePreference>(
+                  dense: true,
                   segments: const [
-                    ButtonSegment(
+                    InstrumentSegment(
                       value: TravelModePreference.driving,
-                      icon: Icon(Icons.directions_car_outlined, size: 16),
-                      label: Text('Driving'),
+                      icon: Icons.directions_car_outlined,
+                      label: 'Driving',
                     ),
-                    ButtonSegment(
+                    InstrumentSegment(
                       value: TravelModePreference.publicTransit,
-                      icon: Icon(Icons.directions_bus_outlined, size: 16),
-                      label: Text('Transit'),
+                      icon: Icons.directions_bus_outlined,
+                      label: 'Transit',
                     ),
                   ],
-                  selected: {vm.travelMode},
-                  onSelectionChanged: (s) => vm.setTravelMode(s.first),
+                  selected: vm.travelMode,
+                  onSelected: vm.setTravelMode,
                 ),
 
                 const Divider(height: 26),

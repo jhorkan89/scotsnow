@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ui/core/theme/app_theme.dart';
 import '../ui/core/view_models/app_state_view_model.dart';
-import '../ui/core/widgets/atmospheric_glass.dart';
 import '../ui/core/widgets/qa_simulation_banner.dart';
 import '../ui/features/about/views/about_screen.dart';
 import '../ui/features/hills/views/hill_detail_screen.dart';
@@ -168,7 +167,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
       listenable: widget.viewModel,
       builder: (context, _) {
         return Scaffold(
-          extendBody: true,
+          extendBody: false,
           body: Column(
             children: [
               QaSimulationBanner(
@@ -198,86 +197,83 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
               ),
             ],
           ),
-          bottomNavigationBar: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-              child: FrostedGlassBar(
-                borderRadius: 26,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                child: Row(
-                  children: List.generate(_tabs.length, (index) {
-                    final tab = _tabs[index];
-                    final selected = _currentIndex == index;
-                    final activeColor = colors.primary;
-                    final idleColor = colors.onSurfaceVariant;
+          bottomNavigationBar: Container(
+            key: const ValueKey('bottom_nav_bar'),
+            decoration: BoxDecoration(
+              color: isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface,
+              border: Border(
+                top: BorderSide(
+                  color: isDark
+                      ? AppTheme.darkBorderSubtle
+                      : AppTheme.lightBorderSubtle,
+                  width: 1,
+                ),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Row(
+                children: List.generate(_tabs.length, (index) {
+                  final tab = _tabs[index];
+                  final selected = _currentIndex == index;
+                  final activeColor = colors.primary;
+                  final idleColor = colors.onSurfaceVariant;
 
-                    return Expanded(
-                      child: Semantics(
-                        selected: selected,
-                        button: true,
-                        label: tab.label,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => _onTapTab(index),
-                          child: AnimatedContainer(
-                            duration: AppTheme.motionBase,
-                            curve: AppTheme.motionCurve,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
+                  return Expanded(
+                    child: Semantics(
+                      selected: selected,
+                      button: true,
+                      label: tab.label,
+                      child: InkWell(
+                        onTap: () => _onTapTab(index),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              height: 2.5,
                               color: selected
-                                  ? activeColor.withValues(
-                                      alpha: isDark ? 0.18 : 0.14,
-                                    )
+                                  ? activeColor
                                   : Colors.transparent,
-                              border: Border.all(
-                                color: selected
-                                    ? activeColor.withValues(alpha: 0.36)
-                                    : Colors.transparent,
-                                width: 1,
-                              ),
                             ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AnimatedScale(
-                                  scale: selected ? 1.08 : 1.0,
-                                  duration: AppTheme.motionFast,
-                                  curve: AppTheme.motionCurve,
-                                  child: Icon(
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                                horizontal: 4,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
                                     selected ? tab.selectedIcon : tab.icon,
                                     size: 21,
                                     color: selected ? activeColor : idleColor,
                                   ),
-                                ),
-                                const SizedBox(height: 3),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    tab.label,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: AppTheme.bodyStyle(
-                                      fontSize: 11,
-                                      fontWeight: selected
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                      color: selected ? activeColor : idleColor,
+                                  const SizedBox(height: 3),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      tab.label,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: AppTheme.bodyStyle(
+                                        fontSize: 11,
+                                        fontWeight: selected
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color:
+                                            selected ? activeColor : idleColor,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                    );
-                  }),
-                ),
+                    ),
+                  );
+                }),
               ),
             ),
           ),

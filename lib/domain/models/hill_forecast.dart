@@ -166,6 +166,103 @@ enum SnowModelAgreement {
   final String label;
 }
 
+/// 4 Rider-First Mountain Light States derived from Open-Meteo radiation,
+/// sunshine, cloud cover, visibility, and WMO weather codes.
+enum MountainLightState {
+  bluebird('Bluebird', 'Bluebird'),
+  brightBroken('Bright / Broken', 'Bright'),
+  flatLight('Flat Light', 'Flat Light'),
+  clagWhiteout('Clag / Whiteout', 'Clag');
+
+  const MountainLightState(this.label, this.shortLabel);
+
+  final String label;
+  final String shortLabel;
+
+  /// Classifies rider-facing light & contrast from Open-Meteo telemetry.
+  /// Handles nighttime / pre-dawn low-irradiance hours and legacy caches cleanly.
+  static MountainLightState classify({
+    double? directRadiationWm2,
+    double? diffuseRadiationWm2,
+    double? sunshineDurationSec,
+    double? cloudCoverLowPct,
+    double? cloudCoverPct,
+    double? visibilityM,
+    int? weatherCode,
+  }) {
+    // 1. Clag / Whiteout: inside cloud (<500m vis), fog WMO 45/48, or dense low cloud
+    final hasBrightBreak =
+        (directRadiationWm2 ?? 0) >= 180 && (visibilityM ?? 0) >= 2000;
+    if ((visibilityM != null && visibilityM < 500) ||
+        weatherCode == 45 ||
+        weatherCode == 48 ||
+        (cloudCoverLowPct != null && cloudCoverLowPct >= 85 && !hasBrightBreak)) {
+      return MountainLightState.clagWhiteout;
+    }
+
+    final totalRad = (directRadiationWm2 ?? 0) + (diffuseRadiationWm2 ?? 0);
+    final hasDaylightRad = totalRad >= 15.0;
+
+    if (hasDaylightRad) {
+      final direct = directRadiationWm2 ?? 0;
+      final directShare = totalRad > 0 ? direct / totalRad : 0.0;
+      final clearWmo = weatherCode == null || weatherCode <= 1;
+      final dryWmo = weatherCode == null || weatherCode < 51;
+
+      if (((sunshineDurationSec != null && sunshineDurationSec >= 2400) ||
+              direct >= 220 ||
+              (directShare >= 0.60 && direct >= 100)) &&
+          (cloudCoverPct == null || cloudCoverPct <= 35) &&
+          clearWmo) {
+        return MountainLightState.bluebird;
+      }
+
+      if (((sunshineDurationSec != null && sunshineDurationSec >= 900) ||
+              direct >= 60 ||
+              directShare >= 0.25) &&
+          dryWmo) {
+        return MountainLightState.brightBroken;
+      }
+
+      return MountainLightState.flatLight;
+    }
+
+    // Pre-dawn / nighttime / legacy-cache fallback without radiation telemetry.
+    if ((weatherCode == 0 || weatherCode == 1) ||
+        (cloudCoverPct != null &&
+            cloudCoverPct <= 25 &&
+            (cloudCoverLowPct ?? 0) <= 30)) {
+      return MountainLightState.bluebird;
+    }
+    if (weatherCode == 2 ||
+        (cloudCoverPct != null &&
+            cloudCoverPct < 75 &&
+            (weatherCode == null || weatherCode < 51))) {
+      return MountainLightState.brightBroken;
+    }
+    return MountainLightState.flatLight;
+  }
+}
+
+/// 09:00–16:00 riding-window lift wind risk tiers.
+enum LiftWindRisk {
+  low('Low Lift Risk'),
+  moderate('Moderate Lift Risk'),
+  high('High Lift Risk'),
+  unknown('Wind TBC');
+
+  const LiftWindRisk(this.label);
+
+  final String label;
+
+  static LiftWindRisk classify(double? peakGustMph) {
+    if (peakGustMph == null) return LiftWindRisk.unknown;
+    if (peakGustMph >= 35.0) return LiftWindRisk.high;
+    if (peakGustMph >= 25.0) return LiftWindRisk.moderate;
+    return LiftWindRisk.low;
+  }
+}
+
 /// Coarse 3-tier + unknown summit visibility classification.
 enum SummitVisibility {
   good('Good', 'Clearer summit spells expected'),
@@ -308,6 +405,17 @@ class HourlyForecastPoint {
     this.visibilityM,
     this.cloudCoverLowPct,
     this.rainMm,
+    this.cloudCoverPct,
+    this.directRadiationWm2,
+    this.diffuseRadiationWm2,
+    this.sunshineDurationSec,
+    this.baseVisibilityM,
+    this.baseCloudCoverLowPct,
+    this.baseCloudCoverPct,
+    this.baseDirectRadiationWm2,
+    this.baseDiffuseRadiationWm2,
+    this.baseSunshineDurationSec,
+    this.baseWeatherCode,
   });
 
   final DateTime time;
@@ -324,6 +432,30 @@ class HourlyForecastPoint {
   final double? visibilityM;
   final double? cloudCoverLowPct;
   final double? rainMm;
+  final double? cloudCoverPct;
+  final double? directRadiationWm2;
+  final double? diffuseRadiationWm2;
+  final double? sunshineDurationSec;
+  final double? baseVisibilityM;
+  final double? baseCloudCoverLowPct;
+  final double? baseCloudCoverPct;
+  final double? baseDirectRadiationWm2;
+  final double? baseDiffuseRadiationWm2;
+  final double? baseSunshineDurationSec;
+  final int? baseWeatherCode;
+
+  MountainLightState get summitLightState => MountainLightState.classify(
+        directRadiationWm2: directRadiationWm2,
+        diffuseRadiationWm2: diffuseRadiationWm2,
+        sunshineDurationSec: sunshineDurationSec,
+        cloudCoverLowPct: cloudCoverLowPct,
+        cloudCoverPct: cloudCoverPct,
+        visibilityM: visibilityM,
+        weatherCode: weatherCode,
+      );
+
+  bool get isExtendedOutlook =>
+      ukmoSnowCm == null && (ecmwfSnowCm != null || gfsSnowCm != null);
 }
 
 /// Past 48-hour (`< now`) weather summary for surface condition classification.
@@ -356,6 +488,10 @@ class ElevationWeatherSnapshot {
     this.cloudCoverLowPct,
     this.cloudCoverPct,
     this.visibilityTier = SummitVisibility.unknown,
+    this.directRadiationWm2,
+    this.diffuseRadiationWm2,
+    this.sunshineDurationSec,
+    this.lightState,
   });
 
   final double? tempC;
@@ -368,6 +504,22 @@ class ElevationWeatherSnapshot {
   final double? cloudCoverLowPct;
   final double? cloudCoverPct;
   final SummitVisibility visibilityTier;
+  final double? directRadiationWm2;
+  final double? diffuseRadiationWm2;
+  final double? sunshineDurationSec;
+  final MountainLightState? lightState;
+
+  MountainLightState get resolvedLightState =>
+      lightState ??
+      MountainLightState.classify(
+        directRadiationWm2: directRadiationWm2,
+        diffuseRadiationWm2: diffuseRadiationWm2,
+        sunshineDurationSec: sunshineDurationSec,
+        cloudCoverLowPct: cloudCoverLowPct,
+        cloudCoverPct: cloudCoverPct,
+        visibilityM: visibilityM,
+        weatherCode: weatherCode,
+      );
 }
 
 /// 7-day snowfall totals from a single NWP weather model.
@@ -401,6 +553,11 @@ class DailyMountainSummary {
     required this.minFreezingLevelM,
     this.daylightFreezingLevelM,
     this.visibility = SummitVisibility.unknown,
+    this.lightState = MountainLightState.flatLight,
+    this.dominantWeatherCode,
+    this.amPeakGustMph,
+    this.pmPeakGustMph,
+    this.isExtendedOutlook = false,
   });
 
   final DateTime date;
@@ -412,8 +569,15 @@ class DailyMountainSummary {
   final double? minFreezingLevelM;
   final double? daylightFreezingLevelM;
   final SummitVisibility visibility;
+  final MountainLightState lightState;
+  final int? dominantWeatherCode;
+  final double? amPeakGustMph;
+  final double? pmPeakGustMph;
+  final bool isExtendedOutlook;
 
-  double get averageSnowCm => (ukmoSnowCm + ecmwfSnowCm + gfsSnowCm) / 3.0;
+  double get averageSnowCm => isExtendedOutlook
+      ? (ecmwfSnowCm + gfsSnowCm) / 2.0
+      : (ukmoSnowCm + ecmwfSnowCm + gfsSnowCm) / 3.0;
 
   SnowLineAssessment snowLineForHill(SkiHill hill) {
     return SnowLineAssessment.evaluate(
@@ -436,6 +600,7 @@ class HillForecast {
     required this.modelSnowDepthCm,
     required this.models,
     required this.daily,
+    this.daily14 = const [],
     this.next24Hours = const [],
     this.next7dHourly = const [],
     this.next14dHourly = const [],
@@ -453,6 +618,7 @@ class HillForecast {
   final double? modelSnowDepthCm;
   final List<ModelSnowTotals> models;
   final List<DailyMountainSummary> daily;
+  final List<DailyMountainSummary> daily14;
   final List<HourlyForecastPoint> next24Hours;
   final List<HourlyForecastPoint> next7dHourly;
   final List<HourlyForecastPoint> next14dHourly;
@@ -460,6 +626,27 @@ class HillForecast {
   final RecentSnowTrend? recentSnowTrend;
   final Past48hSummary? past48h;
   final bool hasPrecipNext24h;
+
+  MountainLightState get currentSummitLightState =>
+      summitCurrent.resolvedLightState;
+
+  MountainLightState get currentBaseLightState =>
+      baseCurrent.resolvedLightState;
+
+  bool get isCloudInversion {
+    final summitClearOrBright =
+        currentSummitLightState == MountainLightState.bluebird ||
+            currentSummitLightState == MountainLightState.brightBroken;
+    if (!summitClearOrBright) return false;
+    final baseClagged =
+        currentBaseLightState == MountainLightState.clagWhiteout ||
+            currentBaseLightState == MountainLightState.flatLight ||
+            (baseCurrent.cloudCoverLowPct ?? 0) >= 65;
+    final thermalInversion = summitCurrent.tempC != null &&
+        baseCurrent.tempC != null &&
+        summitCurrent.tempC! > baseCurrent.tempC! + 0.3;
+    return baseClagged || thermalInversion;
+  }
 
   WmoWeatherCondition get currentCondition => WmoWeatherCondition.fromCode(
         summitCurrent.weatherCode ?? baseCurrent.weatherCode,
@@ -507,9 +694,11 @@ class HillForecast {
       modelSnowDepthCm: modelSnowDepthCm,
       models: models,
       daily: daily,
+      daily14: daily14,
       next24Hours: next24Hours,
       next7dHourly: next7dHourly,
       next14dHourly: next14dHourly,
+      past7dHourly: past7dHourly,
       recentSnowTrend: recentSnowTrend ?? this.recentSnowTrend,
       past48h: past48h ?? this.past48h,
       hasPrecipNext24h: hasPrecipNext24h,

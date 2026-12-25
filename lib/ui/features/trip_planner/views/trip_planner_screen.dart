@@ -3,12 +3,18 @@ import 'package:scotsnow/domain/use_cases/trip_planner_engine.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
+import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
-import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 import 'package:scotsnow/ui/features/trip_planner/widgets/trip_sheet_modal.dart';
 
-/// Tab 3: Scottish Weekend Trip Planner comparing This Weekend vs Next Weekend.
+enum _TripDateMode {
+  thisWknd,
+  nextWknd,
+  custom,
+}
+
+/// Tab 3: Flexible 14-Day Scottish Trip Planner.
 class TripPlannerScreen extends StatefulWidget {
   const TripPlannerScreen({super.key, required this.viewModel});
 
@@ -19,7 +25,64 @@ class TripPlannerScreen extends StatefulWidget {
 }
 
 class _TripPlannerScreenState extends State<TripPlannerScreen> {
-  bool _showNextWeekend = false;
+  _TripDateMode _dateMode = _TripDateMode.thisWknd;
+  DateTimeRange? _customRange;
+
+  Future<void> _pickCustomDates() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final maxDate = today.add(const Duration(days: 13));
+    final initialRange = _customRange ??
+        DateTimeRange(
+          start: today.add(const Duration(days: 1)),
+          end: today.add(const Duration(days: 2)),
+        );
+
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: today,
+      lastDate: maxDate,
+      initialDateRange: DateTimeRange(
+        start: initialRange.start.isBefore(today) ? today : initialRange.start,
+        end: initialRange.end.isAfter(maxDate) ? maxDate : initialRange.end,
+      ),
+      helpText: 'SELECT 1–7 RIDING DAYS (14-DAY HORIZON)',
+      builder: (ctx, child) {
+        final baseTheme = Theme.of(ctx);
+        final isDark = baseTheme.brightness == Brightness.dark;
+        return Theme(
+          data: baseTheme.copyWith(
+            datePickerTheme: DatePickerThemeData(
+              backgroundColor:
+                  isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+              ),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked == null || !mounted) return;
+    final spanDays = picked.end.difference(picked.start).inDays + 1;
+    final clampedEnd = spanDays > 7
+        ? picked.start.add(const Duration(days: 6))
+        : picked.end;
+    if (spanDays > 7) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Trip Planner supports up to 7 riding days at a time.'),
+        ),
+      );
+    }
+    setState(() {
+      _customRange = DateTimeRange(start: picked.start, end: clampedEnd);
+      _dateMode = _TripDateMode.custom;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +92,24 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
       listenable: widget.viewModel,
       builder: (context, _) {
         final vm = widget.viewModel;
-        final windows = TripPlannerEngine.resolveWeekends(DateTime.now());
-        final activeWindow =
-            _showNextWeekend ? windows.nextWeekend : windows.thisWeekend;
+        final now = DateTime.now();
+        final windows = TripPlannerEngine.resolveWeekends(now);
+        final WeekendWindowSpec activeWindow;
+        switch (_dateMode) {
+          case _TripDateMode.thisWknd:
+            activeWindow = windows.thisWeekend;
+          case _TripDateMode.nextWknd:
+            activeWindow = windows.nextWeekend;
+          case _TripDateMode.custom:
+            final range = _customRange;
+            activeWindow = range != null
+                ? WeekendWindowSpec.customRange(
+                    startDate: range.start,
+                    endDate: range.end,
+                    today: now,
+                  )
+                : windows.thisWeekend;
+        }
 
         final forecastsByHill = <String, dynamic>{};
         for (final h in vm.allHills) {
@@ -61,7 +139,6 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                   children: [
                     // Starting Location Bar
                     AtmosphericGlassCard(
-                      glowColor: AppTheme.iceCyan,
                       onTap: () => showPostcodePickerSheet(context, vm),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -98,58 +175,67 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    // Date-stamped Weekend Segmented Toggle
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<bool>(
-                        segments: [
-                          ButtonSegment(
-                            value: false,
-                            label: Text(
-                              'This Weekend\n${windows.thisWeekend.dateRangeLabel}',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 11.5),
-                            ),
-                          ),
-                          ButtonSegment(
-                            value: true,
-                            label: Text(
-                              'Next Weekend\n${windows.nextWeekend.dateRangeLabel}',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 11.5),
-                            ),
-                          ),
-                        ],
-                        selected: {_showNextWeekend},
-                        onSelectionChanged: (s) =>
-                            setState(() => _showNextWeekend = s.first),
-                      ),
+                    const SizedBox(height: 8),
+                    // 3-Way Flexible 14-Day Segmented Bar
+                    InstrumentSegmentedBar<_TripDateMode>(
+                      dense: true,
+                      segments: [
+                        InstrumentSegment(
+                          value: _TripDateMode.thisWknd,
+                          label: 'This Wknd',
+                          sublabel: windows.thisWeekend.dateRangeLabel,
+                        ),
+                        InstrumentSegment(
+                          value: _TripDateMode.nextWknd,
+                          label: 'Next Wknd',
+                          sublabel: windows.nextWeekend.dateRangeLabel,
+                        ),
+                        InstrumentSegment(
+                          value: _TripDateMode.custom,
+                          label: 'Custom Dates 📅',
+                          sublabel: _customRange != null
+                              ? WeekendWindowSpec.customRange(
+                                  startDate: _customRange!.start,
+                                  endDate: _customRange!.end,
+                                  today: now,
+                                ).dateRangeLabel
+                              : '14-Day Picker',
+                        ),
+                      ],
+                      selected: _dateMode,
+                      onSelected: (mode) {
+                        if (mode == _TripDateMode.custom) {
+                          _pickCustomDates();
+                        } else {
+                          setState(() => _dateMode = mode);
+                        }
+                      },
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        StatusPill(
-                          icon: _showNextWeekend
-                              ? Icons.auto_awesome_outlined
-                              : Icons.layers_outlined,
-                          label: _showNextWeekend
-                              ? 'Long-Range • ECMWF/GFS'
-                              : 'UKMO / ECMWF / GFS',
-                          color: _showNextWeekend
-                              ? AppTheme.powderViolet
-                              : AppTheme.iceCyan,
+                        Expanded(
+                          child: Text(
+                            activeWindow.dateRangeLabel,
+                            style: AppTheme.telemetryStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurface,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         Text(
-                          'Scored on pre-weekend snowpack + 09:00–16:00 lift hours',
+                          activeWindow.isLongRange
+                              ? 'Extended Outlook (ECMWF/GFS)'
+                              : 'UKMO / ECMWF / GFS',
                           style: AppTheme.bodyStyle(
-                            fontSize: 11.5,
-                            color: colors.onSurfaceVariant,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: activeWindow.isLongRange
+                                ? AppTheme.powderViolet
+                                : colors.primary,
                           ),
-                          softWrap: true,
                         ),
                       ],
                     ),
@@ -161,167 +247,138 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                   onRefresh: () => vm.refresh(forceRefresh: true),
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     itemCount: evaluations.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, idx) {
-                    final eval = evaluations[idx];
-                    final verdictColor = _verdictColor(eval.verdict);
-                    final isWatching = vm.isWatchingWeekend(
-                      eval.hill.id,
-                      eval.window.weekendStartIso,
-                    );
-                    final driveText = TripPlannerEngine.formatDriveBadge(
-                      eval.hill,
-                      eval.routeEstimate,
-                    );
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, idx) {
+                      final eval = evaluations[idx];
+                      final verdictColor = _verdictColor(eval.verdict);
+                      final isWatching = vm.isWatchingWeekend(
+                        eval.hill.id,
+                        eval.window.weekendStartIso,
+                      );
+                      final driveText = TripPlannerEngine.formatDriveBadge(
+                        eval.hill,
+                        eval.routeEstimate,
+                      );
 
-                    return StaggeredEntrance(
-                      key: ValueKey(
-                        '${activeWindow.weekendStartIso}_${eval.hill.id}',
-                      ),
-                      index: idx,
-                      child: TactilePressScale(
-                        child: AtmosphericGlassCard(
-                          glowColor: verdictColor,
-                          onTap: () => showTripSheetModal(
-                            context: context,
-                            viewModel: vm,
-                            evaluation: eval,
-                          ),
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 13,
-                                    backgroundColor:
-                                        verdictColor.withValues(alpha: 0.18),
-                                    child: Text(
-                                      '${idx + 1}',
-                                      style: AppTheme.telemetryStyle(
+                      return StaggeredEntrance(
+                        key: ValueKey(
+                          '${activeWindow.weekendStartIso}_${activeWindow.weekendEndIso}_${eval.hill.id}',
+                        ),
+                        index: idx,
+                        child: TactilePressScale(
+                          child: AtmosphericGlassCard(
+                            onTap: () => showTripSheetModal(
+                              context: context,
+                              viewModel: vm,
+                              evaluation: eval,
+                            ),
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    ResortLogoAvatar(hill: eval.hill, size: 34),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            eval.hill.name,
+                                            style: AppTheme.displayStyle(
+                                              fontSize: 15.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          Text(
+                                            '${eval.hill.region} • ${eval.hill.baseElevationM}–${eval.hill.summitElevationM}m',
+                                            style: AppTheme.bodyStyle(
+                                              fontSize: 11.5,
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (isWatching)
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(right: 6),
+                                        child: Icon(
+                                          Icons.notifications_active,
+                                          size: 17,
+                                          color: colors.primary,
+                                        ),
+                                      ),
+                                    Text(
+                                      '● ${eval.verdict.label}',
+                                      style: AppTheme.displayStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800,
                                         color: verdictColor,
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  ResortLogoAvatar(hill: eval.hill, size: 34),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          eval.hill.name,
-                                          style: AppTheme.displayStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        Text(
-                                          '${eval.hill.region} • ${eval.hill.baseElevationM}–${eval.hill.summitElevationM}m',
-                                          style: AppTheme.bodyStyle(
-                                            fontSize: 11.5,
-                                            color: colors.onSurfaceVariant,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (isWatching)
-                                    const Padding(
-                                      padding: EdgeInsets.only(right: 6),
-                                      child: Icon(
-                                        Icons.notifications_active,
-                                        size: 18,
-                                        color: AppTheme.iceCyan,
-                                      ),
-                                    ),
-                                  StatusPill(
-                                    label: eval.verdict.label,
-                                    color: verdictColor,
-                                    prominent: true,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                children: [
-                                  StatusPill(
-                                    icon: Icons.ac_unit_rounded,
-                                    label:
-                                        'Week Build-Up: ${eval.weekBuildUpCm.toStringAsFixed(1)} cm',
-                                    color: eval.weekBuildUpCm >= 5
-                                        ? AppTheme.iceCyan
-                                        : AppTheme.frostSlate,
-                                  ),
-                                  StatusPill(
-                                    icon: Icons.air_rounded,
-                                    label: eval.peakDaytimeGustMph != null
-                                        ? 'Day Gusts ${eval.peakDaytimeGustMph!.round()} mph'
-                                        : 'Gusts --',
-                                    color: (eval.peakDaytimeGustMph ?? 0) >= 45
-                                        ? AppTheme.crimsonAlert
-                                        : AppTheme.frostSlate,
-                                  ),
-                                  if (eval.avgDaytimeFreezeM != null)
-                                    StatusPill(
-                                      icon: Icons.thermostat_rounded,
-                                      label: TripPlannerEngine.formatFreezingLevel(
-                                        eval.avgDaytimeFreezeM,
-                                      ),
-                                      color: AppTheme.frostSlate,
-                                    ),
-                                ],
-                              ),
-                              if (driveText != null) ...[
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.directions_car_outlined,
-                                      size: 14,
-                                      color: colors.primary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        driveText,
-                                        style: AppTheme.telemetryStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: colors.onSurface,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Trip Sheet ›',
-                                      style: AppTheme.bodyStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: colors.primary,
-                                      ),
-                                    ),
                                   ],
                                 ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '❄ ${eval.weekBuildUpCm.toStringAsFixed(1)} cm Build-Up • '
+                                  '💨 ${eval.peakDaytimeGustMph != null ? '${eval.peakDaytimeGustMph!.round()} mph' : '--'} • '
+                                  '${eval.dominantLightState.shortLabel} • '
+                                  '${TripPlannerEngine.formatFreezingLevel(eval.avgDaytimeFreezeM)}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.telemetryStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (driveText != null) ...[
+                                  const Divider(height: 16),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.directions_car_outlined,
+                                        size: 14,
+                                        color: colors.primary,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          driveText,
+                                          style: AppTheme.telemetryStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: colors.onSurface,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Trip Sheet ›',
+                                        style: AppTheme.bodyStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: colors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ],

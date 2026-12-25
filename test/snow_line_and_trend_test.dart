@@ -191,19 +191,19 @@ void main() {
     );
     vm.setQaPreset(QaSimulationPreset.bigSnowDump);
 
-    // Natural-snow hill (Glenshee) displays both Est. Snow Line & Past 7d Model Trend.
+    // Natural-snow hill (Glenshee) displays both Snow Line & Past 7d Model Trend.
     await tester.pumpWidget(
       MaterialApp(
         home: HillDetailScreen(hillId: 'glenshee', viewModel: vm),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Est. Snow Line'), findsOneWidget);
+    expect(find.textContaining('Snow Line'), findsWidgets);
     await tester.drag(find.byType(ListView), const Offset(0, -550));
     await tester.pumpAndSettle();
     expect(find.text('Past 7d Model Trend'), findsOneWidget);
 
-    // Dry slope (Hillend) hides both Est. Snow Line & Past 7d Model Trend (even when scrolled).
+    // Dry slope (Hillend) hides both Snow Line & Past 7d Model Trend (even when scrolled).
     final hillend = HillsCatalog.findById('hillend')!;
     expect(hillend.category, HillCategory.drySlopes);
     await tester.pumpWidget(
@@ -212,7 +212,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Est. Snow Line'), findsNothing);
+    expect(find.textContaining('Snow Line'), findsNothing);
     await tester.drag(find.byType(ListView), const Offset(0, -550));
     await tester.pumpAndSettle();
     expect(find.text('Past 7d Model Trend'), findsNothing);

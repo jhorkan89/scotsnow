@@ -32,28 +32,12 @@ class StatusPill extends StatelessWidget {
         vertical: prominent ? 6 : 4,
       ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            effectiveColor.withValues(alpha: prominent ? 0.24 : 0.16),
-            effectiveColor.withValues(alpha: prominent ? 0.12 : 0.09),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(prominent ? 10 : 8),
+        color: effectiveColor.withValues(alpha: prominent ? 0.16 : 0.11),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         border: Border.all(
           color: effectiveColor.withValues(alpha: prominent ? 0.55 : 0.42),
           width: 1,
         ),
-        boxShadow: prominent && isDark
-            ? [
-                BoxShadow(
-                  color: effectiveColor.withValues(alpha: 0.18),
-                  blurRadius: 12,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -15,7 +15,7 @@ class AtmosphericGlassCard extends StatelessWidget {
     super.key,
     required this.child,
     this.glowColor,
-    this.borderRadius = 22,
+    this.borderRadius = AppTheme.cardRadius,
     this.padding,
     this.onTap,
   });
@@ -31,87 +31,32 @@ class AtmosphericGlassCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = glowColor ?? theme.colorScheme.primary;
-
-    final topSurface = isDark
-        ? Color.lerp(AppTheme.alpineSurfaceGlassTop, accent, 0.08)!
-        : Color.lerp(AppTheme.glacialSurfaceGlassTop, accent, 0.04)!;
-    final bottomSurface =
+    final surfaceColor =
         isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface;
-    final borderColor = isDark
-        ? Color.lerp(AppTheme.darkBorderSubtle, accent, 0.28)!
-        : Color.lerp(AppTheme.lightBorderSubtle, accent, 0.24)!;
-    final specularAlpha = isDark ? 0.16 : 0.85;
+    final borderColor =
+        isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
 
-    Widget content = padding != null ? Padding(padding: padding!, child: child) : child;
+    Widget content =
+        padding != null ? Padding(padding: padding!, child: child) : child;
 
     if (onTap != null) {
-      content = Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(borderRadius),
-          onTap: onTap,
-          splashColor: accent.withValues(alpha: 0.08),
-          highlightColor: accent.withValues(alpha: 0.04),
-          child: content,
-        ),
+      content = InkWell(
+        borderRadius: BorderRadius.circular(borderRadius),
+        onTap: onTap,
+        splashColor: accent.withValues(alpha: 0.08),
+        highlightColor: accent.withValues(alpha: 0.04),
+        child: content,
       );
     }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
+    return Material(
+      color: surfaceColor,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadius),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [topSurface, bottomSurface],
-        ),
-        border: Border.all(color: borderColor, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: isDark
-                ? Colors.black.withValues(alpha: 0.34)
-                : AppTheme.lightInkPrimary.withValues(alpha: 0.06),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-          if (glowColor != null && isDark)
-            BoxShadow(
-              color: accent.withValues(alpha: 0.07),
-              blurRadius: 24,
-              spreadRadius: -2,
-              offset: const Offset(0, 4),
-            ),
-        ],
+        side: BorderSide(color: borderColor, width: 1),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius - 0.5),
-        child: Stack(
-          children: [
-            content,
-            // Top-edge 1px specular catchlight hairline.
-            Positioned(
-              top: 0,
-              left: 14,
-              right: 14,
-              child: IgnorePointer(
-                child: Container(
-                  height: 1,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withValues(alpha: 0.0),
-                        Colors.white.withValues(alpha: specularAlpha),
-                        accent.withValues(alpha: isDark ? 0.30 : 0.18),
-                        Colors.white.withValues(alpha: 0.0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      clipBehavior: Clip.antiAlias,
+      child: content,
     );
   }
 }

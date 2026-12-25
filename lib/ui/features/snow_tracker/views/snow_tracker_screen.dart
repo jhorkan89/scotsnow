@@ -11,6 +11,7 @@ import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
+import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 
@@ -42,7 +43,6 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     return ListenableBuilder(
       listenable: widget.viewModel,
@@ -65,73 +65,34 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: HillCategory.values.map((category) {
-                          final selected = _selectedCategory == category;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: () => setState(() {
-                                _selectedCategory = category;
-                                _expandedHillId = null;
-                              }),
-                              child: AnimatedContainer(
-                                duration: AppTheme.motionBase,
-                                curve: AppTheme.motionCurve,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  color: selected
-                                      ? colors.primary
-                                      : colors.surface,
-                                  border: Border.all(
-                                    color: selected
-                                        ? colors.primary
-                                        : colors.outlineVariant,
-                                  ),
-                                  boxShadow: selected && isDark
-                                      ? [
-                                          BoxShadow(
-                                            color: colors.primary
-                                                .withValues(alpha: 0.25),
-                                            blurRadius: 12,
-                                            offset: const Offset(0, 3),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Text(
-                                  category.label,
-                                  style: AppTheme.bodyStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: selected
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                    color: selected
-                                        ? colors.onPrimary
-                                        : colors.onSurface,
-                                  ),
-                                ),
-                              ),
+                    InstrumentSegmentedBar<HillCategory>(
+                      segments: HillCategory.values
+                          .map(
+                            (category) => InstrumentSegment(
+                              value: category,
+                              label: category.label,
                             ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SegmentedButton<SnowWindow>(
-                      segments: SnowWindow.values
-                          .map((w) => ButtonSegment(value: w, label: Text(w.label)))
+                          )
                           .toList(),
-                      selected: {_window},
-                      onSelectionChanged: (s) =>
-                          setState(() => _window = s.first),
+                      selected: _selectedCategory,
+                      onSelected: (category) => setState(() {
+                        _selectedCategory = category;
+                        _expandedHillId = null;
+                      }),
+                    ),
+                    const SizedBox(height: 8),
+                    InstrumentSegmentedBar<SnowWindow>(
+                      dense: true,
+                      segments: SnowWindow.values
+                          .map(
+                            (w) => InstrumentSegment(
+                              value: w,
+                              label: w.label,
+                            ),
+                          )
+                          .toList(),
+                      selected: _window,
+                      onSelected: (w) => setState(() => _window = w),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -149,7 +110,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                   onRefresh: () => widget.viewModel.refresh(forceRefresh: true),
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     itemCount: hills.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
@@ -192,20 +153,6 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                             children: [
                               Row(
                                 children: [
-                                  CircleAvatar(
-                                    radius: 13,
-                                    backgroundColor:
-                                        AppTheme.iceCyan.withValues(alpha: 0.16),
-                                    child: Text(
-                                      '${index + 1}',
-                                      style: AppTheme.telemetryStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.iceCyan,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
                                   ResortLogoAvatar(hill: item.hill, size: 36),
                                   const SizedBox(width: 10),
                                   Expanded(
@@ -279,24 +226,58 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                     final agreement = _windowAgreement(fc);
                                     final freezeLabel = _windowFreezeLabel(fc);
                                     final windRisk = _windowWindRisk(item, fc);
-                                    return Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
+                                    final agreeColor =
+                                        StatusPill.forSnowAgreement(agreement);
+                                    final windColor =
+                                        StatusPill.forWindRisk(windRisk);
+                                    final agreeIcon = switch (agreement) {
+                                      SnowModelAgreement.agree =>
+                                        Icons.check_circle_outline_rounded,
+                                      SnowModelAgreement.spread =>
+                                        Icons.compare_arrows_rounded,
+                                      SnowModelAgreement.trace =>
+                                        Icons.remove_circle_outline_rounded,
+                                    };
+                                    return Row(
                                       children: [
-                                        StatusPill(
-                                          label: agreement.label,
-                                          color: StatusPill.forSnowAgreement(
-                                            agreement,
+                                        Icon(
+                                          agreeIcon,
+                                          size: 13.5,
+                                          color: agreeColor,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Expanded(
+                                          child: Text.rich(
+                                            TextSpan(
+                                              style: AppTheme.bodyStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                              children: [
+                                                TextSpan(
+                                                  text: agreement.label,
+                                                  style: TextStyle(
+                                                    color: agreeColor,
+                                                  ),
+                                                ),
+                                                TextSpan(
+                                                  text: ' • $freezeLabel • ',
+                                                  style: TextStyle(
+                                                    color:
+                                                        colors.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                                TextSpan(
+                                                  text: windRisk.shortLabel,
+                                                  style: TextStyle(
+                                                    color: windColor,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                        ),
-                                        StatusPill(
-                                          label: freezeLabel,
-                                          color: AppTheme.iceCyan,
-                                        ),
-                                        StatusPill(
-                                          label: windRisk.shortLabel,
-                                          color:
-                                              StatusPill.forWindRisk(windRisk),
                                         ),
                                       ],
                                     );
@@ -438,7 +419,7 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
       ),
     );
     final windyUrl =
-        'https://www.windy.com/?ecmwf,snowAccu,${hill.latitude.toStringAsFixed(3)},${hill.longitude.toStringAsFixed(3)},11';
+        'https://www.windy.com/${hill.latitude}/${hill.longitude}?${hill.latitude},${hill.longitude},11';
     final metOfficeUrl = hill.metOfficeUrl ??
         'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain';
 
@@ -468,12 +449,13 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
         const SizedBox(height: 8),
         ...forecast.daily.map((day) {
           final label = DateFormat('EEE d').format(day.date);
+          final cond = _dailyConditionBadge(day);
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
               children: [
                 SizedBox(
-                  width: 52,
+                  width: 48,
                   child: Text(
                     label,
                     style: AppTheme.telemetryStyle(
@@ -505,92 +487,139 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 SizedBox(
-                  width: 44,
+                  width: 42,
                   child: Text(
                     '${day.averageSnowCm.toStringAsFixed(1)}cm',
                     textAlign: TextAlign.right,
                     style: AppTheme.telemetryStyle(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       color: colors.primary,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 SizedBox(
-                  width: 48,
+                  width: 42,
                   child: Text(
                     day.maxSummitGustMph != null
                         ? '${day.maxSummitGustMph!.round()} mph'
                         : '-- mph',
                     textAlign: TextAlign.right,
                     style: AppTheme.telemetryStyle(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       color: colors.onSurfaceVariant,
                     ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SizedBox(
+                  width: 82,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Icon(cond.icon, size: 13, color: cond.color),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          cond.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.bodyStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: cond.color,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           );
         }),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Row(
           children: [
-            _VerifySourceChip(
-              label: 'Windy ↗',
-              onTap: () => ExternalLauncher.openUrl(context, windyUrl),
+            Expanded(
+              child: InstrumentActionButton(
+                label: 'Windy.com ↗',
+                onPressed: () => ExternalLauncher.openUrl(context, windyUrl),
+              ),
             ),
             const SizedBox(width: 6),
-            _VerifySourceChip(
-              label: 'Met Office ↗',
-              onTap: () => ExternalLauncher.openUrl(context, metOfficeUrl),
+            Expanded(
+              child: InstrumentActionButton(
+                label: 'Met Office Forecast ↗',
+                onPressed: () =>
+                    ExternalLauncher.openUrl(context, metOfficeUrl),
+              ),
             ),
-            const Spacer(),
-            TextButton.icon(
-              onPressed: onOpenResort,
-              icon: const Icon(Icons.open_in_new_rounded, size: 15),
-              label: const Text('Open Resort ›'),
+            const SizedBox(width: 6),
+            Expanded(
+              child: InstrumentActionButton(
+                label: 'Resort Website ↗',
+                onPressed: () =>
+                    ExternalLauncher.openUrl(context, hill.websiteUrl),
+              ),
             ),
           ],
+        ),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: onOpenResort,
+            child: const Text('Open Resort Detail ›'),
+          ),
         ),
       ],
     );
   }
-}
 
-class _VerifySourceChip extends StatelessWidget {
-  const _VerifySourceChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
-          border: Border.all(color: colors.outlineVariant),
+  static ({IconData icon, String label, Color color}) _dailyConditionBadge(
+    DailyMountainSummary day,
+  ) {
+    if ((day.maxSummitGustMph ?? 0) >= 45) {
+      return (
+        icon: Icons.air_rounded,
+        label: 'Blown Out',
+        color: AppTheme.crimsonAlert,
+      );
+    }
+    if (day.averageSnowCm >= 5.0) {
+      return (
+        icon: Icons.ac_unit_rounded,
+        label: 'Heavy Snow',
+        color: AppTheme.iceCyan,
+      );
+    }
+    return switch (day.lightState) {
+      MountainLightState.bluebird => (
+          icon: Icons.wb_sunny_rounded,
+          label: 'Bluebird',
+          color: AppTheme.emeraldOpen,
         ),
-        child: Text(
-          label,
-          style: AppTheme.bodyStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: colors.primary,
-          ),
+      MountainLightState.brightBroken => (
+          icon: Icons.wb_cloudy_outlined,
+          label: 'Bright',
+          color: AppTheme.iceCyan,
         ),
-      ),
-    );
+      MountainLightState.flatLight => (
+          icon: Icons.cloud_rounded,
+          label: 'Flat Light',
+          color: AppTheme.stormSlate,
+        ),
+      MountainLightState.clagWhiteout => (
+          icon: Icons.dehaze_rounded,
+          label: 'Clag',
+          color: AppTheme.amberWarn,
+        ),
+    };
   }
 }
 

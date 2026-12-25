@@ -12,6 +12,10 @@ class AppTheme {
   const AppTheme._();
 
   // --- Core Brand & Condition Tokens ---
+  static const double cardRadius = 10.0;
+  static const double controlRadius = 6.0;
+  static const double buttonRadius = 8.0;
+
   static const Color iceCyan = Color(0xFF58D5E8);
   static const Color deepGlacialCyan = Color(0xFF0B7285);
   static const Color powderViolet = Color(0xFFA78BFA);
@@ -273,14 +277,54 @@ class AppTheme {
         ),
         checkmarkColor: abyssBg,
         side: const BorderSide(color: darkBorderSubtle, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(controlRadius),
+        ),
       ),
       cardTheme: CardThemeData(
         color: alpineSurface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(cardRadius),
+          side: const BorderSide(color: darkBorderSubtle, width: 1),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: alpineSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(cardRadius),
+          side: const BorderSide(color: darkBorderSubtle, width: 1),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(buttonRadius),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          side: const BorderSide(color: darkBorderSubtle, width: 1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(buttonRadius),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(controlRadius),
+          ),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(controlRadius),
+          ),
           side: const BorderSide(color: darkBorderSubtle, width: 1),
         ),
       ),
@@ -304,7 +348,7 @@ class AppTheme {
         backgroundColor: alpineSurface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(cardRadius)),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -354,14 +398,54 @@ class AppTheme {
         ),
         checkmarkColor: Colors.white,
         side: const BorderSide(color: lightBorderSubtle, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(controlRadius),
+        ),
       ),
       cardTheme: CardThemeData(
         color: glacialSurface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(cardRadius),
+          side: const BorderSide(color: lightBorderSubtle, width: 1),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: glacialSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(cardRadius),
+          side: const BorderSide(color: lightBorderSubtle, width: 1),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(buttonRadius),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          side: const BorderSide(color: lightBorderSubtle, width: 1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(buttonRadius),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(controlRadius),
+          ),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(controlRadius),
+          ),
           side: const BorderSide(color: lightBorderSubtle, width: 1),
         ),
       ),
@@ -385,7 +469,7 @@ class AppTheme {
         backgroundColor: glacialSurface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(cardRadius)),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(

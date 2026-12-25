@@ -13,6 +13,7 @@ class ResortLiftStatus {
     required this.runsOpen,
     required this.status,
     this.note = '',
+    this.liftStatuses = const {},
   });
 
   final String hillId;
@@ -21,6 +22,7 @@ class ResortLiftStatus {
   final int runsOpen;
   final String status;
   final String note;
+  final Map<String, String> liftStatuses;
 
   bool get isClosed =>
       status.toLowerCase().contains('closed') || liftsOpen <= 0;
@@ -39,6 +41,15 @@ class ResortLiftStatus {
     if (open == null || total == null || total <= 0 || status.isEmpty) {
       return null;
     }
+    final rawLiftMap = json['liftStatuses'];
+    final liftStatuses = <String, String>{};
+    if (rawLiftMap is Map<String, dynamic>) {
+      for (final entry in rawLiftMap.entries) {
+        if (entry.value != null) {
+          liftStatuses[entry.key] = entry.value.toString();
+        }
+      }
+    }
     return ResortLiftStatus(
       hillId: hillId,
       liftsOpen: open.clamp(0, total),
@@ -46,6 +57,7 @@ class ResortLiftStatus {
       runsOpen: runs < 0 ? 0 : runs,
       status: status,
       note: (json['note'] as String?)?.trim() ?? '',
+      liftStatuses: liftStatuses,
     );
   }
 }
@@ -73,6 +85,9 @@ class LiftStatusService {
 
   static const String rawFeedUrl =
       'https://raw.githubusercontent.com/jhorkan89/scotsnow/main/data/lift_status.json';
+
+  /// Optional remote live_status.json override for v1.7.0 per-lift scrapers.
+  static const String? liveStatusOverrideUrl = null;
 
   final http.Client _client;
   final LocalCacheService? localCache;

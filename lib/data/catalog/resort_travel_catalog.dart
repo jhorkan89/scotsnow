@@ -23,7 +23,7 @@ class PublicTransitInfo {
   final String? cautionNote;
 
   static const String under22Note =
-      'Under-22s with a Scottish Young Scot NEC travel free on Stagecoach, Citylink & Shiel Buses.';
+      'Under-22s with a Scottish Young Scot NEC travel free on Stagecoach, Citylink & Ember.';
 }
 
 class StayOption {
@@ -68,7 +68,8 @@ class ResortTravelCatalog {
             ),
             TransitActionLink(
               label: 'Stagecoach 30',
-              url: 'https://www.stagecoachbus.com/',
+              url:
+                  'https://www.stagecoachbus.com/routes/north-scotland/30/cairngorm-car-park-aviemore/xafo030.i',
             ),
             TransitActionLink(
               label: 'Traveline Scotland',
@@ -96,23 +97,23 @@ class ResortTravelCatalog {
         );
       case 'nevis_range':
         return const PublicTransitInfo(
-          summary: 'West Highland Line / Sleeper + Shiel Buses Route 41',
+          summary: 'Scottish Citylink / West Highland Line to Fort William',
           steps: [
-            'Train: ScotRail West Highland Line or Caledonian Sleeper to Fort William.',
-            'Bus: Shiel Buses Route 41 directly to Nevis Range / Torlundy Gondola base.',
+            'Coach / Train: Scottish Citylink to Fort William or ScotRail West Highland Line / Caledonian Sleeper.',
+            'Final leg: Check local Fort William – Torlundy connections on Traveline Scotland.',
           ],
           links: [
             TransitActionLink(
-              label: 'ScotRail',
-              url: 'https://www.scotrail.co.uk/',
-            ),
-            TransitActionLink(
-              label: 'Shiel Buses 41',
-              url: 'https://www.shielbuses.co.uk/',
+              label: 'Scottish Citylink',
+              url: 'https://www.citylink.co.uk/',
             ),
             TransitActionLink(
               label: 'Traveline Scotland',
               url: 'https://www.travelinescotland.com/',
+            ),
+            TransitActionLink(
+              label: 'ScotRail',
+              url: 'https://www.scotrail.co.uk/',
             ),
           ],
         );
@@ -145,7 +146,7 @@ class ResortTravelCatalog {
             'Train: ScotRail to Aviemore or Elgin.',
             'Bus + Taxi: Stagecoach to Tomintoul, then local taxi up A939 to The Lecht.',
           ],
-          cautionNote: 'Transit limited; self-drive recommended.',
+          cautionNote: 'Rural bus access is limited — self-drive recommended.',
           links: [
             TransitActionLink(
               label: 'ScotRail',
@@ -162,17 +163,37 @@ class ResortTravelCatalog {
     }
   }
 
+  static String stayAreaSubtitle(String hillId) {
+    return switch (hillId) {
+      'glencoe' =>
+        'Within ~30 mins drive (Ballachulish • Glencoe Village • Kinlochleven)',
+      'nevis_range' =>
+        'Within ~30 mins drive (Fort William • Spean Bridge)',
+      'cairngorm' =>
+        'Within ~30 mins drive (Aviemore • Boat of Garten • Carrbridge)',
+      'glenshee' =>
+        'Within ~30 mins drive (Braemar • Blairgowrie • Pitlochry)',
+      'lecht' =>
+        'Within ~30 mins drive (Tomintoul • Grantown-on-Spey • Ballater)',
+      _ => 'Within ~30 mins drive',
+    };
+  }
+
   static List<StayOption> staysFor({
     required String hillId,
-    required String fridayIso,
-    required String sundayIso,
+    String? checkInIso,
+    String? checkOutIso,
+    String? fridayIso,
+    String? sundayIso,
   }) {
-    final town = switch (hillId) {
-      'cairngorm' => 'Aviemore',
-      'glencoe' => 'Glencoe',
-      'nevis_range' => 'Fort William',
-      'glenshee' => 'Braemar',
-      'lecht' => 'Tomintoul',
+    final resolvedCheckIn = checkInIso ?? fridayIso ?? '';
+    final resolvedCheckOut = checkOutIso ?? sundayIso ?? '';
+    final searchArea = switch (hillId) {
+      'glencoe' => 'Ballachulish, Glencoe, Kinlochleven',
+      'nevis_range' => 'Fort William, Spean Bridge',
+      'cairngorm' => 'Aviemore, Boat of Garten, Carrbridge',
+      'glenshee' => 'Braemar, Blairgowrie, Pitlochry',
+      'lecht' => 'Tomintoul, Grantown-on-Spey, Ballater',
       _ => 'Scottish Highlands',
     };
 
@@ -190,16 +211,16 @@ class ResortTravelCatalog {
       'nevis_range' => 'https://www.nevisrange.co.uk/stay/',
       'cairngorm' => 'https://www.glenmorelodge.org.uk/',
       _ =>
-        'https://www.booking.com/searchresults.html?ss=${Uri.encodeComponent(town)}&checkin=$fridayIso&checkout=$sundayIso',
+        'https://www.booking.com/searchresults.html?ss=${Uri.encodeComponent(searchArea)}&checkin=$resolvedCheckIn&checkout=$resolvedCheckOut',
     };
 
-    final encodedTown = Uri.encodeComponent('$town, Scotland');
+    final encodedArea = Uri.encodeComponent('$searchArea, Scotland');
     return [
       StayOption(
         label: 'Hotels & B&Bs',
-        subtitle: '$town (Fri–Sun)',
+        subtitle: searchArea,
         url:
-            'https://www.booking.com/searchresults.html?ss=$encodedTown&checkin=$fridayIso&checkout=$sundayIso',
+            'https://www.booking.com/searchresults.html?ss=$encodedArea&checkin=$resolvedCheckIn&checkout=$resolvedCheckOut',
       ),
       StayOption(
         label: 'Hostels & Bunkhouses',
@@ -208,9 +229,9 @@ class ResortTravelCatalog {
       ),
       StayOption(
         label: 'Self-Catering / Cottages',
-        subtitle: '$town holiday homes',
+        subtitle: searchArea,
         url:
-            'https://www.booking.com/searchresults.html?ss=$encodedTown&checkin=$fridayIso&checkout=$sundayIso&nflt=ht_id%3D220',
+            'https://www.booking.com/searchresults.html?ss=$encodedArea&checkin=$resolvedCheckIn&checkout=$resolvedCheckOut&nflt=ht_id%3D220',
       ),
       StayOption(
         label: 'On-Mountain / Pods',

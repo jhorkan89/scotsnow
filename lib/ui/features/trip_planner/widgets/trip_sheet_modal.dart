@@ -1,13 +1,15 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/catalog/resort_travel_catalog.dart';
+import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/use_cases/trip_planner_engine.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
+import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
-import 'package:scotsnow/ui/core/widgets/status_badges.dart';
+import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 
 /// Dedicated Trip Sheet modal opened from any resort in Trip Planner.
 Future<void> showTripSheetModal({
@@ -49,18 +51,42 @@ class _TripSheetModalState extends State<_TripSheetModal> {
         widget.viewModel.travelMode == TravelModePreference.publicTransit;
   }
 
+  static String _lightEmoji(MountainLightState light) {
+    return switch (light) {
+      MountainLightState.bluebird => '☀️',
+      MountainLightState.brightBroken => '⛅',
+      MountainLightState.flatLight => '☁️',
+      MountainLightState.clagWhiteout => '🌫️',
+    };
+  }
+
+  static Color _liftRiskColor(LiftWindRisk risk) {
+    return switch (risk) {
+      LiftWindRisk.low => AppTheme.emeraldOpen,
+      LiftWindRisk.moderate => AppTheme.amberWarn,
+      LiftWindRisk.high => AppTheme.crimsonAlert,
+      LiftWindRisk.unknown => AppTheme.stormSlate,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final border =
+        isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
     final eval = widget.evaluation;
     final hill = eval.hill;
     final transit = ResortTravelCatalog.transitFor(hill.id);
     final stays = ResortTravelCatalog.staysFor(
       hillId: hill.id,
-      fridayIso: eval.window.fridayIso,
-      sundayIso: eval.window.sundayIso,
+      checkInIso: eval.window.checkInIso,
+      checkOutIso: eval.window.checkOutIso,
     );
+    final checkInFormatted =
+        DateFormat('EEE d MMM').format(eval.window.checkInDate);
+    final checkOutFormatted =
+        DateFormat('EEE d MMM').format(eval.window.checkOutDate);
 
     return ListenableBuilder(
       listenable: widget.viewModel,
@@ -80,36 +106,40 @@ class _TripSheetModalState extends State<_TripSheetModal> {
           hill,
           eval.routeEstimate,
         );
+        final breakdowns = eval.effectiveDayBreakdowns;
 
         return DraggableScrollableSheet(
-          initialChildSize: 0.86,
+          initialChildSize: 0.88,
           minChildSize: 0.55,
           maxChildSize: 0.96,
           builder: (context, scrollController) {
             return Container(
               decoration: BoxDecoration(
                 color: isDark ? AppTheme.abyssBg : colors.surface,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
-                border: Border(top: BorderSide(color: colors.outlineVariant)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppTheme.cardRadius),
+                ),
+                border: Border(top: BorderSide(color: border)),
               ),
               child: Column(
                 children: [
                   const SizedBox(height: 10),
                   Container(
-                    width: 38,
-                    height: 4,
+                    width: 36,
+                    height: 3,
                     decoration: BoxDecoration(
-                      color: colors.outlineVariant,
-                      borderRadius: BorderRadius.circular(999),
+                      color: border,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  // Header
+                  // Sharp Header
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 14, 10),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
+                        ResortLogoAvatar(hill: hill, size: 36),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,98 +147,193 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                               Text(
                                 hill.name,
                                 style: AppTheme.displayStyle(
-                                  fontSize: 19,
+                                  fontSize: 17.5,
                                   fontWeight: FontWeight.w800,
                                 ),
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              const SizedBox(height: 4),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    eval.window.dateRangeLabel,
-                                    style: AppTheme.telemetryStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: colors.primary,
+                              const SizedBox(height: 2),
+                              Text.rich(
+                                TextSpan(
+                                  style: AppTheme.telemetryStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: '${eval.window.dateRangeLabel} • ',
                                     ),
-                                  ),
-                                  StatusPill(
-                                    label: eval.verdict.label,
-                                    color: verdictColor,
-                                    prominent: true,
-                                  ),
-                                  StatusPill(
-                                    label:
-                                        'Week Build-Up: ${eval.weekBuildUpCm.toStringAsFixed(1)} cm',
-                                    color: AppTheme.iceCyan,
-                                  ),
-                                ],
+                                    TextSpan(
+                                      text: '● ${eval.verdict.label}',
+                                      style: TextStyle(color: verdictColor),
+                                    ),
+                                    TextSpan(
+                                      text:
+                                          ' • ${eval.weekBuildUpCm.toStringAsFixed(1)} cm Week Build-Up',
+                                    ),
+                                  ],
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
                         ),
-                        FilledButton.tonalIcon(
-                          key: const ValueKey('watch_weekend_button'),
-                          onPressed: () =>
-                              widget.viewModel.toggleWatchWeekend(eval),
-                          icon: Icon(
-                            isWatching
-                                ? Icons.notifications_active
-                                : Icons.notifications_none,
-                            size: 18,
-                            color: isWatching ? AppTheme.iceCyan : null,
+                        const SizedBox(width: 8),
+                        // High-contrast Watching button (crisp bell in both Dark & Light mode)
+                        Material(
+                          color: isWatching ? colors.primary : colors.surface,
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.controlRadius,
                           ),
-                          label: Text(isWatching ? 'Watching' : 'Watch Weekend'),
+                          child: InkWell(
+                            key: const ValueKey('watch_weekend_button'),
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.controlRadius,
+                            ),
+                            onTap: () =>
+                                widget.viewModel.toggleWatchWeekend(eval),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.controlRadius,
+                                ),
+                                border: Border.all(
+                                  color: isWatching ? colors.primary : border,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isWatching
+                                        ? Icons.notifications_active
+                                        : Icons.notifications_none,
+                                    size: 16,
+                                    color: isWatching
+                                        ? colors.onPrimary
+                                        : colors.primary,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    isWatching ? 'Watching' : 'Watch Trip',
+                                    style: AppTheme.bodyStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: isWatching
+                                          ? colors.onPrimary
+                                          : colors.onSurface,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const Divider(height: 1),
+                  Divider(height: 1, thickness: 1, color: border),
                   Expanded(
                     child: ListView(
                       controller: scrollController,
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
                       children: [
-                        // 1. Riding Window Breakdown (09:00-16:00 Sat & Sun)
-                        Text(
-                          'Riding Window (09:00–16:00 Lift Hours)',
-                          style: AppTheme.displayStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
+                        // 1. De-cluttered Riding Window (09:00-16:00 Lift Hours)
                         Row(
                           children: [
                             Expanded(
-                              child: _DaySummaryTile(
-                                breakdown: eval.saturdayBreakdown,
+                              child: Text(
+                                'Riding Window (09:00–16:00)',
+                                style: AppTheme.displayStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _DaySummaryTile(
-                                breakdown: eval.sundayBreakdown,
+                            if (eval.hasExtendedOutlookDays)
+                              Text(
+                                'Extended Outlook (ECMWF/GFS)',
+                                style: AppTheme.bodyStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.powderViolet,
+                                ),
                               ),
-                            ),
                           ],
                         ),
-                        if (eval.saturdayBreakdown.hourlyPoints.isNotEmpty ||
-                            eval.sundayBreakdown.hourlyPoints.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          _HourlyLiftStrip(
-                            title: 'Sat Hourly',
-                            points: eval.saturdayBreakdown.hourlyPoints,
+                        const SizedBox(height: 8),
+                        AtmosphericGlassCard(
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < breakdowns.length; i++) ...[
+                                if (i > 0)
+                                  Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    color: border,
+                                  ),
+                                Builder(
+                                  builder: (context) {
+                                    final day = breakdowns[i];
+                                    final riskColor =
+                                        _liftRiskColor(day.liftWindRisk);
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 11,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  day.dayLabel,
+                                                  style: AppTheme.displayStyle(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                              Text(
+                                                '● ${day.liftWindRisk.label}',
+                                                style: AppTheme.bodyStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: riskColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '❄ ${day.snowCm.toStringAsFixed(1)} cm • '
+                                            '💨 ${day.windTrendLabel} • '
+                                            '${_lightEmoji(day.lightState)} ${day.lightState.label} • '
+                                            '${TripPlannerEngine.formatFreezingLevel(day.avgFreezeM)}',
+                                            style: AppTheme.telemetryStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ],
                           ),
-                          const SizedBox(height: 6),
-                          _HourlyLiftStrip(
-                            title: 'Sun Hourly',
-                            points: eval.sundayBreakdown.hourlyPoints,
-                          ),
-                        ],
+                        ),
 
                         const SizedBox(height: 18),
 
@@ -216,32 +341,31 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                         Text(
                           'Travel & Getting There',
                           style: AppTheme.displayStyle(
-                            fontSize: 15,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        SegmentedButton<bool>(
+                        InstrumentSegmentedBar<bool>(
+                          dense: true,
                           segments: const [
-                            ButtonSegment(
+                            InstrumentSegment(
                               value: false,
-                              icon: Icon(Icons.directions_car_outlined, size: 16),
-                              label: Text('Drive'),
+                              icon: Icons.directions_car_outlined,
+                              label: 'Drive',
                             ),
-                            ButtonSegment(
+                            InstrumentSegment(
                               value: true,
-                              icon: Icon(Icons.directions_bus_outlined, size: 16),
-                              label: Text('Public Transit'),
+                              icon: Icons.directions_bus_outlined,
+                              label: 'Public Transit',
                             ),
                           ],
-                          selected: {_showTransitTab},
-                          onSelectionChanged: (s) =>
-                              setState(() => _showTransitTab = s.first),
+                          selected: _showTransitTab,
+                          onSelected: (v) => setState(() => _showTransitTab = v),
                         ),
                         const SizedBox(height: 10),
                         if (!_showTransitTab)
                           AtmosphericGlassCard(
-                            glowColor: AppTheme.iceCyan,
                             padding: const EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,40 +403,51 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 4),
                                 Text(
                                   '${hill.roadAccess.routeName} • ${hill.roadAccess.gateName}',
                                   style: AppTheme.bodyStyle(
-                                    fontSize: 12.5,
+                                    fontSize: 12,
                                     color: colors.onSurfaceVariant,
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
+                                // 3 compact 6px buttons on ONE single row
+                                Row(
                                   children: [
-                                    FilledButton.tonalIcon(
-                                      onPressed: () =>
-                                          ExternalLauncher.openUrl(
-                                        context,
-                                        hill.roadAccess.trafficUrl,
+                                    Expanded(
+                                      child: InstrumentActionButton(
+                                        label: 'Traffic Scotland ↗',
+                                        onPressed: () =>
+                                            ExternalLauncher.openUrl(
+                                          context,
+                                          'https://www.traffic.gov.scot/traffic-cameras',
+                                        ),
                                       ),
-                                      icon: const Icon(Icons.traffic, size: 16),
-                                      label: const Text('Traffic Scotland'),
                                     ),
-                                    OutlinedButton.icon(
-                                      onPressed: () => ExternalLauncher
-                                          .openGoogleMapsNavigation(
-                                        context,
-                                        hill.latitude,
-                                        hill.longitude,
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: InstrumentActionButton(
+                                        label: 'Google Maps ↗',
+                                        onPressed: () => ExternalLauncher
+                                            .openGoogleMapsNavigation(
+                                          context,
+                                          hill.latitude,
+                                          hill.longitude,
+                                        ),
                                       ),
-                                      icon: const Icon(
-                                        Icons.navigation_outlined,
-                                        size: 16,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: InstrumentActionButton(
+                                        label: 'Waze ↗',
+                                        onPressed: () =>
+                                            ExternalLauncher.openWazeNavigation(
+                                          context,
+                                          hill.latitude,
+                                          hill.longitude,
+                                        ),
                                       ),
-                                      label: const Text('Google Maps'),
                                     ),
                                   ],
                                 ),
@@ -321,7 +456,6 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                           )
                         else
                           AtmosphericGlassCard(
-                            glowColor: AppTheme.powderViolet,
                             padding: const EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -329,7 +463,7 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                 Text(
                                   transit.summary,
                                   style: AppTheme.displayStyle(
-                                    fontSize: 14,
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -340,7 +474,7 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                     child: Text(
                                       '• $step',
                                       style: AppTheme.bodyStyle(
-                                        fontSize: 12.5,
+                                        fontSize: 12,
                                         color: colors.onSurfaceVariant,
                                       ),
                                     ),
@@ -348,17 +482,27 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                 ),
                                 if (transit.cautionNote != null) ...[
                                   const SizedBox(height: 4),
-                                  StatusPill(
-                                    icon: Icons.info_outline,
-                                    label: transit.cautionNote!,
-                                    color: AppTheme.amberWarn,
+                                  InstrumentAccentCallout(
+                                    accentColor: AppTheme.amberWarn,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 7,
+                                    ),
+                                    child: Text(
+                                      transit.cautionNote!,
+                                      style: AppTheme.bodyStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.amberWarn,
+                                      ),
+                                    ),
                                   ),
                                 ],
                                 const SizedBox(height: 8),
                                 Text(
                                   PublicTransitInfo.under22Note,
                                   style: AppTheme.bodyStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 11,
                                     color: AppTheme.emeraldOpen,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -369,17 +513,13 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                   runSpacing: 8,
                                   children: transit.links
                                       .map(
-                                        (l) => OutlinedButton.icon(
+                                        (l) => OutlinedButton(
                                           onPressed: () =>
                                               ExternalLauncher.openUrl(
                                             context,
                                             l.url,
                                           ),
-                                          icon: const Icon(
-                                            Icons.open_in_new,
-                                            size: 14,
-                                          ),
-                                          label: Text(l.label),
+                                          child: Text('${l.label} ↗'),
                                         ),
                                       )
                                       .toList(),
@@ -390,30 +530,36 @@ class _TripSheetModalState extends State<_TripSheetModal> {
 
                         const SizedBox(height: 18),
 
-                        // 3. Places to Stay (Fri-Sun)
+                        // 3. Places to Stay (Auto-Dates & <=30 min village hubs)
                         Text(
-                          'Places to Stay (Fri–Sun)',
+                          'Places to Stay',
                           style: AppTheme.displayStyle(
-                            fontSize: 15,
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${ResortTravelCatalog.stayAreaSubtitle(hill.id)}\nCheck-in $checkInFormatted • Check-out $checkOutFormatted',
+                          style: AppTheme.bodyStyle(
+                            fontSize: 11.5,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: stays
+                        InstrumentLinkGroup(
+                          rows: stays
                               .map(
-                                (s) => ActionChip(
-                                  avatar: const Icon(
+                                (s) => InstrumentLinkRow(
+                                  title: s.label,
+                                  subtitle: s.subtitle,
+                                  leading: Icon(
                                     Icons.hotel_outlined,
-                                    size: 16,
+                                    size: 17,
+                                    color: colors.primary,
                                   ),
-                                  label: Text(s.label),
-                                  onPressed: () => ExternalLauncher.openUrl(
-                                    context,
-                                    s.url,
-                                  ),
+                                  onTap: () =>
+                                      ExternalLauncher.openUrl(context, s.url),
                                 ),
                               )
                               .toList(),
@@ -427,122 +573,6 @@ class _TripSheetModalState extends State<_TripSheetModal> {
           },
         );
       },
-    );
-  }
-}
-
-class _DaySummaryTile extends StatelessWidget {
-  const _DaySummaryTile({required this.breakdown});
-
-  final TripDayBreakdown breakdown;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return AtmosphericGlassCard(
-      glowColor: AppTheme.frostSlate,
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            breakdown.dayLabel,
-            style: AppTheme.displayStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Snow: ${breakdown.snowCm.toStringAsFixed(1)} cm',
-            style: AppTheme.telemetryStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.iceCyan,
-            ),
-          ),
-          Text(
-            'Peak Gust: ${breakdown.peakGustMph != null ? '${breakdown.peakGustMph!.round()} mph' : '--'}',
-            style: AppTheme.telemetryStyle(
-              fontSize: 11.5,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            'Freeze: ${TripPlannerEngine.formatFreezingLevel(breakdown.avgFreezeM, prefix: false)} • ${breakdown.visibility.label}',
-            style: AppTheme.telemetryStyle(
-              fontSize: 11.5,
-              color: colors.onSurfaceVariant,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HourlyLiftStrip extends StatelessWidget {
-  const _HourlyLiftStrip({required this.title, required this.points});
-
-  final String title;
-  final List<dynamic> points;
-
-  @override
-  Widget build(BuildContext context) {
-    if (points.isEmpty) return const SizedBox.shrink();
-    final colors = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: AppTheme.bodyStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 4),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: points.map((pt) {
-              return Container(
-                margin: const EdgeInsets.only(right: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colors.outlineVariant),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      DateFormat('HH:mm').format(pt.time),
-                      style: AppTheme.telemetryStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      pt.summitGustMph != null
-                          ? '${pt.summitGustMph!.round()}mph'
-                          : '--',
-                      style: AppTheme.telemetryStyle(
-                        fontSize: 10.5,
-                        color: (pt.summitGustMph ?? 0) >= 45
-                            ? AppTheme.crimsonAlert
-                            : colors.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-      ],
     );
   }
 }
