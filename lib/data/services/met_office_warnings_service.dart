@@ -90,7 +90,7 @@ class MetOfficeWarningsService {
             Uri.parse(feedUrl),
             headers: const {
               'User-Agent':
-                  'ScotSnow/1.6.2 (https://github.com/jhorkan89/scotsnow)',
+                  'ScotSnow/1.6.3 (https://github.com/jhorkan89/scotsnow)',
             },
           )
           .timeout(const Duration(seconds: 6));

@@ -17,14 +17,28 @@ class AppTheme {
   static const double buttonRadius = 8.0;
 
   static const Color iceCyan = Color(0xFF58D5E8);
-  static const Color deepGlacialCyan = Color(0xFF0B7285);
+  static const Color deepGlacialCyan = Color(0xFF0E6E7C);
+  static const Color lightIceBlue = Color(0xFF0284C7);
   static const Color powderViolet = Color(0xFFA78BFA);
   static const Color emeraldOpen = Color(0xFF12C48B);
+  static const Color lightEmerald = Color(0xFF059669);
   static const Color amberWarn = Color(0xFFF5A524);
+  static const Color lightAmber = Color(0xFFB45309);
   static const Color ochreGlow = Color(0xFFF0B35A);
   static const Color crimsonAlert = Color(0xFFF04444);
+  static const Color lightCrimson = Color(0xFFDC2626);
   static const Color frostSlate = Color(0xFFA8C4D0);
   static const Color stormSlate = Color(0xFF64748B);
+  static const Color lightNeutralSlate = Color(0xFF475569);
+
+  static Color heavySnowColor(bool isDark) => isDark ? iceCyan : lightIceBlue;
+  static Color amberSemantic(bool isDark) => isDark ? amberWarn : lightAmber;
+  static Color neutralStatusColor(bool isDark) =>
+      isDark ? frostSlate : lightNeutralSlate;
+  static Color emeraldSemantic(bool isDark) =>
+      isDark ? emeraldOpen : lightEmerald;
+  static Color crimsonSemantic(bool isDark) =>
+      isDark ? crimsonAlert : lightCrimson;
 
   // --- Dark "Atmospheric Glass" Surface Tokens ---
   static const Color abyssBg = Color(0xFF070C12);
@@ -36,15 +50,15 @@ class AppTheme {
   static const Color darkMutedText = Color(0xFF96ACBE);
   static const Color darkBorderSubtle = Color(0xFF25384B);
 
-  // --- Light "Crisp Glacial Daylight" Surface Tokens ---
-  static const Color glacialBg = Color(0xFFEEF4F8);
-  static const Color lightDockBg = Color(0xD9FFFFFF);
-  static const Color glacialSurface = Color(0xFFFFFFFF);
-  static const Color glacialSurfaceGlassTop = Color(0xFFF8FBFE);
-  static const Color glacialSurfaceHigh = Color(0xFFE3EDF4);
-  static const Color lightInkPrimary = Color(0xFF09131C);
-  static const Color lightInkMuted = Color(0xFF415668);
-  static const Color lightBorderSubtle = Color(0xFFC8D8E4);
+  // --- Light "Overcast Highland" Surface Tokens ---
+  static const Color glacialBg = Color(0xFFDDE4EC);
+  static const Color lightDockBg = Color(0xE6EDF1F6);
+  static const Color glacialSurface = Color(0xFFEDF1F6);
+  static const Color glacialSurfaceGlassTop = Color(0xFFEDF1F6);
+  static const Color glacialSurfaceHigh = Color(0xFFE1E8F0);
+  static const Color lightInkPrimary = Color(0xFF16222E);
+  static const Color lightInkMuted = Color(0xFF4B5C6B);
+  static const Color lightBorderSubtle = Color(0xFFC0CDD9);
 
   /// Standard expressive motion constants across the app.
   static const Duration motionFast = Duration(milliseconds: 180);
@@ -383,7 +397,7 @@ class AppTheme {
         outlineVariant: lightBorderSubtle,
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: glacialSurface,
+        backgroundColor: glacialSurfaceHigh,
         selectedColor: deepGlacialCyan,
         secondarySelectedColor: deepGlacialCyan,
         labelStyle: bodyStyle(
@@ -466,7 +480,7 @@ class AppTheme {
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: glacialSurface,
+        backgroundColor: glacialBg,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(cardRadius)),

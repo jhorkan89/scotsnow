@@ -19,7 +19,10 @@ class _StubHillsRepository extends HillsRepository {
         );
 
   @override
-  Future<HillsSnapshot> loadAll({bool forceRefresh = false}) async {
+  Future<HillsSnapshot> loadAll({
+    bool forceRefresh = false,
+    void Function(HillsSnapshot)? onPartialUpdate,
+  }) async {
     return HillsSnapshot(
       hills: HillsCatalog.allHills,
       coverageByHill: HillsCatalog.seedCoverage(),
@@ -125,7 +128,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Credits & Info'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ScotSnow v1.6.2'), findsOneWidget);
+    expect(find.textContaining('ScotSnow v1.6.3'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(find.text('postcodes.io'), findsOneWidget);

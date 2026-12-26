@@ -74,6 +74,11 @@ class SkiHill {
     this.pisteCenterLat,
     this.pisteCenterLon,
     this.metOfficeUrl,
+    this.midElevationM,
+    this.windHoldMph = 42,
+    this.windHoldLabel = 'Upper Tows',
+    this.exposedDirections = const ['W', 'SW', 'NW'],
+    this.pistePreviewZoom,
   });
 
   final String id;
@@ -104,6 +109,16 @@ class SkiHill {
   final double? pisteCenterLat;
   final double? pisteCenterLon;
   final String? metOfficeUrl;
+  final int? midElevationM;
+  final int windHoldMph;
+  final String windHoldLabel;
+  final List<String> exposedDirections;
+  final double? pistePreviewZoom;
+
+  int get slopesElevationM =>
+      midElevationM ?? ((baseElevationM + summitElevationM) / 2).round();
+
+  double get mapPreviewZoom => pistePreviewZoom ?? 13.0;
 
   double get mapCenterLat => pisteCenterLat ?? latitude;
   double get mapCenterLon => pisteCenterLon ?? longitude;

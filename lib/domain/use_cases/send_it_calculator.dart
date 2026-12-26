@@ -135,6 +135,10 @@ class BestDayOutlook {
     required this.minFreezingLevelM,
     required this.visibility,
     this.disclaimer = '',
+    this.lightState = MountainLightState.flatLight,
+    this.dominantWeatherCode,
+    this.windDirectionDeg,
+    this.slopesTempC,
   });
 
   final int dayIndex;
@@ -146,6 +150,26 @@ class BestDayOutlook {
   final double? minFreezingLevelM;
   final SummitVisibility visibility;
   final String disclaimer;
+  final MountainLightState lightState;
+  final int? dominantWeatherCode;
+  final double? windDirectionDeg;
+  final double? slopesTempC;
+
+  String get conditionPillLabel {
+    final gust = maxSummitGustMph ?? 20.0;
+    if (forecastSnowCm >= 5.0 && gust < 25.0) {
+      return 'Fresh Snow • Light Wind';
+    }
+    if (forecastSnowCm >= 5.0) return 'Fresh Snow';
+    if (lightState == MountainLightState.bluebird && gust < 25.0) {
+      return 'Bluebird • Light Wind';
+    }
+    if (lightState == MountainLightState.bluebird) return 'Bluebird';
+    if (lightState == MountainLightState.brightBroken && gust < 25.0) {
+      return 'Bright • Calm';
+    }
+    return lightState.label;
+  }
 
   String get bannerSummary {
     final parts = <String>[
@@ -648,9 +672,13 @@ class SendItCalculator {
       dayLabel: _weekdayShort(best.date.weekday),
       forecastSnowCm: best.averageSnowCm,
       minSummitTempC: best.minSummitTempC,
-      maxSummitGustMph: best.maxSummitGustMph,
+      slopesTempC: best.slopesMinTempC,
+      maxSummitGustMph: best.slopesMaxGustMph,
       minFreezingLevelM: best.minFreezingLevelM,
       visibility: best.visibility,
+      lightState: best.lightState,
+      dominantWeatherCode: best.dominantWeatherCode,
+      windDirectionDeg: best.dominantWindDirectionDeg,
     );
   }
 

@@ -13,7 +13,9 @@ import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
-import 'package:scotsnow/ui/core/widgets/status_badges.dart';
+import 'package:scotsnow/ui/core/widgets/scaled_snow_bars.dart';
+import 'package:scotsnow/ui/core/widgets/wind_direction_badge.dart';
+import 'package:scotsnow/ui/features/snow_tracker/widgets/scotland_snow_map.dart';
 
 enum SnowWindow {
   h24('Next 24h'),
@@ -24,11 +26,43 @@ enum SnowWindow {
   final String label;
 }
 
-/// Tab 2: Dedicated Multi-Model Snow Forecast Hub comparing UKMO, ECMWF, and GFS.
+/// Tab 2: Dedicated Multi-Model Snow Forecast Hub + Hybrid Scotland Snow Map.
 class SnowTrackerScreen extends StatefulWidget {
   const SnowTrackerScreen({super.key, required this.viewModel});
 
   final AppStateViewModel viewModel;
+
+  /// Filters out elapsed past calendar days (e.g., yesterday after midnight).
+  static List<DailyMountainSummary> filterActiveDaily(
+    List<DailyMountainSummary> days, {
+    DateTime? now,
+  }) {
+    final ref = now ?? DateTime.now();
+    final today = DateTime.utc(ref.year, ref.month, ref.day);
+    return days
+        .where((d) {
+          final dayDate = DateTime.utc(d.date.year, d.date.month, d.date.day);
+          return !dayDate.isBefore(today);
+        })
+        .take(7)
+        .toList();
+  }
+
+  /// Exact sum of the displayed daily rows so 7-Day header == sum of 7 rows.
+  static ({double ukmo, double ecmwf, double gfs, double consensus})
+      sevenDayTotalsFromDaily(List<DailyMountainSummary> activeDays) {
+    var ukmo = 0.0;
+    var ecmwf = 0.0;
+    var gfs = 0.0;
+    var consensus = 0.0;
+    for (final d in activeDays) {
+      ukmo += d.ukmoSnowCm;
+      ecmwf += d.ecmwfSnowCm;
+      gfs += d.gfsSnowCm;
+      consensus += d.averageSnowCm;
+    }
+    return (ukmo: ukmo, ecmwf: ecmwf, gfs: gfs, consensus: consensus);
+  }
 
   @override
   State<SnowTrackerScreen> createState() => _SnowTrackerScreenState();
@@ -37,12 +71,14 @@ class SnowTrackerScreen extends StatefulWidget {
 class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
   SnowWindow _window = SnowWindow.h72;
   HillCategory _selectedCategory = HillCategory.scottishBig5;
+  bool _showMap = false;
   String? _expandedHillId;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return ListenableBuilder(
       listenable: widget.viewModel,
@@ -57,6 +93,24 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
         return Scaffold(
           appBar: AppBar(
             title: const Text('Snow Forecast'),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: SizedBox(
+                  width: 122,
+                  child: InstrumentSegmentedBar<bool>(
+                    key: const ValueKey('snow_view_toggle'),
+                    dense: true,
+                    segments: const [
+                      InstrumentSegment(value: false, label: 'List'),
+                      InstrumentSegment(value: true, label: 'Map'),
+                    ],
+                    selected: _showMap,
+                    onSelected: (v) => setState(() => _showMap = v),
+                  ),
+                ),
+              ),
+            ],
           ),
           body: Column(
             children: [
@@ -94,220 +148,245 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                       selected: _window,
                       onSelected: (w) => setState(() => _window = w),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Live Open-Meteo feeds (UKMO vs ECMWF vs GFS) at summit elevation — tap any card for 7-day breakdown.',
-                      style: AppTheme.bodyStyle(
-                        fontSize: 12,
-                        color: colors.onSurfaceVariant,
+                    if (!_showMap) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Live Open-Meteo feeds (UKMO vs ECMWF vs GFS) at Slopes elevation — tap any card for 7-day breakdown.',
+                        style: AppTheme.bodyStyle(
+                          fontSize: 12,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
               Expanded(
-                child: RefreshIndicator(
-                  onRefresh: () => widget.viewModel.refresh(forceRefresh: true),
-                  child: ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    itemCount: hills.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final item = hills[index];
-                    final fc = item.forecast;
-                    final avg = _windowSnow(item);
-                    final ukmo = fc == null ? 0.0 : _modelValue(fc.models[0]);
-                    final ecmwf = fc == null ? 0.0 : _modelValue(fc.models[1]);
-                    final gfs = fc == null ? 0.0 : _modelValue(fc.models[2]);
-                    final scaleFloor = switch (_window) {
-                      SnowWindow.h24 => 20.0,
-                      SnowWindow.h72 => 35.0,
-                      SnowWindow.d7 => 50.0,
-                    };
-                    final maxBar = math.max(
-                      scaleFloor,
-                      math.max(ukmo, math.max(ecmwf, gfs)),
-                    );
-                    final isExpanded = _expandedHillId == item.hill.id;
-
-                    return StaggeredEntrance(
-                      key: ValueKey(
-                        '${_selectedCategory.name}_${_window.name}_${item.hill.id}',
-                      ),
-                      index: index,
-                      child: TactilePressScale(
-                        child: AtmosphericGlassCard(
-                          glowColor: avg >= 5.0
-                              ? AppTheme.iceCyan
-                              : AppTheme.frostSlate,
-                          onTap: () {
-                            setState(() {
-                              _expandedHillId =
-                                  isExpanded ? null : item.hill.id;
-                            });
-                          },
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  ResortLogoAvatar(hill: item.hill, size: 36),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.hill.name,
-                                          style: AppTheme.displayStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${item.hill.region} • Summit ${item.hill.summitElevationM}m',
-                                          style: AppTheme.telemetryStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            letterSpacing: 0,
-                                            color: colors.onSurfaceVariant,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    '${avg.toStringAsFixed(1)} cm',
-                                    style: AppTheme.telemetryStyle(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w900,
-                                      color: colors.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Icon(
-                                    isExpanded
-                                        ? Icons.expand_less_rounded
-                                        : Icons.expand_more_rounded,
-                                    size: 20,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ],
-                              ),
+                child: _showMap
+                    ? ScotlandSnowMap(
+                        hills: hills,
+                        selectedCategory: _selectedCategory,
+                        snowForHill: _windowSnow,
+                        windowLabel: _window.label,
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () =>
+                            widget.viewModel.refresh(forceRefresh: true),
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                          itemCount: hills.length,
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 12),
-                              _ModelRow(
-                                label: 'UKMO',
-                                valueCm: ukmo,
-                                maxCm: maxBar,
-                                color: AppTheme.iceCyan,
+                          itemBuilder: (context, index) {
+                            final item = hills[index];
+                            final fc = item.forecast;
+                            final activeDays = fc == null
+                                ? const <DailyMountainSummary>[]
+                                : SnowTrackerScreen.filterActiveDaily(fc.daily);
+                            final avg = _windowSnow(item);
+                            final totals = _modelValues(fc, activeDays);
+                            final scale = SnowScaleSpec.compute(
+                              math.max(
+                                totals.ukmo,
+                                math.max(totals.ecmwf, totals.gfs),
                               ),
-                              const SizedBox(height: 5),
-                              _ModelRow(
-                                label: 'ECMWF',
-                                valueCm: ecmwf,
-                                maxCm: maxBar,
-                                color: AppTheme.powderViolet,
+                              minCeiling: 10.0,
+                              step: _window == SnowWindow.h24 ? 5.0 : 10.0,
+                            );
+                            final isExpanded = _expandedHillId == item.hill.id;
+
+                            return StaggeredEntrance(
+                              key: ValueKey(
+                                '${_selectedCategory.name}_${_window.name}_${item.hill.id}',
                               ),
-                              const SizedBox(height: 5),
-                              _ModelRow(
-                                label: 'GFS',
-                                valueCm: gfs,
-                                maxCm: maxBar,
-                                color: AppTheme.emeraldOpen,
-                              ),
-                              if (fc != null) ...[
-                                const SizedBox(height: 10),
-                                Builder(
-                                  builder: (context) {
-                                    final agreement = _windowAgreement(fc);
-                                    final freezeLabel = _windowFreezeLabel(fc);
-                                    final windRisk = _windowWindRisk(item, fc);
-                                    final agreeColor =
-                                        StatusPill.forSnowAgreement(agreement);
-                                    final windColor =
-                                        StatusPill.forWindRisk(windRisk);
-                                    final agreeIcon = switch (agreement) {
-                                      SnowModelAgreement.agree =>
-                                        Icons.check_circle_outline_rounded,
-                                      SnowModelAgreement.spread =>
-                                        Icons.compare_arrows_rounded,
-                                      SnowModelAgreement.trace =>
-                                        Icons.remove_circle_outline_rounded,
-                                    };
-                                    return Row(
-                                      children: [
-                                        Icon(
-                                          agreeIcon,
-                                          size: 13.5,
-                                          color: agreeColor,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Expanded(
-                                          child: Text.rich(
-                                            TextSpan(
-                                              style: AppTheme.bodyStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                              ),
+                              index: index,
+                              child: TactilePressScale(
+                                child: AtmosphericGlassCard(
+                                  glowColor: avg >= 5.0
+                                      ? AppTheme.heavySnowColor(isDark)
+                                      : AppTheme.neutralStatusColor(isDark),
+                                  onTap: () {
+                                    setState(() {
+                                      _expandedHillId =
+                                          isExpanded ? null : item.hill.id;
+                                    });
+                                  },
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          ResortLogoAvatar(
+                                            hill: item.hill,
+                                            size: 36,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
-                                                TextSpan(
-                                                  text: agreement.label,
-                                                  style: TextStyle(
-                                                    color: agreeColor,
+                                                Text(
+                                                  item.hill.name,
+                                                  style: AppTheme.displayStyle(
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 16,
                                                   ),
                                                 ),
-                                                TextSpan(
-                                                  text: ' • $freezeLabel • ',
-                                                  style: TextStyle(
+                                                Text(
+                                                  '${item.hill.region} • Slopes ${item.hill.slopesElevationM}m',
+                                                  style: AppTheme.telemetryStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                    letterSpacing: 0,
                                                     color:
                                                         colors.onSurfaceVariant,
                                                   ),
-                                                ),
-                                                TextSpan(
-                                                  text: windRisk.shortLabel,
-                                                  style: TextStyle(
-                                                    color: windColor,
-                                                  ),
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                 ),
                                               ],
                                             ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
+                                          Text(
+                                            '${avg.toStringAsFixed(1)} cm',
+                                            style: AppTheme.telemetryStyle(
+                                              fontSize: 19,
+                                              fontWeight: FontWeight.w900,
+                                              color: colors.primary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            isExpanded
+                                                ? Icons.expand_less_rounded
+                                                : Icons.expand_more_rounded,
+                                            size: 20,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      _ScaledComparisonGroup(
+                                        ukmo: totals.ukmo,
+                                        ecmwf: totals.ecmwf,
+                                        gfs: totals.gfs,
+                                        scale: scale,
+                                        isDark: isDark,
+                                      ),
+                                      if (fc != null) ...[
+                                        const SizedBox(height: 8),
+                                        Builder(
+                                          builder: (context) {
+                                            final agreement =
+                                                _windowAgreement(fc);
+                                            final freezeLabel =
+                                                _windowFreezeLabel(
+                                              fc,
+                                              activeDays,
+                                            );
+                                            final windRisk = _windowWindRisk(
+                                              item,
+                                              fc,
+                                              activeDays,
+                                            );
+                                            final agreeColor =
+                                                _agreementColor(
+                                              agreement,
+                                              isDark,
+                                            );
+                                            final windColor = _windRiskColor(
+                                              windRisk,
+                                              isDark,
+                                            );
+                                            final agreeIcon = switch (agreement) {
+                                              SnowModelAgreement.agree =>
+                                                Icons.check_circle_outline_rounded,
+                                              SnowModelAgreement.spread =>
+                                                Icons.compare_arrows_rounded,
+                                              SnowModelAgreement.trace =>
+                                                Icons.remove_circle_outline_rounded,
+                                            };
+                                            return Row(
+                                              children: [
+                                                Icon(
+                                                  agreeIcon,
+                                                  size: 13.5,
+                                                  color: agreeColor,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Expanded(
+                                                  child: Text.rich(
+                                                    TextSpan(
+                                                      style: AppTheme.bodyStyle(
+                                                        fontSize: 11.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                      children: [
+                                                        TextSpan(
+                                                          text: agreement.label,
+                                                          style: TextStyle(
+                                                            color: agreeColor,
+                                                          ),
+                                                        ),
+                                                        TextSpan(
+                                                          text:
+                                                              ' • $freezeLabel • ',
+                                                          style: TextStyle(
+                                                            color: colors
+                                                                .onSurfaceVariant,
+                                                          ),
+                                                        ),
+                                                        TextSpan(
+                                                          text:
+                                                              windRisk.shortLabel,
+                                                          style: TextStyle(
+                                                            color: windColor,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
+                                            );
+                                          },
                                         ),
                                       ],
-                                    );
-                                  },
-                                ),
-                              ],
-                              AnimatedCrossFade(
-                                firstChild: const SizedBox.shrink(),
-                                secondChild: fc == null
-                                    ? const SizedBox.shrink()
-                                    : _ExpandedDailyBreakdown(
-                                        hill: item.hill,
-                                        forecast: fc,
-                                        onOpenResort: () => context
-                                            .push('/hills/${item.hill.id}'),
+                                      AnimatedCrossFade(
+                                        firstChild: const SizedBox.shrink(),
+                                        secondChild: fc == null
+                                            ? const SizedBox.shrink()
+                                            : _ExpandedDailyBreakdown(
+                                                hill: item.hill,
+                                                forecast: fc,
+                                                activeDays: activeDays,
+                                                onOpenResort: () =>
+                                                    context.push(
+                                                  '/hills/${item.hill.id}',
+                                                ),
+                                              ),
+                                        crossFadeState: isExpanded
+                                            ? CrossFadeState.showSecond
+                                            : CrossFadeState.showFirst,
+                                        duration: AppTheme.motionBase,
+                                        sizeCurve: AppTheme.motionCurve,
                                       ),
-                                crossFadeState: isExpanded
-                                    ? CrossFadeState.showSecond
-                                    : CrossFadeState.showFirst,
-                                duration: AppTheme.motionBase,
-                                sizeCurve: AppTheme.motionCurve,
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       ),
-                    );
-                  },
-                ),
-                ),
               ),
             ],
           ),
@@ -325,18 +404,45 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
       case SnowWindow.h72:
         return fc.consensus72hSnowCm;
       case SnowWindow.d7:
+        final activeDays = SnowTrackerScreen.filterActiveDaily(fc.daily);
+        if (activeDays.isNotEmpty) {
+          return SnowTrackerScreen.sevenDayTotalsFromDaily(activeDays)
+              .consensus;
+        }
         return fc.consensus7dSnowCm;
     }
   }
 
-  double _modelValue(ModelSnowTotals modelTotals) {
+  ({double ukmo, double ecmwf, double gfs}) _modelValues(
+    HillForecast? fc,
+    List<DailyMountainSummary> activeDays,
+  ) {
+    if (fc == null || fc.models.length < 3) {
+      return (ukmo: 0.0, ecmwf: 0.0, gfs: 0.0);
+    }
     switch (_window) {
       case SnowWindow.h24:
-        return modelTotals.next24hCm;
+        return (
+          ukmo: fc.models[0].next24hCm,
+          ecmwf: fc.models[1].next24hCm,
+          gfs: fc.models[2].next24hCm,
+        );
       case SnowWindow.h72:
-        return modelTotals.next72hCm;
+        return (
+          ukmo: fc.models[0].next72hCm,
+          ecmwf: fc.models[1].next72hCm,
+          gfs: fc.models[2].next72hCm,
+        );
       case SnowWindow.d7:
-        return modelTotals.next7dCm;
+        if (activeDays.isNotEmpty) {
+          final t = SnowTrackerScreen.sevenDayTotalsFromDaily(activeDays);
+          return (ukmo: t.ukmo, ecmwf: t.ecmwf, gfs: t.gfs);
+        }
+        return (
+          ukmo: fc.models[0].next7dCm,
+          ecmwf: fc.models[1].next7dCm,
+          gfs: fc.models[2].next7dCm,
+        );
     }
   }
 
@@ -362,27 +468,39 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
     }
   }
 
-  String _windowFreezeLabel(HillForecast fc) {
-    if (fc.daily.isEmpty) {
-      return TripPlannerEngine.formatFreezingLevel(fc.currentFreezingLevelM);
+  String _windowFreezeLabel(
+    HillForecast fc,
+    List<DailyMountainSummary> activeDays,
+  ) {
+    if (activeDays.isEmpty) {
+      final raw = TripPlannerEngine.formatFreezingLevel(
+        fc.currentFreezingLevelM,
+        prefix: false,
+      );
+      return 'Min Freeze $raw';
     }
     double? minFreeze;
-    for (final day in fc.daily.take(_windowDayCount)) {
+    for (final day in activeDays.take(_windowDayCount)) {
       final f = day.minFreezingLevelM;
       if (f != null && (minFreeze == null || f < minFreeze)) {
         minFreeze = f;
       }
     }
-    return TripPlannerEngine.formatFreezingLevel(minFreeze);
+    final raw = TripPlannerEngine.formatFreezingLevel(minFreeze, prefix: false);
+    return 'Min Freeze $raw';
   }
 
-  WindHoldRisk _windowWindRisk(HillSummaryItem item, HillForecast fc) {
-    if (fc.daily.isEmpty) {
+  WindHoldRisk _windowWindRisk(
+    HillSummaryItem item,
+    HillForecast fc,
+    List<DailyMountainSummary> activeDays,
+  ) {
+    if (activeDays.isEmpty) {
       return item.assessment.windRisk;
     }
     double? maxGust;
-    for (final day in fc.daily.take(_windowDayCount)) {
-      final g = day.maxSummitGustMph;
+    for (final day in activeDays.take(_windowDayCount)) {
+      final g = day.slopesMaxGustMph;
       if (g != null && (maxGust == null || g > maxGust)) {
         maxGust = g;
       }
@@ -392,32 +510,130 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
       profile: WindProfile.forHill(item.hill),
     );
   }
+
+  static Color _agreementColor(SnowModelAgreement agreement, bool isDark) {
+    return switch (agreement) {
+      SnowModelAgreement.trace => AppTheme.neutralStatusColor(isDark),
+      SnowModelAgreement.agree => AppTheme.emeraldSemantic(isDark),
+      SnowModelAgreement.spread => AppTheme.powderViolet,
+    };
+  }
+
+  static Color _windRiskColor(WindHoldRisk risk, bool isDark) {
+    return switch (risk) {
+      WindHoldRisk.low => AppTheme.emeraldSemantic(isDark),
+      WindHoldRisk.moderate => AppTheme.amberSemantic(isDark),
+      WindHoldRisk.high => AppTheme.crimsonSemantic(isDark),
+      WindHoldRisk.unknown => AppTheme.neutralStatusColor(isDark),
+    };
+  }
+}
+
+class _ScaledComparisonGroup extends StatelessWidget {
+  const _ScaledComparisonGroup({
+    required this.ukmo,
+    required this.ecmwf,
+    required this.gfs,
+    required this.scale,
+    required this.isDark,
+  });
+
+  final double ukmo;
+  final double ecmwf;
+  final double gfs;
+  final SnowScaleSpec scale;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final gridColor = Theme.of(context)
+        .colorScheme
+        .outlineVariant
+        .withValues(alpha: isDark ? 0.45 : 0.65);
+
+    return Column(
+      children: [
+        Stack(
+          children: [
+            Positioned.fill(
+              left: 48,
+              right: 54,
+              child: CustomPaint(
+                painter: DashedScaleGridPainter(
+                  scale: scale,
+                  lineColor: gridColor,
+                ),
+              ),
+            ),
+            Column(
+              children: [
+                _ModelRow(
+                  label: 'UKMO',
+                  valueCm: ukmo,
+                  ceilingCm: scale.ceilingCm,
+                  color: AppTheme.heavySnowColor(isDark),
+                ),
+                const SizedBox(height: 5),
+                _ModelRow(
+                  label: 'ECMWF',
+                  valueCm: ecmwf,
+                  ceilingCm: scale.ceilingCm,
+                  color: AppTheme.powderViolet,
+                ),
+                const SizedBox(height: 5),
+                _ModelRow(
+                  label: 'GFS',
+                  valueCm: gfs,
+                  ceilingCm: scale.ceilingCm,
+                  color: AppTheme.emeraldSemantic(isDark),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 48, right: 54),
+          child: ScaleTickAxisRow(scale: scale),
+        ),
+      ],
+    );
+  }
 }
 
 class _ExpandedDailyBreakdown extends StatelessWidget {
   const _ExpandedDailyBreakdown({
     required this.hill,
     required this.forecast,
+    required this.activeDays,
     required this.onOpenResort,
   });
 
   final SkiHill hill;
   final HillForecast forecast;
+  final List<DailyMountainSummary> activeDays;
   final VoidCallback onOpenResort;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final peakDayModel = math.max(
-      15.0,
-      forecast.daily.fold<double>(
-        0.0,
-        (best, d) => math.max(
-          best,
-          math.max(d.ukmoSnowCm, math.max(d.ecmwfSnowCm, d.gfsSnowCm)),
-        ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final days = activeDays.isNotEmpty ? activeDays : forecast.daily;
+    final maxDayModel = days.fold<double>(
+      0.0,
+      (best, d) => math.max(
+        best,
+        math.max(d.ukmoSnowCm, math.max(d.ecmwfSnowCm, d.gfsSnowCm)),
       ),
     );
+    final scale = SnowScaleSpec.compute(
+      maxDayModel,
+      minCeiling: 10.0,
+      step: 5.0,
+    );
+    final gridColor =
+        colors.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.65);
+
     final windyUrl =
         'https://www.windy.com/${hill.latitude}/${hill.longitude}?${hill.latitude},${hill.longitude},11';
     final metOfficeUrl = hill.metOfficeUrl ??
@@ -439,110 +655,134 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
                 ),
               ),
             ),
-            const _MiniLegendDot(color: AppTheme.iceCyan, label: 'UKMO'),
+            _MiniLegendDot(
+              color: AppTheme.heavySnowColor(isDark),
+              label: 'UKMO',
+            ),
             const SizedBox(width: 8),
             const _MiniLegendDot(color: AppTheme.powderViolet, label: 'ECMWF'),
             const SizedBox(width: 8),
-            const _MiniLegendDot(color: AppTheme.emeraldOpen, label: 'GFS'),
+            _MiniLegendDot(
+              color: AppTheme.emeraldSemantic(isDark),
+              label: 'GFS',
+            ),
           ],
         ),
         const SizedBox(height: 8),
-        ...forecast.daily.map((day) {
-          final label = DateFormat('EEE d').format(day.date);
-          final cond = _dailyConditionBadge(day);
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 48,
-                  child: Text(
-                    label,
-                    style: AppTheme.telemetryStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+        Stack(
+          children: [
+            Positioned.fill(
+              left: 48,
+              right: 158,
+              child: CustomPaint(
+                painter: DashedScaleGridPainter(
+                  scale: scale,
+                  lineColor: gridColor,
                 ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _ParallelModelBar(
-                        valueCm: day.ukmoSnowCm,
-                        maxCm: peakDayModel,
-                        color: AppTheme.iceCyan,
-                      ),
-                      const SizedBox(height: 2),
-                      _ParallelModelBar(
-                        valueCm: day.ecmwfSnowCm,
-                        maxCm: peakDayModel,
-                        color: AppTheme.powderViolet,
-                      ),
-                      const SizedBox(height: 2),
-                      _ParallelModelBar(
-                        valueCm: day.gfsSnowCm,
-                        maxCm: peakDayModel,
-                        color: AppTheme.emeraldOpen,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 42,
-                  child: Text(
-                    '${day.averageSnowCm.toStringAsFixed(1)}cm',
-                    textAlign: TextAlign.right,
-                    style: AppTheme.telemetryStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: colors.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 42,
-                  child: Text(
-                    day.maxSummitGustMph != null
-                        ? '${day.maxSummitGustMph!.round()} mph'
-                        : '-- mph',
-                    textAlign: TextAlign.right,
-                    style: AppTheme.telemetryStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 82,
+              ),
+            ),
+            Column(
+              children: days.map((day) {
+                final label = DateFormat('EEE d').format(day.date);
+                final cond = _dailyConditionBadge(day, isDark: isDark);
+                final gusts = day.slopesMaxGustMph;
+                final windDir = day.dominantWindDirectionDeg;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Icon(cond.icon, size: 13, color: cond.color),
-                      const SizedBox(width: 3),
-                      Flexible(
+                      SizedBox(
+                        width: 48,
                         child: Text(
-                          cond.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.bodyStyle(
+                          label,
+                          style: AppTheme.telemetryStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            TracklessSnowBar(
+                              valueCm: day.ukmoSnowCm,
+                              ceilingCm: scale.ceilingCm,
+                              color: AppTheme.heavySnowColor(isDark),
+                            ),
+                            const SizedBox(height: 2),
+                            TracklessSnowBar(
+                              valueCm: day.ecmwfSnowCm,
+                              ceilingCm: scale.ceilingCm,
+                              color: AppTheme.powderViolet,
+                            ),
+                            const SizedBox(height: 2),
+                            TracklessSnowBar(
+                              valueCm: day.gfsSnowCm,
+                              ceilingCm: scale.ceilingCm,
+                              color: AppTheme.emeraldSemantic(isDark),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 42,
+                        child: Text(
+                          '${day.averageSnowCm.toStringAsFixed(1)}cm',
+                          textAlign: TextAlign.right,
+                          style: AppTheme.telemetryStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: cond.color,
+                            color: colors.primary,
                           ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 30,
+                        child: Center(
+                          child: WindDirectionBadge(
+                            speedMph: gusts,
+                            windDirectionDeg: windDir,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 74,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Icon(cond.icon, size: 12.5, color: cond.color),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                cond.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.bodyStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: cond.color,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                );
+              }).toList(),
             ),
-          );
-        }),
-        const SizedBox(height: 8),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 48, right: 158),
+          child: ScaleTickAxisRow(scale: scale),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -554,7 +794,7 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: InstrumentActionButton(
-                label: 'Met Office Forecast ↗',
+                label: 'Met Office ↗',
                 onPressed: () =>
                     ExternalLauncher.openUrl(context, metOfficeUrl),
               ),
@@ -582,42 +822,44 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
   }
 
   static ({IconData icon, String label, Color color}) _dailyConditionBadge(
-    DailyMountainSummary day,
-  ) {
-    if ((day.maxSummitGustMph ?? 0) >= 45) {
+    DailyMountainSummary day, {
+    required bool isDark,
+  }) {
+    final gusts = day.slopesMaxGustMph ?? 0;
+    if (gusts >= 45) {
       return (
         icon: Icons.air_rounded,
         label: 'Blown Out',
-        color: AppTheme.crimsonAlert,
+        color: AppTheme.crimsonSemantic(isDark),
       );
     }
     if (day.averageSnowCm >= 5.0) {
       return (
         icon: Icons.ac_unit_rounded,
         label: 'Heavy Snow',
-        color: AppTheme.iceCyan,
+        color: AppTheme.heavySnowColor(isDark),
       );
     }
     return switch (day.lightState) {
       MountainLightState.bluebird => (
           icon: Icons.wb_sunny_rounded,
           label: 'Bluebird',
-          color: AppTheme.emeraldOpen,
+          color: AppTheme.emeraldSemantic(isDark),
         ),
       MountainLightState.brightBroken => (
           icon: Icons.wb_cloudy_outlined,
           label: 'Bright',
-          color: AppTheme.iceCyan,
+          color: AppTheme.heavySnowColor(isDark),
         ),
       MountainLightState.flatLight => (
           icon: Icons.cloud_rounded,
           label: 'Flat Light',
-          color: AppTheme.stormSlate,
+          color: AppTheme.neutralStatusColor(isDark),
         ),
       MountainLightState.clagWhiteout => (
           icon: Icons.dehaze_rounded,
           label: 'Clag',
-          color: AppTheme.amberWarn,
+          color: AppTheme.amberSemantic(isDark),
         ),
     };
   }
@@ -653,63 +895,21 @@ class _MiniLegendDot extends StatelessWidget {
   }
 }
 
-class _ParallelModelBar extends StatelessWidget {
-  const _ParallelModelBar({
-    required this.valueCm,
-    required this.maxCm,
-    required this.color,
-  });
-
-  final double valueCm;
-  final double maxCm;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final frac = valueCm <= 0.0 ? 0.0 : (valueCm / maxCm).clamp(0.0, 1.0);
-    final colors = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Container(
-          height: 5,
-          width: constraints.maxWidth,
-          alignment: Alignment.centerLeft,
-          decoration: BoxDecoration(
-            color: colors.outlineVariant.withValues(alpha: 0.28),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: frac <= 0.0
-              ? const SizedBox.shrink()
-              : Container(
-                  height: 5,
-                  width: math.max(2.0, constraints.maxWidth * frac),
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-        );
-      },
-    );
-  }
-}
-
 class _ModelRow extends StatelessWidget {
   const _ModelRow({
     required this.label,
     required this.valueCm,
-    required this.maxCm,
+    required this.ceilingCm,
     required this.color,
   });
 
   final String label;
   final double valueCm;
-  final double maxCm;
+  final double ceilingCm;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final frac = (valueCm / maxCm).clamp(0.0, 1.0);
     return Row(
       children: [
         SizedBox(
@@ -723,8 +923,9 @@ class _ModelRow extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: AnimatedTelemetryBar(
-            fraction: frac,
+          child: TracklessSnowBar(
+            valueCm: valueCm,
+            ceilingCm: ceilingCm,
             color: color,
             height: 6.5,
           ),

@@ -106,7 +106,6 @@ void main() {
 
   test('Webcam, MWIS, piste map & road catalog matches verified URLs', () {
     for (final emptyId in const [
-      'nevis_range',
       'lowther_hills',
       'allenheads',
       'hillend',
@@ -116,6 +115,7 @@ void main() {
     ]) {
       expect(HillsCatalog.findById(emptyId)!.webcams, isEmpty);
     }
+    expect(HillsCatalog.findById('nevis_range')!.webcams.length, 2);
 
     final weardale = HillsCatalog.findById('weardale')!;
     final yadMoss = HillsCatalog.findById('yad_moss')!;

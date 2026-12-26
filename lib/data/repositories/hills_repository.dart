@@ -25,6 +25,7 @@ class HillsSnapshot {
 }
 
 /// Single source of truth for all 14 hills, coverage, and Open-Meteo forecasts.
+/// Stores large combined JSON payloads strictly in file-based [LocalCacheService].
 class HillsRepository {
   HillsRepository({
     required this._openMeteoService,
@@ -40,6 +41,27 @@ class HillsRepository {
 
   /// Reads the last saved forecast cache immediately for 0ms startup in weak signal.
   Future<HillsSnapshot?> loadCachedSnapshot() async {
+    final v2Cached = await _localCacheService.loadCombinedForecastJson();
+    if (v2Cached != null) {
+      final parsed = await _openMeteoService.parseCombinedBatch(
+        combinedJson: v2Cached.combinedJson,
+        hillIds: v2Cached.hillIds,
+        slotsPerHill: v2Cached.slotsPerHill,
+        fetchedAt: v2Cached.fetchedAt,
+      );
+      return HillsSnapshot(
+        hills: HillsCatalog.allHills,
+        coverageByHill: HillsCatalog.seedCoverage(),
+        forecastsByHill: _mergeCachedTrends(
+          parsed,
+          _preferencesService.getCachedRecentTrends(),
+        ),
+        fetchedAt: v2Cached.fetchedAt,
+        isFromCache: true,
+      );
+    }
+
+    // Legacy fallback (v1 file or SharedPreferences)
     final prefCached = _preferencesService.getCachedForecasts();
     final fileCached = prefCached == null
         ? await _localCacheService.loadForecastJson()
@@ -66,86 +88,149 @@ class HillsRepository {
     );
   }
 
-  Future<HillsSnapshot> loadAll({bool forceRefresh = false}) async {
+  Future<HillsSnapshot> loadAll({
+    bool forceRefresh = false,
+    void Function(HillsSnapshot partial)? onPartialUpdate,
+  }) async {
     final hills = HillsCatalog.allHills;
     final coverage = HillsCatalog.seedCoverage();
-    final cached = _preferencesService.getCachedForecasts();
 
-    final cacheFresh = cached != null &&
-        DateTime.now().difference(cached.fetchedAt) < _cacheTtl;
-
-    if (!forceRefresh && cacheFresh) {
-      final parsed = await _openMeteoService.parseBatches(
-        baseJson: cached.baseJson,
-        summitJson: cached.summitJson,
-        hills: hills,
-        fetchedAt: cached.fetchedAt,
-      );
-      return HillsSnapshot(
-        hills: hills,
-        coverageByHill: coverage,
-        forecastsByHill: _mergeCachedTrends(parsed, cached.recentTrends),
-        fetchedAt: cached.fetchedAt,
-        isFromCache: true,
-      );
-    }
-
-    try {
-      final raw = await _openMeteoService.fetchRawBatches(hills);
-      final now = DateTime.now();
-      final parsed = await _openMeteoService.parseBatches(
-        baseJson: raw.baseJson,
-        summitJson: raw.summitJson,
-        hills: hills,
-        fetchedAt: now,
-      );
-      final trends = <String, RecentSnowTrend>{
-        for (final entry in parsed.entries)
-          if (entry.value.recentSnowTrend != null)
-            entry.key: entry.value.recentSnowTrend!,
-      };
-      await _preferencesService.saveForecastCache(
-        baseJson: raw.baseJson,
-        summitJson: raw.summitJson,
-        fetchedAt: now,
-        recentTrends: trends,
-      );
-      await _localCacheService.saveForecastJson(
-        baseJson: raw.baseJson,
-        summitJson: raw.summitJson,
-        fetchedAt: now,
-      );
-      return HillsSnapshot(
-        hills: hills,
-        coverageByHill: coverage,
-        forecastsByHill: parsed,
-        fetchedAt: now,
-        isFromCache: false,
-      );
-    } catch (_) {
-      final fileCached = cached == null
-          ? await _localCacheService.loadForecastJson()
-          : null;
-      final baseJson = cached?.baseJson ?? fileCached?.baseJson;
-      final summitJson = cached?.summitJson ?? fileCached?.summitJson;
-      final fetchedAt = cached?.fetchedAt ?? fileCached?.fetchedAt;
-      if (baseJson != null && summitJson != null && fetchedAt != null) {
-        final parsed = await _openMeteoService.parseBatches(
-          baseJson: baseJson,
-          summitJson: summitJson,
-          hills: hills,
-          fetchedAt: fetchedAt,
+    if (!forceRefresh) {
+      final v2Cached = await _localCacheService.loadCombinedForecastJson();
+      if (v2Cached != null &&
+          DateTime.now().difference(v2Cached.fetchedAt) < _cacheTtl) {
+        final parsed = await _openMeteoService.parseCombinedBatch(
+          combinedJson: v2Cached.combinedJson,
+          hillIds: v2Cached.hillIds,
+          slotsPerHill: v2Cached.slotsPerHill,
+          fetchedAt: v2Cached.fetchedAt,
         );
         return HillsSnapshot(
           hills: hills,
           coverageByHill: coverage,
-          forecastsByHill: _mergeCachedTrends(parsed, cached?.recentTrends),
-          fetchedAt: fetchedAt,
+          forecastsByHill: _mergeCachedTrends(
+            parsed,
+            _preferencesService.getCachedRecentTrends(),
+          ),
+          fetchedAt: v2Cached.fetchedAt,
           isFromCache: true,
         );
       }
+    }
+
+    try {
+      // Fast Big 5 first so Home loads immediately on patchy mobile signal.
+      final big5 =
+          hills.where((h) => h.category == HillCategory.scottishBig5).toList();
+      final rest =
+          hills.where((h) => h.category != HillCategory.scottishBig5).toList();
+
+      final big5Raw = await _openMeteoService.fetchRawCombinedBatch(big5);
+      final now = DateTime.now();
+      final big5Parsed = await _openMeteoService.parseCombinedBatch(
+        combinedJson: big5Raw.combinedJson,
+        hillIds: big5Raw.hillIds,
+        slotsPerHill: big5Raw.slotsPerHill,
+        fetchedAt: now,
+      );
+
+      if (rest.isEmpty) {
+        await _localCacheService.saveCombinedForecastJson(
+          combinedJson: big5Raw.combinedJson,
+          hillIds: big5Raw.hillIds,
+          slotsPerHill: big5Raw.slotsPerHill,
+          fetchedAt: now,
+        );
+        return HillsSnapshot(
+          hills: hills,
+          coverageByHill: coverage,
+          forecastsByHill: big5Parsed,
+          fetchedAt: now,
+          isFromCache: false,
+        );
+      }
+
+      onPartialUpdate?.call(
+        HillsSnapshot(
+          hills: hills,
+          coverageByHill: coverage,
+          forecastsByHill: big5Parsed,
+          fetchedAt: now,
+          isFromCache: false,
+        ),
+      );
+
+      try {
+        final restRaw = await _openMeteoService.fetchRawCombinedBatch(rest);
+        final restParsed = await _openMeteoService.parseCombinedBatch(
+          combinedJson: restRaw.combinedJson,
+          hillIds: restRaw.hillIds,
+          slotsPerHill: restRaw.slotsPerHill,
+          fetchedAt: now,
+        );
+
+        final mergedForecasts = <String, HillForecast>{
+          ...big5Parsed,
+          ...restParsed,
+        };
+        final mergedJson = _spliceJsonArrays(
+          big5Raw.combinedJson,
+          restRaw.combinedJson,
+        );
+        final mergedHillIds = [...big5Raw.hillIds, ...restRaw.hillIds];
+        final mergedSlots = [...big5Raw.slotsPerHill, ...restRaw.slotsPerHill];
+
+        await _localCacheService.saveCombinedForecastJson(
+          combinedJson: mergedJson,
+          hillIds: mergedHillIds,
+          slotsPerHill: mergedSlots,
+          fetchedAt: now,
+        );
+
+        return HillsSnapshot(
+          hills: hills,
+          coverageByHill: coverage,
+          forecastsByHill: mergedForecasts,
+          fetchedAt: now,
+          isFromCache: false,
+        );
+      } catch (_) {
+        // Club hills / dry slopes fetch failed on patchy signal — still keep Big 5 live!
+        await _localCacheService.saveCombinedForecastJson(
+          combinedJson: big5Raw.combinedJson,
+          hillIds: big5Raw.hillIds,
+          slotsPerHill: big5Raw.slotsPerHill,
+          fetchedAt: now,
+        );
+        return HillsSnapshot(
+          hills: hills,
+          coverageByHill: coverage,
+          forecastsByHill: big5Parsed,
+          fetchedAt: now,
+          isFromCache: false,
+        );
+      }
+    } catch (_) {
+      final cached = await loadCachedSnapshot();
+      if (cached != null) return cached;
       rethrow;
     }
+  }
+
+  static String _spliceJsonArrays(String firstArrayJson, String secondArrayJson) {
+    final a = firstArrayJson.trim();
+    final b = secondArrayJson.trim();
+    if (a.startsWith('[') &&
+        a.endsWith(']') &&
+        b.startsWith('[') &&
+        b.endsWith(']')) {
+      final innerA = a.substring(1, a.length - 1).trim();
+      final innerB = b.substring(1, b.length - 1).trim();
+      if (innerA.isEmpty) return b;
+      if (innerB.isEmpty) return a;
+      return '[$innerA,$innerB]';
+    }
+    return a;
   }
 
   static Map<String, HillForecast> _mergeCachedTrends(

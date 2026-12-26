@@ -36,7 +36,7 @@ class InstrumentSegmentedBar<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface;
+    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurfaceHigh;
     final border =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
 
@@ -152,7 +152,7 @@ class InstrumentHairlineStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface;
+    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurfaceHigh;
     final border =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
 
@@ -263,7 +263,7 @@ class InstrumentAccentCallout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface;
+    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurfaceHigh;
     final border =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
 
@@ -322,7 +322,7 @@ class InstrumentLinkGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface;
+    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurfaceHigh;
     final border =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
 
@@ -433,7 +433,7 @@ class InstrumentActionButton extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = primary
         ? colors.primary
-        : (isDark ? AppTheme.alpineSurfaceHigh : AppTheme.glacialSurface);
+        : (isDark ? AppTheme.alpineSurfaceHigh : AppTheme.glacialSurfaceHigh);
     final fg = primary ? colors.onPrimary : colors.onSurface;
     final border = primary
         ? colors.primary

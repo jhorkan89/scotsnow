@@ -73,6 +73,7 @@ enum SnowSurfaceHint {
   freezeThawRisk('Freeze-Thaw Risk'),
   thawCycle('Thaw Cycle'),
   coldDry('Cold / Dry'),
+  thinPatchy('Thin / Patchy'),
   unknown('Unknown');
 
   const SnowSurfaceHint(this.label);
@@ -255,8 +256,22 @@ enum LiftWindRisk {
 
   final String label;
 
-  static LiftWindRisk classify(double? peakGustMph) {
+  static LiftWindRisk classify(
+    double? peakGustMph, {
+    int? windHoldMph,
+    bool isExposedDirection = false,
+  }) {
     if (peakGustMph == null) return LiftWindRisk.unknown;
+    if (windHoldMph != null) {
+      final effectiveHigh = isExposedDirection
+          ? (windHoldMph - 3).toDouble()
+          : windHoldMph.toDouble();
+      final effectiveMod =
+          math.min(effectiveHigh - 8.0, math.max(25.0, effectiveHigh * 0.72));
+      if (peakGustMph >= effectiveHigh) return LiftWindRisk.high;
+      if (peakGustMph >= effectiveMod) return LiftWindRisk.moderate;
+      return LiftWindRisk.low;
+    }
     if (peakGustMph >= 35.0) return LiftWindRisk.high;
     if (peakGustMph >= 25.0) return LiftWindRisk.moderate;
     return LiftWindRisk.low;
@@ -416,6 +431,11 @@ class HourlyForecastPoint {
     this.baseDiffuseRadiationWm2,
     this.baseSunshineDurationSec,
     this.baseWeatherCode,
+    this.midTempC,
+    this.midFeelsLikeC,
+    this.midGustMph,
+    this.midWindMph,
+    this.midWindDirectionDeg,
   });
 
   final DateTime time;
@@ -443,6 +463,16 @@ class HourlyForecastPoint {
   final double? baseDiffuseRadiationWm2;
   final double? baseSunshineDurationSec;
   final int? baseWeatherCode;
+  final double? midTempC;
+  final double? midFeelsLikeC;
+  final double? midGustMph;
+  final double? midWindMph;
+  final double? midWindDirectionDeg;
+
+  double? get slopesTempC => midTempC ?? summitTempC ?? baseTempC;
+  double? get slopesFeelsLikeC => midFeelsLikeC;
+  double? get slopesGustMph => midGustMph ?? summitGustMph;
+  double? get slopesWindDirDeg => midWindDirectionDeg ?? windDirectionDeg;
 
   MountainLightState get summitLightState => MountainLightState.classify(
         directRadiationWm2: directRadiationWm2,
@@ -558,6 +588,9 @@ class DailyMountainSummary {
     this.amPeakGustMph,
     this.pmPeakGustMph,
     this.isExtendedOutlook = false,
+    this.minMidTempC,
+    this.maxMidGustMph,
+    this.dominantWindDirectionDeg,
   });
 
   final DateTime date;
@@ -574,6 +607,12 @@ class DailyMountainSummary {
   final double? amPeakGustMph;
   final double? pmPeakGustMph;
   final bool isExtendedOutlook;
+  final double? minMidTempC;
+  final double? maxMidGustMph;
+  final double? dominantWindDirectionDeg;
+
+  double? get slopesMinTempC => minMidTempC ?? minSummitTempC;
+  double? get slopesMaxGustMph => maxMidGustMph ?? maxSummitGustMph;
 
   double get averageSnowCm => isExtendedOutlook
       ? (ecmwfSnowCm + gfsSnowCm) / 2.0
@@ -608,6 +647,9 @@ class HillForecast {
     this.recentSnowTrend,
     this.past48h,
     this.hasPrecipNext24h = false,
+    this.midCurrent,
+    this.baseSnowDepthCm,
+    this.summitSnowDepthCm,
   });
 
   final String hillId;
@@ -626,12 +668,27 @@ class HillForecast {
   final RecentSnowTrend? recentSnowTrend;
   final Past48hSummary? past48h;
   final bool hasPrecipNext24h;
+  final ElevationWeatherSnapshot? midCurrent;
+  final double? baseSnowDepthCm;
+  final double? summitSnowDepthCm;
+
+  ElevationWeatherSnapshot get slopesCurrent => midCurrent ?? summitCurrent;
 
   MountainLightState get currentSummitLightState =>
       summitCurrent.resolvedLightState;
 
+  MountainLightState get currentSlopesLightState =>
+      slopesCurrent.resolvedLightState;
+
   MountainLightState get currentBaseLightState =>
       baseCurrent.resolvedLightState;
+
+  WmoWeatherCondition get currentSlopesCondition =>
+      WmoWeatherCondition.fromCode(
+        slopesCurrent.weatherCode ??
+            summitCurrent.weatherCode ??
+            baseCurrent.weatherCode,
+      );
 
   bool get isCloudInversion {
     final summitClearOrBright =
@@ -690,8 +747,11 @@ class HillForecast {
       fetchedAt: fetchedAt,
       baseCurrent: baseCurrent,
       summitCurrent: summitCurrent,
+      midCurrent: midCurrent,
       currentFreezingLevelM: currentFreezingLevelM,
       modelSnowDepthCm: modelSnowDepthCm,
+      baseSnowDepthCm: baseSnowDepthCm,
+      summitSnowDepthCm: summitSnowDepthCm,
       models: models,
       daily: daily,
       daily14: daily14,

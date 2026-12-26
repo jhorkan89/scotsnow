@@ -199,6 +199,8 @@ class StatusPill extends StatelessWidget {
         return AppTheme.crimsonAlert;
       case SnowSurfaceHint.coldDry:
         return AppTheme.iceCyan;
+      case SnowSurfaceHint.thinPatchy:
+        return AppTheme.amberWarn;
       case SnowSurfaceHint.unknown:
         return AppTheme.stormSlate;
     }

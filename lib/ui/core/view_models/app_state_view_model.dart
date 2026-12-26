@@ -34,8 +34,10 @@ enum HillFilterMode {
 
 enum HillSortMode {
   bestConditions('Best Conditions'),
-  incomingSnow('Incoming Snow (72h)'),
-  shortestDrive('Shortest Drive'),
+  incomingSnow('72h Snow'),
+  shortestDrive('Drive Time'),
+  lowestWind('Lowest Wind'),
+  openLifts('Open Lifts'),
   customOrder('Custom Order');
 
   const HillSortMode(this.label);
@@ -163,8 +165,9 @@ class AppStateViewModel extends ChangeNotifier {
   late bool _isDarkMode;
 
   HillFilterMode _filterMode = HillFilterMode.resorts;
-  HillSortMode _sortMode = HillSortMode.bestConditions;
+  HillSortMode _sortMode = HillSortMode.incomingSnow;
   QaSimulationPreset _qaPreset = QaSimulationPreset.live;
+  DateTime? _pendingTripDate;
 
   bool _isLoading = false;
   bool _isDownloadingPack = false;
@@ -204,6 +207,16 @@ class AppStateViewModel extends ChangeNotifier {
   HillFilterMode get filterMode => _filterMode;
   HillSortMode get sortMode => _sortMode;
   QaSimulationPreset get qaPreset => _qaPreset;
+  DateTime? get pendingTripDate => _pendingTripDate;
+
+  void openTripPlannerForDate(DateTime date) {
+    _pendingTripDate = DateTime(date.year, date.month, date.day);
+    notifyListeners();
+  }
+
+  void clearPendingTripDate() {
+    _pendingTripDate = null;
+  }
   bool get isSimulating =>
       _qaPreset != QaSimulationPreset.live ||
       _qaForceFirstTimeSetup ||
@@ -220,25 +233,44 @@ class AppStateViewModel extends ChangeNotifier {
 
   ResortLiftStatus? liveLiftStatusFor(String hillId) {
     if (_qaPreset == QaSimulationPreset.bigSnowDump) {
-      if (hillId == 'glenshee') {
-        return const ResortLiftStatus(
-          hillId: 'glenshee',
-          liftsOpen: 20,
-          liftsTotal: 22,
-          runsOpen: 32,
-          status: 'Open',
-        );
-      }
-      if (hillId == 'glencoe') {
-        return const ResortLiftStatus(
-          hillId: 'glencoe',
-          liftsOpen: 4,
-          liftsTotal: 8,
-          runsOpen: 8,
-          status: 'Partial',
-        );
-      }
-      return null;
+      return switch (hillId) {
+        'glenshee' => const ResortLiftStatus(
+            hillId: 'glenshee',
+            liftsOpen: 20,
+            liftsTotal: 22,
+            runsOpen: 32,
+            status: 'Open',
+          ),
+        'cairngorm' => const ResortLiftStatus(
+            hillId: 'cairngorm',
+            liftsOpen: 9,
+            liftsTotal: 13,
+            runsOpen: 22,
+            status: 'Partial',
+          ),
+        'glencoe' => const ResortLiftStatus(
+            hillId: 'glencoe',
+            liftsOpen: 4,
+            liftsTotal: 8,
+            runsOpen: 10,
+            status: 'Partial',
+          ),
+        'nevis_range' => const ResortLiftStatus(
+            hillId: 'nevis_range',
+            liftsOpen: 8,
+            liftsTotal: 12,
+            runsOpen: 20,
+            status: 'Partial',
+          ),
+        'lecht' => const ResortLiftStatus(
+            hillId: 'lecht',
+            liftsOpen: 14,
+            liftsTotal: 14,
+            runsOpen: 20,
+            status: 'Open',
+          ),
+        _ => null,
+      };
     }
     if (_qaPreset == QaSimulationPreset.stormLockout) {
       if (hillId == 'cairngorm') {
@@ -364,8 +396,21 @@ class AppStateViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final snapshot =
-          await _hillsRepository.loadAll(forceRefresh: forceRefresh);
+      final snapshot = await _hillsRepository.loadAll(
+        forceRefresh: forceRefresh,
+        onPartialUpdate: (partial) {
+          _hills = partial.hills;
+          _coverageByHill = partial.coverageByHill;
+          _forecastsByHill = {
+            ..._forecastsByHill,
+            ...partial.forecastsByHill,
+          };
+          _lastUpdated = partial.fetchedAt;
+          _isFromCache = partial.isFromCache;
+          _isOffline = false;
+          notifyListeners();
+        },
+      );
       _hills = snapshot.hills;
       _coverageByHill = snapshot.coverageByHill;
       _forecastsByHill = snapshot.forecastsByHill;
@@ -865,6 +910,24 @@ class AppStateViewModel extends ChangeNotifier {
           final minsB = routeEstimateFor(b.hill.id)?.durationMinutes ??
               ((b.assessment.distanceMiles ?? 999999) * 2);
           return minsA.compareTo(minsB);
+        case HillSortMode.lowestWind:
+          final windA = a.forecast?.slopesCurrent.gustMph ??
+              a.forecast?.slopesCurrent.windMph ??
+              999.0;
+          final windB = b.forecast?.slopesCurrent.gustMph ??
+              b.forecast?.slopesCurrent.windMph ??
+              999.0;
+          return windA.compareTo(windB);
+        case HillSortMode.openLifts:
+          final liftsA =
+              liveLiftStatusFor(a.hill.id)?.liftsOpen ?? a.coverage.liftsOpen;
+          final liftsB =
+              liveLiftStatusFor(b.hill.id)?.liftsOpen ?? b.coverage.liftsOpen;
+          final cmp = liftsB.compareTo(liftsA);
+          if (cmp != 0) return cmp;
+          final snowB = b.forecast?.consensus72hSnowCm ?? 0.0;
+          final snowA = a.forecast?.consensus72hSnowCm ?? 0.0;
+          return snowB.compareTo(snowA);
         case HillSortMode.customOrder:
           return 0;
       }
@@ -1342,7 +1405,10 @@ class AppStateViewModel extends ChangeNotifier {
         ecmwfSnowCm: i < 7 ? ecmwf.dailyCm[i] : 1.0,
         gfsSnowCm: i < 7 ? gfs.dailyCm[i] : 1.0,
         minSummitTempC: summitTempC - (calmFuture ? 1.0 : 0.0),
+        minMidTempC: ((baseTempC + summitTempC) / 2.0) - (calmFuture ? 1.0 : 0.0),
         maxSummitGustMph: calmFuture ? 16.0 : summitGustMph,
+        maxMidGustMph: calmFuture ? 14.0 : (summitGustMph * 0.85),
+        dominantWindDirectionDeg: hillId == 'cairngorm' ? 270.0 : 225.0,
         minFreezingLevelM: freezingLevelM,
         daylightFreezingLevelM: freezingLevelM,
         visibility: dayVis,
@@ -1386,6 +1452,11 @@ class AppStateViewModel extends ChangeNotifier {
         time: baseHour.add(Duration(hours: h)),
         baseTempC: baseTempC + coolingOffset,
         summitTempC: summitTempC + coolingOffset,
+        midTempC: ((baseTempC + summitTempC) / 2.0) + coolingOffset,
+        midFeelsLikeC: ((baseTempC + summitTempC) / 2.0) + coolingOffset - 4.5,
+        midGustMph: ((summitGustMph * 0.85) + gustWave).clamp(5.0, 95.0),
+        midWindMph: ((summitGustMph * 0.55) + gustWave * 0.6).clamp(3.0, 70.0),
+        midWindDirectionDeg: (windDir + ((h % 3) - 1) * 10.0) % 360.0,
         freezingLevelM:
             (freezingLevelM + coolingOffset * 110.0).clamp(150.0, 2800.0),
         summitGustMph: (summitGustMph + gustWave).clamp(5.0, 95.0),
@@ -1405,6 +1476,9 @@ class AppStateViewModel extends ChangeNotifier {
     final next7dHourly = next14dHourly.sublist(0, 168);
     final next24Hours = next14dHourly.sublist(0, 24);
 
+    final midTempC = (baseTempC + summitTempC) / 2.0;
+    final midGustMph = (baseGustMph + summitGustMph) / 2.0;
+
     return HillForecast(
       hillId: hillId,
       fetchedAt: now,
@@ -1421,6 +1495,27 @@ class AppStateViewModel extends ChangeNotifier {
         directRadiationWm2: visibility == SummitVisibility.good ? 240.0 : 35.0,
         diffuseRadiationWm2: visibility == SummitVisibility.good ? 70.0 : 110.0,
         sunshineDurationSec: visibility == SummitVisibility.good ? 2700.0 : 400.0,
+      ),
+      midCurrent: ElevationWeatherSnapshot(
+        tempC: midTempC,
+        feelsLikeC: midTempC - 4.5,
+        windMph: midGustMph * 0.65,
+        gustMph: midGustMph,
+        weatherCode: 75,
+        windDirectionDeg: windDir,
+        visibilityM: visibility == SummitVisibility.good ? 18000.0 : 3500.0,
+        cloudCoverLowPct: visibility == SummitVisibility.good ? 15.0 : 55.0,
+        cloudCoverPct: visibility == SummitVisibility.good ? 20.0 : 60.0,
+        visibilityTier: visibility,
+        directRadiationWm2: visibility == SummitVisibility.good ? 270.0 : 90.0,
+        diffuseRadiationWm2: visibility == SummitVisibility.good ? 60.0 : 110.0,
+        sunshineDurationSec: visibility == SummitVisibility.good ? 3000.0 : 1000.0,
+        lightState: switch (visibility) {
+          SummitVisibility.good => MountainLightState.bluebird,
+          SummitVisibility.patchy => MountainLightState.brightBroken,
+          SummitVisibility.poor => MountainLightState.clagWhiteout,
+          SummitVisibility.unknown => MountainLightState.flatLight,
+        },
       ),
       summitCurrent: ElevationWeatherSnapshot(
         tempC: summitTempC,
@@ -1475,6 +1570,8 @@ class AppStateViewModel extends ChangeNotifier {
       ),
       currentFreezingLevelM: freezingLevelM,
       modelSnowDepthCm: 40.0,
+      baseSnowDepthCm: 18.0,
+      summitSnowDepthCm: 62.0,
       models: [ukmo, ecmwf, gfs],
       daily: daily,
       daily14: daily14,

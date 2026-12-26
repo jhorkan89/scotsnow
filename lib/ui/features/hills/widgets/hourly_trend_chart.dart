@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/domain/use_cases/scottish_intelligence.dart';
+import 'package:scotsnow/domain/use_cases/wind_direction_helper.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
 import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/status_badges.dart';
+import 'package:scotsnow/ui/core/widgets/wind_direction_badge.dart';
 
 enum HourlyTrendMetric {
   temp('Temp °C'),
@@ -19,7 +21,9 @@ enum HourlyTrendMetric {
   final String label;
 }
 
-/// Interactive 24h / 7-Day trend chart with Y/X axes, threshold lines, and touch scrubbing.
+/// Interactive 24h / 7-Day Slopes-elevation trend chart with exact 0°C Y-axis
+/// alignment, circular wind-direction badges, per-resort wind-hold line, and
+/// touch scrubbing.
 class HourlyTrendChartCard extends StatefulWidget {
   const HourlyTrendChartCard({
     super.key,
@@ -33,6 +37,36 @@ class HourlyTrendChartCard extends StatefulWidget {
   final List<HourlyForecastPoint> hours7d;
   final SkiHill? hill;
   final HillForecast? forecast;
+
+  /// Snaps temperature Y-axis bounds to clean integer multiples so `0.0°`
+  /// ALWAYS lands on an exact Y-axis tick and aligns with the dashed `0°` line.
+  static ({double minV, double maxV, List<double> ticks}) computeTempAxisBounds(
+    List<double> values,
+  ) {
+    final rawMin = values.isEmpty ? -2.0 : math.min(values.reduce(math.min), -2.0);
+    final rawMax = values.isEmpty ? 2.0 : math.max(values.reduce(math.max), 2.0);
+    final rawSpan = rawMax - rawMin;
+
+    final int step = rawSpan <= 8
+        ? 2
+        : (rawSpan <= 15 ? 3 : (rawSpan <= 24 ? 4 : 5));
+
+    final minTick = (rawMin / step).floor() * step;
+    final maxTick = (rawMax / step).ceil() * step;
+    final ticks = <double>[];
+    for (var t = minTick; t <= maxTick; t += step) {
+      ticks.add(t.toDouble());
+    }
+    if (!ticks.contains(0.0)) {
+      ticks.add(0.0);
+      ticks.sort();
+    }
+    return (
+      minV: minTick.toDouble(),
+      maxV: maxTick.toDouble(),
+      ticks: ticks,
+    );
+  }
 
   @override
   State<HourlyTrendChartCard> createState() => _HourlyTrendChartCardState();
@@ -56,7 +90,7 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
     final series = _activeSeries;
     if (series.isEmpty || width <= 0) return;
     const leftGutter = 40.0;
-    const rightPad = 10.0;
+    const rightPad = 12.0;
     final chartW = math.max(1.0, width - leftGutter - rightPad);
     final ratio = ((localX - leftGutter) / chartW).clamp(0.0, 1.0);
     final idx = (ratio * (series.length - 1)).round();
@@ -73,9 +107,9 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = switch (_metric) {
-      HourlyTrendMetric.temp => AppTheme.iceCyan,
+      HourlyTrendMetric.temp => AppTheme.heavySnowColor(isDark),
       HourlyTrendMetric.freeze => AppTheme.powderViolet,
-      HourlyTrendMetric.gusts => AppTheme.amberWarn,
+      HourlyTrendMetric.gusts => AppTheme.amberSemantic(isDark),
     };
 
     return AtmosphericGlassCard(
@@ -132,17 +166,19 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
               final timeStr = _show7Days
                   ? intl.DateFormat('EEE HH:mm').format(pt.time)
                   : intl.DateFormat('HH:mm').format(pt.time);
-              final tempStr = pt.baseTempC != null
-                  ? '${pt.baseTempC!.toStringAsFixed(1)}°C'
+              final slopesTemp = pt.slopesTempC;
+              final tempStr = slopesTemp != null
+                  ? '${slopesTemp.toStringAsFixed(1)}°C'
                   : '--';
               final freezeStr = pt.freezingLevelM != null
                   ? '${pt.freezingLevelM!.round()}m'
                   : '--';
-              final gustStr = pt.summitGustMph != null
-                  ? '${pt.summitGustMph!.round()} mph'
-                  : '--';
+              final gustText = WindDirectionHelper.formatInlineWind(
+                pt.slopesGustMph,
+                pt.slopesWindDirDeg,
+              );
               return Text(
-                '$timeStr • Base $tempStr • Freeze $freezeStr • Gust $gustStr • ${pt.snowfallCm.toStringAsFixed(1)} cm',
+                '$timeStr • Slopes $tempStr • Freeze $freezeStr • Gust $gustText • ${pt.snowfallCm.toStringAsFixed(1)} cm',
                 style: AppTheme.telemetryStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -167,10 +203,10 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.explore_outlined,
                         size: 14,
-                        color: AppTheme.amberWarn,
+                        color: AppTheme.amberSemantic(isDark),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -201,21 +237,24 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
                 onHorizontalDragUpdate: (d) =>
                     _updateScrub(d.localPosition.dx, constraints.maxWidth),
                 child: Container(
-                  height: 176,
+                  height: _metric == HourlyTrendMetric.gusts ? 190 : 178,
                   decoration: BoxDecoration(
                     color: isDark
-                        ? AppTheme.abyssBg.withValues(alpha: 0.42)
-                        : AppTheme.glacialSurfaceHigh.withValues(alpha: 0.55),
+                        ? const Color(0xFF0E1722)
+                        : AppTheme.glacialSurfaceHigh,
                     borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
                     border: Border.all(
-                      color: colors.outlineVariant.withValues(alpha: 0.75),
+                      color: colors.outlineVariant.withValues(alpha: 0.8),
                     ),
                   ),
                   child: ValueListenableBuilder<int?>(
                     valueListenable: _scrubIndex,
                     builder: (context, activeIndex, _) {
                       return CustomPaint(
-                        size: Size(constraints.maxWidth, 176),
+                        size: Size(
+                          constraints.maxWidth,
+                          _metric == HourlyTrendMetric.gusts ? 190 : 178,
+                        ),
                         painter: _HourlyTrendPainter(
                           hours: series,
                           metric: _metric,
@@ -263,11 +302,11 @@ class _HourlyTrendPainter extends CustomPainter {
   double? _valueOf(HourlyForecastPoint pt) {
     switch (metric) {
       case HourlyTrendMetric.temp:
-        return pt.baseTempC;
+        return pt.slopesTempC;
       case HourlyTrendMetric.freeze:
         return pt.freezingLevelM;
       case HourlyTrendMetric.gusts:
-        return pt.summitGustMph;
+        return pt.slopesGustMph;
     }
   }
 
@@ -276,15 +315,42 @@ class _HourlyTrendPainter extends CustomPainter {
     if (hours.length < 2 || size.isEmpty) return;
 
     const leftGutter = 40.0;
-    const rightPad = 10.0;
-    const topPad = 26.0;
+    const rightPad = 12.0;
+    final topPad = metric == HourlyTrendMetric.gusts ? 38.0 : 26.0;
     const bottomAxisH = 22.0;
     final chartW = size.width - leftGutter - rightPad;
     final chartH = size.height - topPad - bottomAxisH;
     if (chartW <= 0 || chartH <= 0) return;
 
-    // -1. Hourly WMO weather icons plotted along the top edge.
-    if (show7Days) {
+    // -1. Top timeline indicators: WindDirectionBadge pills in Gusts mode; WMO icons otherwise
+    if (metric == HourlyTrendMetric.gusts) {
+      final indices = <int>[];
+      if (show7Days) {
+        var lastDay = -1;
+        for (var i = 0; i < hours.length; i++) {
+          final t = hours[i].time;
+          if (t.day != lastDay && t.hour >= 11 && t.hour <= 14) {
+            lastDay = t.day;
+            indices.add(i);
+          }
+        }
+      } else {
+        for (var i = 0; i < hours.length; i += 4) {
+          indices.add(i);
+        }
+      }
+      for (final idx in indices) {
+        final x = leftGutter + (idx / (hours.length - 1)) * chartW;
+        WindDirectionBadge.paintOnCanvas(
+          canvas,
+          Offset(x.clamp(leftGutter + 10, size.width - rightPad - 10), 19.0),
+          speedMph: hours[idx].slopesGustMph,
+          windDirectionDeg: hours[idx].slopesWindDirDeg,
+          diameter: 22.0,
+          isDark: isDark,
+        );
+      }
+    } else if (show7Days) {
       var lastDay = -1;
       for (var i = 0; i < hours.length; i++) {
         final t = hours[i].time;
@@ -321,18 +387,35 @@ class _HourlyTrendPainter extends CustomPainter {
     // 1. Metric bounds including critical thresholds.
     final values = hours.map(_valueOf).whereType<double>().toList();
     if (values.isEmpty) return;
-    var minV = values.reduce(math.min);
-    var maxV = values.reduce(math.max);
+
+    late final double minV;
+    late final double maxV;
+    late final List<double> yTicks;
+
     if (metric == HourlyTrendMetric.temp) {
-      minV = math.min(minV, -2.0);
-      maxV = math.max(maxV, 2.0);
+      final bounds = HourlyTrendChartCard.computeTempAxisBounds(values);
+      minV = bounds.minV;
+      maxV = bounds.maxV;
+      yTicks = bounds.ticks;
     } else if (metric == HourlyTrendMetric.gusts) {
-      minV = math.min(minV, 10.0);
-      maxV = math.max(maxV, 50.0);
-    } else if (metric == HourlyTrendMetric.freeze && hill != null) {
-      minV = math.min(minV, hill!.baseElevationM.toDouble() - 100);
-      maxV = math.max(maxV, hill!.summitElevationM.toDouble() + 100);
+      final windHold = (hill?.windHoldMph ?? 45).toDouble();
+      minV = math.min(values.reduce(math.min), 10.0);
+      maxV = math.max(values.reduce(math.max), windHold + 8.0);
+      final span = math.max(1.0, maxV - minV);
+      yTicks = [for (var s = 0; s <= 3; s++) minV + span * (s / 3.0)];
+    } else {
+      var lo = values.reduce(math.min);
+      var hi = values.reduce(math.max);
+      if (hill != null) {
+        lo = math.min(lo, hill!.baseElevationM.toDouble() - 100);
+        hi = math.max(hi, hill!.summitElevationM.toDouble() + 100);
+      }
+      minV = lo;
+      maxV = hi;
+      final span = math.max(1.0, maxV - minV);
+      yTicks = [for (var s = 0; s <= 3; s++) minV + span * (s / 3.0)];
     }
+
     final span = math.max(1.0, maxV - minV);
 
     double yForValue(double v) {
@@ -340,14 +423,12 @@ class _HourlyTrendPainter extends CustomPainter {
       return topPad + (1.0 - norm) * chartH;
     }
 
-    // 2. Y-axis scale labels + horizontal gridlines (4 ticks).
+    // 2. Y-axis scale labels + horizontal gridlines.
     final gridPaint = Paint()
       ..color = labelColor.withValues(alpha: 0.16)
       ..strokeWidth = 0.8;
-    for (var step = 0; step <= 3; step++) {
-      final frac = step / 3.0;
-      final v = minV + span * frac;
-      final y = topPad + (1.0 - frac) * chartH;
+    for (final v in yTicks) {
+      final y = yForValue(v);
       canvas.drawLine(
         Offset(leftGutter, y),
         Offset(size.width - rightPad, y),
@@ -374,15 +455,37 @@ class _HourlyTrendPainter extends CustomPainter {
         leftGutter,
         size.width - rightPad,
         yForValue(0.0),
-        AppTheme.iceCyan.withValues(alpha: 0.65),
+        AppTheme.heavySnowColor(isDark).withValues(alpha: 0.72),
       );
     } else if (metric == HourlyTrendMetric.gusts) {
+      final windHoldMph = hill?.windHoldMph ?? 45;
+      final windHoldLabel = hill?.windHoldLabel ?? 'Upper Tows';
+      final holdY = yForValue(windHoldMph.toDouble());
+      final holdColor = AppTheme.crimsonSemantic(isDark);
       _drawDashedHorizontal(
         canvas,
         leftGutter,
         size.width - rightPad,
-        yForValue(45.0),
-        AppTheme.crimsonAlert.withValues(alpha: 0.72),
+        holdY,
+        holdColor.withValues(alpha: 0.80),
+      );
+      final labelTp = TextPainter(
+        text: TextSpan(
+          text: '$windHoldMph mph Wind Hold ($windHoldLabel)',
+          style: TextStyle(
+            fontSize: 9.0,
+            fontWeight: FontWeight.w800,
+            color: holdColor,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      labelTp.paint(
+        canvas,
+        Offset(
+          size.width - rightPad - labelTp.width - 4,
+          (holdY - 12).clamp(topPad + 2, topPad + chartH - 12),
+        ),
       );
     } else if (metric == HourlyTrendMetric.freeze && hill != null) {
       _drawDashedHorizontal(
@@ -390,14 +493,14 @@ class _HourlyTrendPainter extends CustomPainter {
         leftGutter,
         size.width - rightPad,
         yForValue(hill!.baseElevationM.toDouble()),
-        AppTheme.emeraldOpen.withValues(alpha: 0.6),
+        AppTheme.emeraldSemantic(isDark).withValues(alpha: 0.65),
       );
       _drawDashedHorizontal(
         canvas,
         leftGutter,
         size.width - rightPad,
         yForValue(hill!.summitElevationM.toDouble()),
-        AppTheme.amberWarn.withValues(alpha: 0.6),
+        AppTheme.amberSemantic(isDark).withValues(alpha: 0.65),
       );
     }
 
@@ -408,7 +511,7 @@ class _HourlyTrendPainter extends CustomPainter {
     );
     final barW = math.max(1.5, (chartW / hours.length) * 0.52);
     final snowPaint = Paint()
-      ..color = AppTheme.iceCyan.withValues(alpha: isDark ? 0.28 : 0.24);
+      ..color = AppTheme.heavySnowColor(isDark).withValues(alpha: isDark ? 0.28 : 0.22);
     for (var i = 0; i < hours.length; i++) {
       final cm = hours[i].snowfallCm;
       if (cm <= 0) continue;
@@ -481,31 +584,7 @@ class _HourlyTrendPainter extends CustomPainter {
         ..color = accent,
     );
 
-    // 6. Directional wind arrows along Gusts curve.
-    if (metric == HourlyTrendMetric.gusts) {
-      final arrowPaint = Paint()
-        ..color = accent.withValues(alpha: 0.9)
-        ..strokeWidth = 1.4
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke;
-      final stride = show7Days ? math.max(6, hours.length ~/ 12) : 3;
-      for (var i = 0; i < points.length; i += stride) {
-        final pt = points[i];
-        final dirDeg = hours[i].windDirectionDeg;
-        if (pt == null || dirDeg == null) continue;
-        final flowRad = ((dirDeg + 180) % 360) * math.pi / 180.0;
-        final arrowY = (pt.dy - 10.0).clamp(topPad + 4, topPad + chartH - 4);
-        canvas.save();
-        canvas.translate(pt.dx, arrowY);
-        canvas.rotate(flowRad);
-        canvas.drawLine(const Offset(0, 4), const Offset(0, -4), arrowPaint);
-        canvas.drawLine(const Offset(0, -4), const Offset(-2.5, -1.2), arrowPaint);
-        canvas.drawLine(const Offset(0, -4), const Offset(2.5, -1.2), arrowPaint);
-        canvas.restore();
-      }
-    }
-
-    // 7. X-axis labels.
+    // 6. X-axis labels.
     if (show7Days) {
       var lastDay = -1;
       for (var i = 0; i < hours.length; i++) {
@@ -538,14 +617,17 @@ class _HourlyTrendPainter extends CustomPainter {
         _drawText(
           canvas,
           intl.DateFormat('HH:mm').format(hours[idx].time),
-          Offset((x - 16).clamp(leftGutter, size.width - rightPad - 32), topPad + chartH + 5),
+          Offset(
+            (x - 16).clamp(leftGutter, size.width - rightPad - 32),
+            topPad + chartH + 5,
+          ),
           width: 34,
           align: TextAlign.center,
         );
       }
     }
 
-    // 8. Active scrub crosshair + dot.
+    // 7. Active scrub crosshair + dot.
     if (activeIndex != null &&
         activeIndex! >= 0 &&
         activeIndex! < points.length) {
@@ -615,9 +697,11 @@ class _HourlyTrendPainter extends CustomPainter {
     final condition = WmoWeatherCondition.fromCode(code);
     final icon = StatusPill.iconForWmoCondition(condition);
     final iconColor = switch (condition) {
-      WmoWeatherCondition.clear => AppTheme.amberWarn,
-      WmoWeatherCondition.snow => AppTheme.iceCyan,
-      WmoWeatherCondition.rain || WmoWeatherCondition.sleet => AppTheme.iceCyan,
+      WmoWeatherCondition.clear => AppTheme.amberSemantic(isDark),
+      WmoWeatherCondition.snow => AppTheme.heavySnowColor(isDark),
+      WmoWeatherCondition.rain ||
+      WmoWeatherCondition.sleet =>
+        AppTheme.heavySnowColor(isDark),
       _ => labelColor.withValues(alpha: 0.85),
     };
     final tp = TextPainter(

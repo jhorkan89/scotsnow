@@ -2,9 +2,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/services/lift_status_service.dart';
+import 'package:scotsnow/domain/models/hill_coverage.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/travel_origin.dart';
 import 'package:scotsnow/domain/use_cases/trip_planner_engine.dart';
+import 'package:scotsnow/domain/use_cases/wind_direction_helper.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
@@ -223,66 +225,21 @@ class HillsScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            PopupMenuButton<HillSortMode>(
-                              tooltip: 'Sort hills',
-                              initialValue: viewModel.sortMode,
-                              onSelected: viewModel.setSortMode,
-                              itemBuilder: (context) => HillSortMode.values
-                                  .map(
-                                    (sort) => PopupMenuItem(
-                                      value: sort,
-                                      child: Text(sort.label),
-                                    ),
-                                  )
-                                  .toList(),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 11,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: colors.surface,
-                                  borderRadius: BorderRadius.circular(
-                                    AppTheme.controlRadius,
-                                  ),
-                                  border: Border.all(
-                                    color: colors.outlineVariant,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.sort,
-                                      size: 14,
-                                      color: colors.primary,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      viewModel.sortMode.label,
-                                      style: AppTheme.bodyStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: colors.onSurface,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Icon(
-                                      Icons.arrow_drop_down,
-                                      size: 16,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                  ],
-                                ),
-                              ),
+                            _SquareIconButton(
+                              key: const ValueKey('home_sort_button'),
+                              tooltip: 'Sort & Filter',
+                              icon: Icons.tune_rounded,
+                              showActiveDot: viewModel.sortMode !=
+                                  HillSortMode.incomingSnow,
+                              onTap: () => _showSortSheet(context),
                             ),
-                            IconButton(
+                            const SizedBox(width: 6),
+                            _SquareIconButton(
                               tooltip: 'Refresh weather',
-                              onPressed: viewModel.isLoading
+                              icon: Icons.refresh_rounded,
+                              onTap: viewModel.isLoading
                                   ? null
                                   : () => viewModel.refresh(forceRefresh: true),
-                              icon: const Icon(Icons.refresh, size: 18),
-                              visualDensity: VisualDensity.compact,
                             ),
                           ],
                         ),
@@ -401,6 +358,96 @@ class HillsScreen extends StatelessWidget {
     );
   }
 
+  void _showSortSheet(BuildContext context) {
+    final options = const [
+      (HillSortMode.incomingSnow, '72h Snow', 'Highest forecast snowfall first'),
+      (HillSortMode.shortestDrive, 'Drive Time', 'Closest resorts from postcode'),
+      (HillSortMode.lowestWind, 'Lowest Wind', 'Calmest mid-mountain gusts first'),
+      (HillSortMode.openLifts, 'Open Lifts', 'Most spinning lifts first'),
+      (HillSortMode.customOrder, 'Custom Order', 'Drag cards into your own order'),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) {
+        final colors = Theme.of(ctx).colorScheme;
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Sort Venues',
+                  style: AppTheme.displayStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                    border: Border.all(
+                      color: isDark
+                          ? AppTheme.darkBorderSubtle
+                          : AppTheme.lightBorderSubtle,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < options.length; i++) ...[
+                        if (i > 0)
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: isDark
+                                ? AppTheme.darkBorderSubtle
+                                : AppTheme.lightBorderSubtle,
+                          ),
+                        ListTile(
+                          dense: true,
+                          title: Text(
+                            options[i].$2,
+                            style: AppTheme.displayStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            options[i].$3,
+                            style: AppTheme.bodyStyle(
+                              fontSize: 11.5,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          trailing: viewModel.sortMode == options[i].$1
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  size: 18,
+                                  color: colors.primary,
+                                )
+                              : null,
+                          onTap: () {
+                            viewModel.setSortMode(options[i].$1);
+                            Navigator.of(ctx).pop();
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _openQuickTripSheet(
     BuildContext context,
     HillSummaryItem item,
@@ -443,7 +490,7 @@ class _HillHeroCard extends StatelessWidget {
   final VoidCallback onTapDriveTime;
 
   static const Color _darkCyan = Color(0xFF1EE3CF);
-  static const Color _lightTeal = Color(0xFF0F766E);
+  static const Color _lightTeal = AppTheme.deepGlacialCyan;
 
   @override
   Widget build(BuildContext context) {
@@ -456,10 +503,12 @@ class _HillHeroCard extends StatelessWidget {
     final snow24 = fc?.consensus24hSnowCm ?? 0.0;
     final freezeM = fc?.currentFreezingLevelM;
     final baseTemp = fc?.baseCurrent.tempC;
-    final summitTemp = fc?.summitCurrent.tempC;
-    final summitWind = fc?.summitCurrent.gustMph ?? fc?.summitCurrent.windMph;
-    final lightState = fc?.currentSummitLightState;
-    final wmoCondition = fc?.currentCondition ?? WmoWeatherCondition.unknown;
+    final slopesSnap = fc?.slopesCurrent;
+    final slopesTemp = slopesSnap?.tempC;
+    final slopesWind = slopesSnap?.gustMph ?? slopesSnap?.windMph;
+    final slopesWindDir = slopesSnap?.windDirectionDeg;
+    final lightState = fc?.currentSlopesLightState;
+    final wmoCondition = fc?.currentSlopesCondition ?? WmoWeatherCondition.unknown;
 
     final agreementLabel = fc == null
         ? 'Forecast pending'
@@ -470,31 +519,36 @@ class _HillHeroCard extends StatelessWidget {
           };
 
     final accentColor = isDark ? _darkCyan : _lightTeal;
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final freshColor =
+        isDark ? const Color(0xFF34E8B5) : AppTheme.emeraldSemantic(false);
+    final titleColor = isDark ? Colors.white : AppTheme.lightInkPrimary;
     final mutedColor =
-        isDark ? Colors.white.withValues(alpha: 0.78) : const Color(0xFF334155);
+        isDark ? Colors.white.withValues(alpha: 0.80) : AppTheme.lightInkMuted;
     final telemetryColor =
-        isDark ? Colors.white.withValues(alpha: 0.94) : const Color(0xFF0F172A);
+        isDark ? Colors.white.withValues(alpha: 0.95) : AppTheme.lightInkPrimary;
     final borderColor =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
     final textShadows = isDark
-        ? const [Shadow(color: Colors.black87, blurRadius: 4)]
+        ? const [Shadow(color: Colors.black87, blurRadius: 5)]
         : null;
 
-    final bool isOpenStatus = liveLiftStatus != null
-        ? !liveLiftStatus!.isClosed
-        : cov.operationStatus.name == 'open' ||
-            cov.operationStatus.name == 'partial';
-    final String inlineStatusLabel = liveLiftStatus != null
-        ? (liveLiftStatus!.isClosed
-            ? 'Closed'
-            : '${liveLiftStatus!.liftsOpen}/${liveLiftStatus!.liftsTotal} Lifts Open')
-        : item.assessment.shortVerdictLabel;
-    final Color inlineStatusColor = isOpenStatus
-        ? AppTheme.emeraldOpen
-        : (liveLiftStatus?.isClosed == true
-            ? (isDark ? const Color(0xFFFB7185) : const Color(0xFFDC2626))
-            : mutedColor);
+    // Exception-only lift status (Option A): hide ● Closed when openLifts == 0
+    final int openLifts = liveLiftStatus?.liftsOpen ?? cov.liftsOpen;
+    final int totalLifts = liveLiftStatus?.liftsTotal ?? hill.totalLifts;
+    final bool isWindHeld =
+        cov.operationStatus == LiftOperationStatus.windHold ||
+            (liveLiftStatus?.status.toLowerCase().contains('hold') ?? false);
+    final String? exceptionPillText = openLifts > 0
+        ? '$openLifts/$totalLifts Lifts'
+        : (isWindHeld ? 'Wind Hold' : null);
+    final Color exceptionPillColor = openLifts > 0
+        ? AppTheme.emeraldSemantic(isDark)
+        : AppTheme.crimsonSemantic(isDark);
+
+    // Exception-only snow gate: show only when closed or caution
+    final bool showGateException = hill.category.isRealSnow &&
+        (cov.roadStatus == RoadGateStatus.closed ||
+            cov.roadStatus == RoadGateStatus.caution);
 
     final String? driveLabel = hasOrigin
         ? (routeEstimate != null
@@ -505,8 +559,8 @@ class _HillHeroCard extends StatelessWidget {
         : null;
 
     final String freshCallout = snow24 >= 1.0
-        ? ' +${snow24.toStringAsFixed(1)}cm Fresh'
-        : (snow72 >= 5.0 ? ' • Fresh Snow' : '');
+        ? '+${snow24.toStringAsFixed(1)} cm Fresh'
+        : (snow72 >= 5.0 ? 'Fresh Snow' : '');
 
     return TactilePressScale(
       child: Material(
@@ -519,7 +573,7 @@ class _HillHeroCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppTheme.cardRadius),
               border: Border.all(color: borderColor, width: 1),
-              color: isDark ? AppTheme.alpineSurface : const Color(0xFFEAF2F8),
+              color: isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface,
             ),
             child: Stack(
               children: [
@@ -542,14 +596,14 @@ class _HillHeroCard extends StatelessWidget {
                         stops: const [0.0, 0.45, 1.0],
                         colors: isDark
                             ? const [
-                                Color(0x88070C12),
-                                Color(0x28070C12),
-                                Color(0xDD070C12),
+                                Color(0xA6070C12),
+                                Color(0x4D070C12),
+                                Color(0xEE070C12),
                               ]
                             : const [
-                                Color(0xCCF4F8FB),
-                                Color(0x52F4F8FB),
-                                Color(0xEAF4F8FB),
+                                Color(0xD9DDE4EC),
+                                Color(0x8CDDE4EC),
+                                Color(0xF2EDF1F6),
                               ],
                       ),
                     ),
@@ -592,29 +646,48 @@ class _HillHeroCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 2),
-                                Text.rich(
-                                  TextSpan(
-                                    style: AppTheme.bodyStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: mutedColor,
-                                    ).copyWith(shadows: textShadows),
-                                    children: [
-                                      TextSpan(
-                                        text:
-                                            '${hill.region} • Summit ${hill.summitElevationM}m • ',
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        '${hill.region} • Slopes ${hill.slopesElevationM}m',
+                                        style: AppTheme.bodyStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: mutedColor,
+                                        ).copyWith(shadows: textShadows),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      TextSpan(
-                                        text: '● $inlineStatusLabel',
-                                        style: TextStyle(
-                                          color: inlineStatusColor,
-                                          fontWeight: FontWeight.w700,
+                                    ),
+                                    if (exceptionPillText != null) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: exceptionPillColor
+                                              .withValues(alpha: 0.16),
+                                          borderRadius:
+                                              BorderRadius.circular(5),
+                                          border: Border.all(
+                                            color: exceptionPillColor
+                                                .withValues(alpha: 0.55),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          exceptionPillText,
+                                          style: AppTheme.telemetryStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            color: exceptionPillColor,
+                                          ),
                                         ),
                                       ),
                                     ],
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                  ],
                                 ),
                               ],
                             ),
@@ -649,31 +722,35 @@ class _HillHeroCard extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(
-                                        text: '${snow72.toStringAsFixed(1)} cm',
-                                        style: AppTheme.telemetryStyle(
-                                          fontSize: 24,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: -0.5,
-                                          color: accentColor,
-                                        ).copyWith(shadows: textShadows),
-                                      ),
-                                      if (freshCallout.isNotEmpty)
-                                        TextSpan(
-                                          text: freshCallout,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text(
+                                      '${snow72.toStringAsFixed(1)} cm',
+                                      style: AppTheme.telemetryStyle(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -0.5,
+                                        color: accentColor,
+                                      ).copyWith(shadows: textShadows),
+                                    ),
+                                    if (freshCallout.isNotEmpty) ...[
+                                      const SizedBox(width: 7),
+                                      Flexible(
+                                        child: Text(
+                                          freshCallout,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: AppTheme.bodyStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w800,
-                                            color: AppTheme.emeraldOpen,
+                                            color: freshColor,
                                           ).copyWith(shadows: textShadows),
                                         ),
+                                      ),
                                     ],
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  ],
                                 ),
                                 Text(
                                   agreementLabel,
@@ -700,7 +777,7 @@ class _HillHeroCard extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${summitTemp != null ? '${summitTemp.round()}°C' : '--'} • ${summitWind != null ? '${summitWind.round()} mph' : '--'}',
+                                    '${slopesTemp != null ? '${slopesTemp.round()}°C' : '--'} • ${WindDirectionHelper.formatInlineWind(slopesWind, slopesWindDir)}',
                                     maxLines: 1,
                                     style: AppTheme.telemetryStyle(
                                       fontSize: 12.5,
@@ -785,19 +862,24 @@ class _HillHeroCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                           ],
-                          if (hill.category.isRealSnow)
+                          if (showGateException)
                             GestureDetector(
                               onTap: () => ExternalLauncher.openUrl(
                                 context,
                                 hill.roadAccess.trafficUrl,
                               ),
-                              child: Text(
-                                '${cov.roadStatus.label} ›',
-                                style: AppTheme.bodyStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: mutedColor,
-                                ).copyWith(shadows: textShadows),
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: Text(
+                                  '${cov.roadStatus.label} ›',
+                                  style: AppTheme.bodyStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: cov.roadStatus == RoadGateStatus.closed
+                                        ? AppTheme.crimsonSemantic(isDark)
+                                        : AppTheme.amberSemantic(isDark),
+                                  ).copyWith(shadows: textShadows),
+                                ),
                               ),
                             ),
                         ],
@@ -805,6 +887,75 @@ class _HillHeroCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SquareIconButton extends StatelessWidget {
+  const _SquareIconButton({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+    this.showActiveDot = false,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool showActiveDot;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppTheme.alpineSurfaceHigh : AppTheme.glacialSurfaceHigh;
+    final border =
+        isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
+
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+          onTap: onTap,
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              border: Border.all(color: border, width: 1),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 17,
+                  color: onTap == null
+                      ? colors.onSurfaceVariant.withValues(alpha: 0.45)
+                      : colors.onSurface,
+                ),
+                if (showActiveDot)
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

@@ -52,7 +52,60 @@ class LocalCacheService {
     return File('${dir.path}${Platform.pathSeparator}$name');
   }
 
-  // --- Forecast JSON ---
+  // --- Forecast JSON (v2 combined file-only + v1 legacy) ---
+
+  Future<void> saveCombinedForecastJson({
+    required String combinedJson,
+    required List<String> hillIds,
+    required List<int> slotsPerHill,
+    required DateTime fetchedAt,
+  }) async {
+    try {
+      final f = await _file('forecast_cache_v2.json');
+      if (f == null) return;
+      await f.writeAsString(
+        jsonEncode({
+          'fetchedAt': fetchedAt.toIso8601String(),
+          'hillIds': hillIds,
+          'slotsPerHill': slotsPerHill,
+          'combinedJson': combinedJson,
+        }),
+      );
+    } catch (_) {}
+  }
+
+  Future<
+      ({
+        String combinedJson,
+        List<String> hillIds,
+        List<int> slotsPerHill,
+        DateTime fetchedAt,
+      })?> loadCombinedForecastJson() async {
+    try {
+      final f = await _file('forecast_cache_v2.json');
+      if (f == null || !f.existsSync()) return null;
+      final decoded = jsonDecode(await f.readAsString());
+      if (decoded is! Map<String, dynamic>) return null;
+      final combined = decoded['combinedJson'] as String?;
+      final hillIdsRaw = decoded['hillIds'] as List<dynamic>?;
+      final slotsRaw = decoded['slotsPerHill'] as List<dynamic>?;
+      final fetchedAt = DateTime.tryParse(decoded['fetchedAt'] as String? ?? '');
+      if (combined == null ||
+          hillIdsRaw == null ||
+          slotsRaw == null ||
+          fetchedAt == null) {
+        return null;
+      }
+      return (
+        combinedJson: combined,
+        hillIds: hillIdsRaw.map((e) => e.toString()).toList(),
+        slotsPerHill: slotsRaw.map((e) => (e as num).toInt()).toList(),
+        fetchedAt: fetchedAt,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> saveForecastJson({
     required String baseJson,

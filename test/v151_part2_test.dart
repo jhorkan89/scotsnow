@@ -83,7 +83,10 @@ class _FailingRefreshRepo extends HillsRepository {
   }
 
   @override
-  Future<HillsSnapshot> loadAll({bool forceRefresh = false}) async {
+  Future<HillsSnapshot> loadAll({
+    bool forceRefresh = false,
+    void Function(HillsSnapshot)? onPartialUpdate,
+  }) async {
     throw Exception('no signal');
   }
 }

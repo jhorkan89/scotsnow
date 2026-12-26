@@ -279,9 +279,9 @@ void main() {
         HillsCatalog.allHills.firstWhere((h) => h.id == 'cairngorm');
 
     expect(nevis.latitude, 56.8511);
-    expect(nevis.mapCenterLat, 56.8240);
-    expect(nevis.mapCenterLon, -4.9720);
+    expect(nevis.mapCenterLat, 56.8275);
+    expect(nevis.mapCenterLon, -4.9625);
     expect(cairngorm.mapCenterLat, 57.1255);
-    expect(cairngorm.mapCenterLon, -3.6665);
+    expect(cairngorm.mapCenterLon, -3.6580);
   });
 }

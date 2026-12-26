@@ -111,7 +111,7 @@ class _AboutScreenState extends State<AboutScreen> {
                             const SizedBox(width: 14),
                             Expanded(
                               child: Text(
-                                'ScotSnow v1.6.2 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
+                                'ScotSnow v1.6.3 is a free, non-commercial Scottish & Northern UK snow-chaser companion. '
                                 'Always verify avalanche forecasts (SAIS) and live road snow gates before mountain travel.',
                                 style: AppTheme.bodyStyle(
                                   fontSize: 13.5,
