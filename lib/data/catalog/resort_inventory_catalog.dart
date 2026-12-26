@@ -1,14 +1,15 @@
 /// Lift infrastructure types across the 5 main Scottish resorts.
 enum LiftType {
-  funicular('Funicular'),
-  gondola('Gondola'),
-  chairlift('Chairlift'),
-  tBar('T-Bar'),
-  poma('Poma'),
-  carpet('Magic Carpet');
+  funicular('Funicular', 'assets/icons/lift_funicular.svg'),
+  gondola('Gondola', 'assets/icons/lift_gondola.svg'),
+  chairlift('Chairlift', 'assets/icons/lift_chairlift.svg'),
+  tBar('T-Bar', 'assets/icons/lift_tbar.svg'),
+  poma('Poma', 'assets/icons/lift_poma.svg'),
+  carpet('Magic Carpet', 'assets/icons/lift_magic_carpet.svg');
 
-  const LiftType(this.label);
+  const LiftType(this.label, this.svgAssetPath);
   final String label;
+  final String svgAssetPath;
 }
 
 class ResortLiftSpec {
@@ -60,7 +61,7 @@ class ResortInventoryCatalog {
   static const Map<String, ResortInventory> _byHill = {
     'cairngorm': ResortInventory(
       trunkRoadPass: 'A9 Slochd / Drumochter',
-      runs: ResortRunCounts(green: 8, blue: 12, red: 9, black: 3),
+      runs: ResortRunCounts(green: 15, blue: 10, red: 7, black: 2),
       lifts: [
         ResortLiftSpec(
           name: 'Cairngorm Mountain Railway',
@@ -88,7 +89,7 @@ class ResortInventoryCatalog {
           elevationRange: '780–1090m',
         ),
         ResortLiftSpec(
-          name: 'White Lady T-Bar',
+          name: 'Coire Cas T-Bar',
           type: LiftType.tBar,
           elevationRange: '790–1110m',
         ),
@@ -108,14 +109,24 @@ class ResortInventoryCatalog {
           elevationRange: '850–1150m',
         ),
         ResortLiftSpec(
-          name: 'Sunkid Carpet',
-          type: LiftType.carpet,
-          elevationRange: '655–680m',
+          name: 'Polar Express Trainer Lift',
+          type: LiftType.poma,
+          elevationRange: '655–700m',
         ),
         ResortLiftSpec(
-          name: 'Coire na Ciste Rope Tow',
-          type: LiftType.poma,
-          elevationRange: '790–860m',
+          name: 'Sunkid Tow',
+          type: LiftType.tBar,
+          elevationRange: '655–685m',
+        ),
+        ResortLiftSpec(
+          name: 'Snowbadger Magic Carpet 1',
+          type: LiftType.carpet,
+          elevationRange: '655–675m',
+        ),
+        ResortLiftSpec(
+          name: 'Snowbadger Magic Carpet 2',
+          type: LiftType.carpet,
+          elevationRange: '655–675m',
         ),
       ],
     ),
@@ -139,29 +150,19 @@ class ResortInventoryCatalog {
           elevationRange: '680–860m',
         ),
         ResortLiftSpec(
-          name: 'Glas Maol Poma',
-          type: LiftType.poma,
-          elevationRange: '780–1068m',
-        ),
-        ResortLiftSpec(
-          name: 'Meall Odhar Poma',
-          type: LiftType.poma,
-          elevationRange: '760–920m',
-        ),
-        ResortLiftSpec(
-          name: 'Tiger T-Bar',
+          name: 'Cairnwell T-Bar',
           type: LiftType.tBar,
-          elevationRange: '660–850m',
+          elevationRange: '660–910m',
         ),
         ResortLiftSpec(
-          name: 'Butchart’s Access Poma',
-          type: LiftType.poma,
-          elevationRange: '670–790m',
-        ),
-        ResortLiftSpec(
-          name: 'Coire Fionn T-Bar',
+          name: 'Butchart’s T-Bar',
           type: LiftType.tBar,
-          elevationRange: '750–930m',
+          elevationRange: '690–880m',
+        ),
+        ResortLiftSpec(
+          name: 'Carn Aosda T-Bar',
+          type: LiftType.tBar,
+          elevationRange: '700–915m',
         ),
         ResortLiftSpec(
           name: 'Claybokie Poma',
@@ -174,14 +175,74 @@ class ResortInventoryCatalog {
           elevationRange: '650–710m',
         ),
         ResortLiftSpec(
+          name: 'Plastic Slope Poma',
+          type: LiftType.poma,
+          elevationRange: '650–700m',
+        ),
+        ResortLiftSpec(
+          name: 'Butchart’s Access Poma',
+          type: LiftType.poma,
+          elevationRange: '670–790m',
+        ),
+        ResortLiftSpec(
+          name: 'Sunnyside Poma 1',
+          type: LiftType.poma,
+          elevationRange: '660–830m',
+        ),
+        ResortLiftSpec(
+          name: 'Sunnyside Poma 2',
+          type: LiftType.poma,
+          elevationRange: '660–830m',
+        ),
+        ResortLiftSpec(
+          name: 'Cluny Poma 1',
+          type: LiftType.poma,
+          elevationRange: '680–850m',
+        ),
+        ResortLiftSpec(
+          name: 'Cluny Poma 2',
+          type: LiftType.poma,
+          elevationRange: '680–850m',
+        ),
+        ResortLiftSpec(
           name: 'Tom Dearg Poma',
           type: LiftType.poma,
           elevationRange: '740–880m',
         ),
         ResortLiftSpec(
+          name: 'Beag Poma',
+          type: LiftType.poma,
+          elevationRange: '710–820m',
+        ),
+        ResortLiftSpec(
           name: 'Caenlochan Poma',
           type: LiftType.poma,
           elevationRange: '770–950m',
+        ),
+        ResortLiftSpec(
+          name: 'Meall Odhar Poma',
+          type: LiftType.poma,
+          elevationRange: '760–920m',
+        ),
+        ResortLiftSpec(
+          name: 'Coire Fionn Poma 1',
+          type: LiftType.poma,
+          elevationRange: '750–930m',
+        ),
+        ResortLiftSpec(
+          name: 'Coire Fionn Poma 2',
+          type: LiftType.poma,
+          elevationRange: '750–930m',
+        ),
+        ResortLiftSpec(
+          name: 'Glas Maol Poma',
+          type: LiftType.poma,
+          elevationRange: '780–1068m',
+        ),
+        ResortLiftSpec(
+          name: 'Nursery Rope Tow',
+          type: LiftType.carpet,
+          elevationRange: '650–675m',
         ),
       ],
     ),
@@ -233,7 +294,7 @@ class ResortInventoryCatalog {
     ),
     'nevis_range': ResortInventory(
       trunkRoadPass: 'A82 Rannoch Moor / Glen Coe',
-      runs: ResortRunCounts(green: 6, blue: 12, red: 11, black: 6),
+      runs: ResortRunCounts(green: 7, blue: 12, red: 11, black: 5),
       lifts: [
         ResortLiftSpec(
           name: 'Mountain Gondola',
@@ -241,29 +302,14 @@ class ResortInventoryCatalog {
           elevationRange: '95–650m',
         ),
         ResortLiftSpec(
-          name: 'Alpha Quad Chairlift',
+          name: 'Quad Chairlift',
           type: LiftType.chairlift,
           elevationRange: '650–890m',
         ),
         ResortLiftSpec(
-          name: 'Goose T-Bar',
-          type: LiftType.tBar,
-          elevationRange: '860–1120m',
-        ),
-        ResortLiftSpec(
-          name: 'Summit Button Tow',
-          type: LiftType.poma,
-          elevationRange: '1020–1190m',
-        ),
-        ResortLiftSpec(
-          name: 'Rob Roy Poma',
-          type: LiftType.poma,
-          elevationRange: '650–760m',
-        ),
-        ResortLiftSpec(
-          name: 'Linnet Poma',
-          type: LiftType.poma,
-          elevationRange: '650–730m',
+          name: 'Great Glen Chairlift',
+          type: LiftType.chairlift,
+          elevationRange: '660–880m',
         ),
         ResortLiftSpec(
           name: 'Braveheart Chairlift',
@@ -271,9 +317,44 @@ class ResortInventoryCatalog {
           elevationRange: '720–1080m',
         ),
         ResortLiftSpec(
-          name: 'Warren’s Poma',
+          name: 'Goose T-Bar',
+          type: LiftType.tBar,
+          elevationRange: '860–1120m',
+        ),
+        ResortLiftSpec(
+          name: 'Rob Roy T-Bar',
+          type: LiftType.tBar,
+          elevationRange: '650–780m',
+        ),
+        ResortLiftSpec(
+          name: 'Warren’s T-Bar',
+          type: LiftType.tBar,
+          elevationRange: '660–790m',
+        ),
+        ResortLiftSpec(
+          name: 'Summit Button Tow',
           type: LiftType.poma,
-          elevationRange: '660–750m',
+          elevationRange: '1020–1190m',
+        ),
+        ResortLiftSpec(
+          name: 'Alpha Button Tow',
+          type: LiftType.poma,
+          elevationRange: '650–820m',
+        ),
+        ResortLiftSpec(
+          name: 'Linnhe Button Tow',
+          type: LiftType.poma,
+          elevationRange: '650–730m',
+        ),
+        ResortLiftSpec(
+          name: 'Lochy Button Tow',
+          type: LiftType.poma,
+          elevationRange: '650–740m',
+        ),
+        ResortLiftSpec(
+          name: 'Beginner Magic Carpet',
+          type: LiftType.carpet,
+          elevationRange: '650–670m',
         ),
       ],
     ),
@@ -282,9 +363,24 @@ class ResortInventoryCatalog {
       runs: ResortRunCounts(green: 7, blue: 7, red: 5, black: 1),
       lifts: [
         ResortLiftSpec(
-          name: 'Osprey Quad Chairlift',
+          name: 'Snowy Owl Triple Chairlift',
           type: LiftType.chairlift,
           elevationRange: '637–775m',
+        ),
+        ResortLiftSpec(
+          name: 'Osprey Poma',
+          type: LiftType.poma,
+          elevationRange: '637–720m',
+        ),
+        ResortLiftSpec(
+          name: 'Robin Magic Carpet',
+          type: LiftType.carpet,
+          elevationRange: '637–660m',
+        ),
+        ResortLiftSpec(
+          name: 'Wren Magic Carpet',
+          type: LiftType.carpet,
+          elevationRange: '637–665m',
         ),
         ResortLiftSpec(
           name: 'Penguin Magic Carpet',
@@ -292,24 +388,14 @@ class ResortInventoryCatalog {
           elevationRange: '637–655m',
         ),
         ResortLiftSpec(
-          name: 'Robin Poma',
-          type: LiftType.poma,
-          elevationRange: '637–690m',
-        ),
-        ResortLiftSpec(
-          name: 'Snowy Owl Poma',
-          type: LiftType.poma,
-          elevationRange: '637–700m',
-        ),
-        ResortLiftSpec(
-          name: 'Wren Poma',
-          type: LiftType.poma,
-          elevationRange: '640–710m',
-        ),
-        ResortLiftSpec(
           name: 'Eagle T-Bar',
           type: LiftType.tBar,
           elevationRange: '645–770m',
+        ),
+        ResortLiftSpec(
+          name: 'Eaglet / Eagle 2 Poma',
+          type: LiftType.poma,
+          elevationRange: '645–745m',
         ),
         ResortLiftSpec(
           name: 'Falcon T-Bar',
@@ -330,6 +416,21 @@ class ResortInventoryCatalog {
           name: 'Grouse Poma',
           type: LiftType.poma,
           elevationRange: '650–760m',
+        ),
+        ResortLiftSpec(
+          name: 'Kestrel Poma',
+          type: LiftType.poma,
+          elevationRange: '650–760m',
+        ),
+        ResortLiftSpec(
+          name: 'Ptarmigan Poma',
+          type: LiftType.poma,
+          elevationRange: '645–735m',
+        ),
+        ResortLiftSpec(
+          name: 'Nursery Magic Carpet',
+          type: LiftType.carpet,
+          elevationRange: '637–650m',
         ),
       ],
     ),

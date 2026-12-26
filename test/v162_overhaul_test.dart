@@ -404,7 +404,7 @@ void main() {
       expect(find.byType(CircleAvatar), findsNothing);
       expect(find.text('This Wknd'), findsOneWidget);
       expect(find.text('Next Wknd'), findsOneWidget);
-      expect(find.text('Custom Dates 📅'), findsOneWidget);
+      expect(find.text('Custom Dates'), findsOneWidget);
     });
 
     testWidgets('TripSheetModal has 3 Drive buttons & high-contrast Watching icon',
@@ -527,7 +527,7 @@ void main() {
       expect(find.text('SNOW'), findsOneWidget);
       expect(find.text('LIGHT'), findsOneWidget);
       expect(find.text('SAIS'), findsOneWidget);
-      expect(find.text('Best Weather Day'), findsOneWidget);
+      expect(find.textContaining('Best Day:'), findsOneWidget);
     });
   });
 }

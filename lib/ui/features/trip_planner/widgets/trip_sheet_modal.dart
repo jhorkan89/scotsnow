@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/catalog/resort_travel_catalog.dart';
@@ -49,15 +50,6 @@ class _TripSheetModalState extends State<_TripSheetModal> {
     super.initState();
     _showTransitTab =
         widget.viewModel.travelMode == TravelModePreference.publicTransit;
-  }
-
-  static String _lightEmoji(MountainLightState light) {
-    return switch (light) {
-      MountainLightState.bluebird => '☀️',
-      MountainLightState.brightBroken => '⛅',
-      MountainLightState.flatLight => '☁️',
-      MountainLightState.clagWhiteout => '🌫️',
-    };
   }
 
   static Color _liftRiskColor(LiftWindRisk risk) {
@@ -115,7 +107,7 @@ class _TripSheetModalState extends State<_TripSheetModal> {
           builder: (context, scrollController) {
             return Container(
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.abyssBg : colors.surface,
+                color: isDark ? AppTheme.abyssBg : AppTheme.glacialBg,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(AppTheme.cardRadius),
                 ),
@@ -170,11 +162,11 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                     ),
                                     TextSpan(
                                       text:
-                                          ' • ${eval.weekBuildUpCm.toStringAsFixed(1)} cm Week Build-Up',
+                                          ' • ${eval.expectedTripSnowCm.toStringAsFixed(1)} cm',
                                     ),
                                   ],
                                 ),
-                                maxLines: 2,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ],
@@ -283,6 +275,15 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                     final day = breakdowns[i];
                                     final riskColor =
                                         _liftRiskColor(day.liftWindRisk);
+                                    final tempText = day.avgSlopesTempC != null
+                                        ? (day.avgSlopesFeelsLikeC != null &&
+                                                (day.avgSlopesFeelsLikeC! -
+                                                            day.avgSlopesTempC!)
+                                                        .abs() >=
+                                                    1.0
+                                            ? '${day.avgSlopesTempC!.round()}°C (feels ${day.avgSlopesFeelsLikeC!.round()}°C)'
+                                            : '${day.avgSlopesTempC!.round()}°C slopes')
+                                        : 'Slopes --°C';
                                     return Padding(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 14,
@@ -315,10 +316,16 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
-                                            '❄ ${day.snowCm.toStringAsFixed(1)} cm • '
-                                            '💨 ${day.windTrendLabel} • '
-                                            '${_lightEmoji(day.lightState)} ${day.lightState.label} • '
-                                            '${TripPlannerEngine.formatFreezingLevel(day.avgFreezeM)}',
+                                            '$tempText • ${day.compactWindTrendLabel}',
+                                            style: AppTheme.telemetryStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: colors.onSurface,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${day.snowCm.toStringAsFixed(1)} cm snow • ${day.lightState.label} • ${TripPlannerEngine.formatFreezingLevel(day.avgFreezeM)}',
                                             style: AppTheme.telemetryStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w600,
@@ -412,24 +419,27 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                // 3 compact 6px buttons on ONE single row
+                                // 3 rounded navigation app mini-cards on ONE single row
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: InstrumentActionButton(
+                                      child: _NavAppMiniCard(
+                                        svgAsset:
+                                            'assets/icons/nav_traffic_scotland.svg',
                                         label: 'Traffic Scotland ↗',
-                                        onPressed: () =>
-                                            ExternalLauncher.openUrl(
+                                        onTap: () => ExternalLauncher.openUrl(
                                           context,
                                           'https://www.traffic.gov.scot/traffic-cameras',
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
+                                    const SizedBox(width: 8),
                                     Expanded(
-                                      child: InstrumentActionButton(
+                                      child: _NavAppMiniCard(
+                                        svgAsset:
+                                            'assets/icons/nav_google_maps.svg',
                                         label: 'Google Maps ↗',
-                                        onPressed: () => ExternalLauncher
+                                        onTap: () => ExternalLauncher
                                             .openGoogleMapsNavigation(
                                           context,
                                           hill.latitude,
@@ -437,11 +447,12 @@ class _TripSheetModalState extends State<_TripSheetModal> {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
+                                    const SizedBox(width: 8),
                                     Expanded(
-                                      child: InstrumentActionButton(
+                                      child: _NavAppMiniCard(
+                                        svgAsset: 'assets/icons/nav_waze.svg',
                                         label: 'Waze ↗',
-                                        onPressed: () =>
+                                        onTap: () =>
                                             ExternalLauncher.openWazeNavigation(
                                           context,
                                           hill.latitude,
@@ -573,6 +584,67 @@ class _TripSheetModalState extends State<_TripSheetModal> {
           },
         );
       },
+    );
+  }
+}
+
+class _NavAppMiniCard extends StatelessWidget {
+  const _NavAppMiniCard({
+    required this.svgAsset,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String svgAsset;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppTheme.alpineSurfaceHigh : AppTheme.glacialSurfaceHigh;
+    final border =
+        isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
+            border: Border.all(color: border, width: 1),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset(
+                svgAsset,
+                width: 24,
+                height: 24,
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: AppTheme.bodyStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

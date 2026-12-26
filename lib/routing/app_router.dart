@@ -127,6 +127,18 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
   }
 
   @override
+  void didUpdateWidget(covariant _ScotSnowShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTab != oldWidget.initialTab &&
+        widget.initialTab != _currentIndex) {
+      _currentIndex = widget.initialTab;
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(widget.initialTab);
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     super.dispose();

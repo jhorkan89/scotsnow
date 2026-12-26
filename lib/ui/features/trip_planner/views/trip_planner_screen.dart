@@ -92,6 +92,17 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
       listenable: widget.viewModel,
       builder: (context, _) {
         final vm = widget.viewModel;
+        final pendingDate = vm.pendingTripDate;
+        if (pendingDate != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            vm.clearPendingTripDate();
+            setState(() {
+              _customRange = DateTimeRange(start: pendingDate, end: pendingDate);
+              _dateMode = _TripDateMode.custom;
+            });
+          });
+        }
         final now = DateTime.now();
         final windows = TripPlannerEngine.resolveWeekends(now);
         final WeekendWindowSpec activeWindow;
@@ -192,7 +203,8 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                         ),
                         InstrumentSegment(
                           value: _TripDateMode.custom,
-                          label: 'Custom Dates 📅',
+                          icon: Icons.calendar_today_outlined,
+                          label: 'Custom Dates',
                           sublabel: _customRange != null
                               ? WeekendWindowSpec.customRange(
                                   startDate: _customRange!.start,
@@ -328,8 +340,9 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  '❄ ${eval.weekBuildUpCm.toStringAsFixed(1)} cm Build-Up • '
-                                  '💨 ${eval.peakDaytimeGustMph != null ? '${eval.peakDaytimeGustMph!.round()} mph' : '--'} • '
+                                  '${eval.expectedTripSnowCm.toStringAsFixed(1)} cm snow • '
+                                  '${eval.avgSlopesTempC != null ? '${eval.avgSlopesTempC!.round()}°C slopes • ' : ''}'
+                                  '${eval.peakDaytimeGustMph != null ? '${eval.peakDaytimeGustMph!.round()} mph • ' : ''}'
                                   '${eval.dominantLightState.shortLabel} • '
                                   '${TripPlannerEngine.formatFreezingLevel(eval.avgDaytimeFreezeM)}',
                                   maxLines: 2,

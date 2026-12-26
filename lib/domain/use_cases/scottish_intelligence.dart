@@ -28,6 +28,7 @@ enum ScottishSurfaceType {
   wetCement('Wet Cement'),
   springCorn('Spring Corn'),
   bulletproofIce('Bulletproof Ice'),
+  thinPatchy('Thin / Patchy'),
   unknown('Surface TBC');
 
   const ScottishSurfaceType(this.label);
@@ -207,7 +208,21 @@ class ScottishIntelligence {
   static ScottishSurfaceAssessment evaluateSurface({
     required SkiHill hill,
     required HillForecast forecast,
+    bool hasOpenPistes = false,
   }) {
+    final modelDepth = forecast.modelSnowDepthCm;
+    if (hill.category.isRealSnow &&
+        modelDepth != null &&
+        modelDepth < 3.0 &&
+        !hasOpenPistes) {
+      return ScottishSurfaceAssessment(
+        type: ScottishSurfaceType.thinPatchy,
+        gearCallout: 'Rock skis / early-season care — bare heather & rock exposed.',
+        reason:
+            'Model snowpack depth is only ~${modelDepth.toStringAsFixed(0)} cm with no open pistes reported.',
+      );
+    }
+
     final summitTemp = forecast.summitCurrent.tempC;
     final baseTemp = forecast.baseCurrent.tempC;
     final gust = forecast.summitCurrent.gustMph;

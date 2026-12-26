@@ -6,24 +6,38 @@ import 'package:http/http.dart' as http;
 
 import '../../domain/models/hill_forecast.dart';
 import '../../domain/models/ski_hill.dart';
+import '../../domain/use_cases/wind_direction_helper.dart';
 
 /// Request payload passed to the background isolate parser.
 class OpenMeteoParsePayload {
   const OpenMeteoParsePayload({
-    required this.baseJson,
-    required this.summitJson,
+    this.baseJson = '',
+    this.summitJson = '',
+    this.combinedJson,
+    this.slotsPerHill,
     required this.hillIds,
     required this.fetchedAtIso,
   });
 
+  const OpenMeteoParsePayload.combined({
+    required String this.combinedJson,
+    required List<int> this.slotsPerHill,
+    required this.hillIds,
+    required this.fetchedAtIso,
+  })  : baseJson = '',
+        summitJson = '';
+
   final String baseJson;
   final String summitJson;
+  final String? combinedJson;
+  final List<int>? slotsPerHill;
   final List<String> hillIds;
   final String fetchedAtIso;
 }
 
-/// Fetches Base & Summit multi-model (UKMO, ECMWF, GFS) 7-day forecasts for all
-/// 14 hills in just 2 batched Open-Meteo requests.
+/// Fetches Base, Mid ("Slopes"), and Top multi-model (UKMO, ECMWF, GFS)
+/// 14-day forecasts in a single batched Open-Meteo HTTP call.
+/// Dry slopes request 1 elevation slot; natural-snow hills request 3 slots.
 class OpenMeteoService {
   OpenMeteoService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -31,9 +45,92 @@ class OpenMeteoService {
 
   static const String _baseHourlyVars =
       'temperature_2m,apparent_temperature,snowfall,snow_depth,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,weather_code,visibility,cloud_cover_low,cloud_cover,direct_radiation,diffuse_radiation,sunshine_duration';
-  static const String _summitHourlyVars = '$_baseHourlyVars,rain';
+  static const String _combinedHourlyVars = '$_baseHourlyVars,rain';
   static const String _models = 'ukmo_seamless,ecmwf_ifs025,gfs_seamless';
 
+  /// Builds a single batched Open-Meteo URI with 3 slots (base, mid, top) for
+  /// natural-snow hills and 1 slot (mid) for dry slopes.
+  Uri buildCombinedBatchUri(List<SkiHill> hills) {
+    final lats = <String>[];
+    final lons = <String>[];
+    final elevs = <String>[];
+
+    for (final h in hills) {
+      final latStr = h.latitude.toStringAsFixed(4);
+      final lonStr = h.longitude.toStringAsFixed(4);
+      if (h.category.isRealSnow) {
+        lats.addAll([latStr, latStr, latStr]);
+        lons.addAll([lonStr, lonStr, lonStr]);
+        elevs.addAll([
+          h.baseElevationM.toString(),
+          h.slopesElevationM.toString(),
+          h.summitElevationM.toString(),
+        ]);
+      } else {
+        lats.add(latStr);
+        lons.add(lonStr);
+        elevs.add(h.slopesElevationM.toString());
+      }
+    }
+
+    return Uri.parse(
+      'https://api.open-meteo.com/v1/forecast'
+      '?latitude=${lats.join(',')}'
+      '&longitude=${lons.join(',')}'
+      '&elevation=${elevs.join(',')}'
+      '&hourly=$_combinedHourlyVars'
+      '&models=$_models'
+      '&past_days=7'
+      '&forecast_days=14'
+      '&wind_speed_unit=mph'
+      '&timezone=Europe%2FLondon',
+    );
+  }
+
+  /// Computes slot counts (3 for real snow, 1 for dry slopes) matching [buildCombinedBatchUri].
+  static List<int> slotsForHills(List<SkiHill> hills) {
+    return hills.map((h) => h.category.isRealSnow ? 3 : 1).toList();
+  }
+
+  /// Fetches all hills in a single batched Open-Meteo HTTP call.
+  Future<
+      ({
+        String combinedJson,
+        List<String> hillIds,
+        List<int> slotsPerHill,
+      })> fetchRawCombinedBatch(List<SkiHill> hills) async {
+    final uri = buildCombinedBatchUri(hills);
+    final response = await _client.get(uri).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Open-Meteo combined forecast failed (${response.statusCode})',
+      );
+    }
+    return (
+      combinedJson: response.body,
+      hillIds: hills.map((h) => h.id).toList(),
+      slotsPerHill: slotsForHills(hills),
+    );
+  }
+
+  Future<Map<String, HillForecast>> parseCombinedBatch({
+    required String combinedJson,
+    required List<String> hillIds,
+    required List<int> slotsPerHill,
+    required DateTime fetchedAt,
+  }) {
+    return compute(
+      parseOpenMeteoBatches,
+      OpenMeteoParsePayload.combined(
+        combinedJson: combinedJson,
+        slotsPerHill: slotsPerHill,
+        hillIds: hillIds,
+        fetchedAtIso: fetchedAt.toIso8601String(),
+      ),
+    );
+  }
+
+  /// Legacy 2-call fetch kept for backwards compatibility.
   Future<({String baseJson, String summitJson})> fetchRawBatches(
     List<SkiHill> hills,
   ) async {
@@ -86,7 +183,7 @@ class OpenMeteoService {
         .map((h) => (useSummit ? h.summitElevationM : h.baseElevationM).toString())
         .join(',');
 
-    final hourlyVars = useSummit ? _summitHourlyVars : _baseHourlyVars;
+    final hourlyVars = useSummit ? _combinedHourlyVars : _baseHourlyVars;
 
     return Uri.parse(
       'https://api.open-meteo.com/v1/forecast'
@@ -105,15 +202,56 @@ class OpenMeteoService {
 
 /// Top-level isolate function to parse Open-Meteo batched JSON responses.
 Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
+  final fetchedAt = DateTime.tryParse(payload.fetchedAtIso) ?? DateTime.now();
+  final result = <String, HillForecast>{};
+
+  if (payload.combinedJson != null) {
+    final dynamic decoded = jsonDecode(payload.combinedJson!);
+    final List<dynamic> list = decoded is List ? decoded : <dynamic>[decoded];
+    final slots = payload.slotsPerHill ??
+        List<int>.filled(payload.hillIds.length, 3);
+    var cursor = 0;
+
+    for (var i = 0; i < payload.hillIds.length && i < slots.length; i++) {
+      final slotCount = slots[i];
+      if (cursor + slotCount > list.length) break;
+
+      final hillId = payload.hillIds[i];
+      final Map<String, dynamic> baseMap;
+      final Map<String, dynamic> midMap;
+      final Map<String, dynamic> summitMap;
+
+      if (slotCount >= 3) {
+        baseMap = list[cursor] as Map<String, dynamic>;
+        midMap = list[cursor + 1] as Map<String, dynamic>;
+        summitMap = list[cursor + 2] as Map<String, dynamic>;
+      } else {
+        final single = list[cursor] as Map<String, dynamic>;
+        baseMap = single;
+        midMap = single;
+        summitMap = single;
+      }
+      cursor += slotCount;
+
+      result[hillId] = _parseSingleHill(
+        hillId: hillId,
+        fetchedAt: fetchedAt,
+        baseMap: baseMap,
+        midMap: midMap,
+        summitMap: summitMap,
+        useMidAsHeadline: true,
+      );
+    }
+    return result;
+  }
+
+  // Legacy 2-batch (base + summit) path
   final dynamic decodedBase = jsonDecode(payload.baseJson);
   final dynamic decodedSummit = jsonDecode(payload.summitJson);
   final List<dynamic> baseList =
       decodedBase is List ? decodedBase : <dynamic>[decodedBase];
   final List<dynamic> summitList =
       decodedSummit is List ? decodedSummit : <dynamic>[decodedSummit];
-
-  final fetchedAt = DateTime.tryParse(payload.fetchedAtIso) ?? DateTime.now();
-  final result = <String, HillForecast>{};
 
   final count = math.min(
     payload.hillIds.length,
@@ -124,170 +262,197 @@ Map<String, HillForecast> parseOpenMeteoBatches(OpenMeteoParsePayload payload) {
     final hillId = payload.hillIds[i];
     final baseMap = baseList[i] as Map<String, dynamic>;
     final summitMap = summitList[i] as Map<String, dynamic>;
-    final baseHourly = baseMap['hourly'] as Map<String, dynamic>? ?? const {};
-    final summitHourly =
-        summitMap['hourly'] as Map<String, dynamic>? ?? const {};
-
-    final times = (summitHourly['time'] as List<dynamic>? ?? const [])
-        .map((e) => e.toString())
-        .toList();
-
-    final utcOffsetSeconds = (summitMap['utc_offset_seconds'] as num?)?.toInt();
-    final ukNow = _toUkWallClock(fetchedAt, utcOffsetSeconds: utcOffsetSeconds);
-    final currentHourFloor = DateTime.utc(
-      ukNow.year,
-      ukNow.month,
-      ukNow.day,
-      ukNow.hour,
-    );
-    final todayUkDate = DateTime.utc(ukNow.year, ukNow.month, ukNow.day);
-    final parsedTimes = times
-        .map((t) => _parseHourlyToUkWallClock(t, utcOffsetSeconds: utcOffsetSeconds))
-        .toList();
-
-    final currentIndex = _findFirstAtOrAfter(parsedTimes, currentHourFloor);
-
-    final baseSnapshot = _snapshotAt(baseHourly, currentIndex);
-    final summitSnapshot = _snapshotAt(summitHourly, currentIndex);
-
-    // Verified live: freezing_level_height_ukmo_seamless is populated ~58h,
-    // ecmwf is null, gfs is 168h. Fall back from UKMO to GFS; keep null if missing.
-    final freezingNow = _doubleAt(
-          summitHourly['freezing_level_height_ukmo_seamless'],
-          currentIndex,
-        ) ??
-        _doubleAt(
-          summitHourly['freezing_level_height_gfs_seamless'],
-          currentIndex,
-        );
-
-    // Verified live: snow_depth_ukmo_seamless is 100% null, and snow_depth is
-    // returned in METRES (m), whereas snowfall is in CENTIMETRES (cm).
-    final snowDepthM = _doubleAt(
-          summitHourly['snow_depth_ecmwf_ifs025'],
-          currentIndex,
-        ) ??
-        _doubleAt(
-          summitHourly['snow_depth_gfs_seamless'],
-          currentIndex,
-        );
-
-    final ukmoTotals = _computeModelTotals(
-      modelId: 'ukmo',
-      modelLabel: 'UK Met Office',
-      snowSeries: summitHourly['snowfall_ukmo_seamless'] as List<dynamic>?,
-      parsedTimes: parsedTimes,
-      currentHourFloor: currentHourFloor,
-      todayUkDate: todayUkDate,
-      fallbackStartIndex: currentIndex,
-    );
-    final ecmwfTotals = _computeModelTotals(
-      modelId: 'ecmwf',
-      modelLabel: 'ECMWF',
-      snowSeries: summitHourly['snowfall_ecmwf_ifs025'] as List<dynamic>?,
-      parsedTimes: parsedTimes,
-      currentHourFloor: currentHourFloor,
-      todayUkDate: todayUkDate,
-      fallbackStartIndex: currentIndex,
-    );
-    final gfsTotals = _computeModelTotals(
-      modelId: 'gfs',
-      modelLabel: 'NOAA GFS',
-      snowSeries: summitHourly['snowfall_gfs_seamless'] as List<dynamic>?,
-      parsedTimes: parsedTimes,
-      currentHourFloor: currentHourFloor,
-      todayUkDate: todayUkDate,
-      fallbackStartIndex: currentIndex,
-    );
-
-    final daily14 = _computeDailySummaries(
-      parsedTimes: parsedTimes,
-      todayUkDate: todayUkDate,
-      summitHourly: summitHourly,
-    );
-    final daily = daily14.length > 7 ? daily14.sublist(0, 7) : daily14;
-
-    final hasPastWindow =
-        parsedTimes.any((t) => t != null && t.isBefore(todayUkDate));
-    final recentTrend = hasPastWindow
-        ? _computeRecentSnowTrend(
-            parsedTimes: parsedTimes,
-            currentHourFloor: currentHourFloor,
-            todayUkDate: todayUkDate,
-            summitHourly: summitHourly,
-            currentSummitTempC: summitSnapshot.tempC,
-          )
-        : null;
-
-    final past48h = hasPastWindow
-        ? _computePast48hSummary(
-            parsedTimes: parsedTimes,
-            currentHourFloor: currentHourFloor,
-            summitHourly: summitHourly,
-          )
-        : null;
-
-    final hasPrecipNext24h = _detectPrecipNext24h(
-      parsedTimes: parsedTimes,
-      currentHourFloor: currentHourFloor,
-      summitHourly: summitHourly,
-      baseHourly: baseHourly,
-    );
-
-    final next14dHourly = _extractForwardHours(
-      parsedTimes: parsedTimes,
-      currentHourFloor: currentHourFloor,
-      fallbackStartIndex: currentIndex,
-      baseHourly: baseHourly,
-      summitHourly: summitHourly,
-      maxHours: 336,
-    );
-    final next7dHourly = next14dHourly.length > 168
-        ? next14dHourly.sublist(0, 168)
-        : next14dHourly;
-    final next24Hours = next14dHourly.length > 24
-        ? next14dHourly.sublist(0, 24)
-        : next14dHourly;
-    final past7dHourly = hasPastWindow
-        ? _extractPastHours(
-            parsedTimes: parsedTimes,
-            currentHourFloor: currentHourFloor,
-            baseHourly: baseHourly,
-            summitHourly: summitHourly,
-          )
-        : const <HourlyForecastPoint>[];
-
-    result[hillId] = HillForecast(
+    result[hillId] = _parseSingleHill(
       hillId: hillId,
       fetchedAt: fetchedAt,
-      baseCurrent: baseSnapshot,
-      summitCurrent: summitSnapshot,
-      currentFreezingLevelM: freezingNow,
-      modelSnowDepthCm: snowDepthM != null ? snowDepthM * 100.0 : null,
-      models: [ukmoTotals, ecmwfTotals, gfsTotals],
-      daily: daily,
-      daily14: daily14,
-      next24Hours: next24Hours,
-      next7dHourly: next7dHourly,
-      next14dHourly: next14dHourly,
-      past7dHourly: past7dHourly,
-      recentSnowTrend: recentTrend,
-      past48h: past48h,
-      hasPrecipNext24h: hasPrecipNext24h,
+      baseMap: baseMap,
+      midMap: null,
+      summitMap: summitMap,
+      useMidAsHeadline: false,
     );
   }
 
   return result;
 }
 
+HillForecast _parseSingleHill({
+  required String hillId,
+  required DateTime fetchedAt,
+  required Map<String, dynamic> baseMap,
+  required Map<String, dynamic>? midMap,
+  required Map<String, dynamic> summitMap,
+  required bool useMidAsHeadline,
+}) {
+  final baseHourly = baseMap['hourly'] as Map<String, dynamic>? ?? const {};
+  final midHourly = midMap?['hourly'] as Map<String, dynamic>?;
+  final summitHourly = summitMap['hourly'] as Map<String, dynamic>? ?? const {};
+  final headlineHourly = (useMidAsHeadline && midHourly != null)
+      ? midHourly
+      : summitHourly;
+
+  final times = (headlineHourly['time'] as List<dynamic>? ?? const [])
+      .map((e) => e.toString())
+      .toList();
+
+  final utcOffsetSeconds =
+      ((midMap ?? summitMap)['utc_offset_seconds'] as num?)?.toInt();
+  final ukNow = _toUkWallClock(fetchedAt, utcOffsetSeconds: utcOffsetSeconds);
+  final currentHourFloor = DateTime.utc(
+    ukNow.year,
+    ukNow.month,
+    ukNow.day,
+    ukNow.hour,
+  );
+  final todayUkDate = DateTime.utc(ukNow.year, ukNow.month, ukNow.day);
+  final parsedTimes = times
+      .map((t) => _parseHourlyToUkWallClock(t, utcOffsetSeconds: utcOffsetSeconds))
+      .toList();
+
+  final currentIndex = _findFirstAtOrAfter(parsedTimes, currentHourFloor);
+
+  final baseSnapshot = _snapshotAt(baseHourly, currentIndex);
+  final midSnapshot =
+      midHourly != null ? _snapshotAt(midHourly, currentIndex) : null;
+  final summitSnapshot = _snapshotAt(summitHourly, currentIndex);
+
+  final freezingNow = _doubleAt(
+        headlineHourly['freezing_level_height_ukmo_seamless'],
+        currentIndex,
+      ) ??
+      _doubleAt(
+        headlineHourly['freezing_level_height_gfs_seamless'],
+        currentIndex,
+      );
+
+  double? snowDepthCmAt(Map<String, dynamic> h) {
+    final m = _doubleAt(h['snow_depth_ecmwf_ifs025'], currentIndex) ??
+        _doubleAt(h['snow_depth_gfs_seamless'], currentIndex);
+    return m != null ? m * 100.0 : null;
+  }
+
+  final headlineSnowDepthCm = snowDepthCmAt(headlineHourly);
+  final baseSnowDepthCm = snowDepthCmAt(baseHourly);
+  final summitSnowDepthCm = snowDepthCmAt(summitHourly);
+
+  final ukmoTotals = _computeModelTotals(
+    modelId: 'ukmo',
+    modelLabel: 'UK Met Office',
+    snowSeries: headlineHourly['snowfall_ukmo_seamless'] as List<dynamic>?,
+    parsedTimes: parsedTimes,
+    currentHourFloor: currentHourFloor,
+    todayUkDate: todayUkDate,
+    fallbackStartIndex: currentIndex,
+  );
+  final ecmwfTotals = _computeModelTotals(
+    modelId: 'ecmwf',
+    modelLabel: 'ECMWF',
+    snowSeries: headlineHourly['snowfall_ecmwf_ifs025'] as List<dynamic>?,
+    parsedTimes: parsedTimes,
+    currentHourFloor: currentHourFloor,
+    todayUkDate: todayUkDate,
+    fallbackStartIndex: currentIndex,
+  );
+  final gfsTotals = _computeModelTotals(
+    modelId: 'gfs',
+    modelLabel: 'NOAA GFS',
+    snowSeries: headlineHourly['snowfall_gfs_seamless'] as List<dynamic>?,
+    parsedTimes: parsedTimes,
+    currentHourFloor: currentHourFloor,
+    todayUkDate: todayUkDate,
+    fallbackStartIndex: currentIndex,
+  );
+
+  final daily14 = _computeDailySummaries(
+    parsedTimes: parsedTimes,
+    todayUkDate: todayUkDate,
+    headlineHourly: headlineHourly,
+    summitHourly: summitHourly,
+    midHourly: midHourly,
+  );
+  final daily = daily14.length > 7 ? daily14.sublist(0, 7) : daily14;
+
+  final hasPastWindow =
+      parsedTimes.any((t) => t != null && t.isBefore(todayUkDate));
+  final recentTrend = hasPastWindow
+      ? _computeRecentSnowTrend(
+          parsedTimes: parsedTimes,
+          currentHourFloor: currentHourFloor,
+          todayUkDate: todayUkDate,
+          hourly: headlineHourly,
+          currentTempC: (midSnapshot ?? summitSnapshot).tempC,
+        )
+      : null;
+
+  final past48h = hasPastWindow
+      ? _computePast48hSummary(
+          parsedTimes: parsedTimes,
+          currentHourFloor: currentHourFloor,
+          hourly: headlineHourly,
+        )
+      : null;
+
+  final hasPrecipNext24h = _detectPrecipNext24h(
+    parsedTimes: parsedTimes,
+    currentHourFloor: currentHourFloor,
+    summitHourly: summitHourly,
+    baseHourly: baseHourly,
+    midHourly: midHourly,
+  );
+
+  final next14dHourly = _extractForwardHours(
+    parsedTimes: parsedTimes,
+    currentHourFloor: currentHourFloor,
+    fallbackStartIndex: currentIndex,
+    baseHourly: baseHourly,
+    midHourly: midHourly,
+    summitHourly: summitHourly,
+    maxHours: 336,
+  );
+  final next7dHourly = next14dHourly.length > 168
+      ? next14dHourly.sublist(0, 168)
+      : next14dHourly;
+  final next24Hours = next14dHourly.length > 24
+      ? next14dHourly.sublist(0, 24)
+      : next14dHourly;
+  final past7dHourly = hasPastWindow
+      ? _extractPastHours(
+          parsedTimes: parsedTimes,
+          currentHourFloor: currentHourFloor,
+          baseHourly: baseHourly,
+          midHourly: midHourly,
+          summitHourly: summitHourly,
+        )
+      : const <HourlyForecastPoint>[];
+
+  return HillForecast(
+    hillId: hillId,
+    fetchedAt: fetchedAt,
+    baseCurrent: baseSnapshot,
+    midCurrent: midSnapshot,
+    summitCurrent: summitSnapshot,
+    currentFreezingLevelM: freezingNow,
+    modelSnowDepthCm: headlineSnowDepthCm,
+    baseSnowDepthCm: baseSnowDepthCm,
+    summitSnowDepthCm: summitSnowDepthCm,
+    models: [ukmoTotals, ecmwfTotals, gfsTotals],
+    daily: daily,
+    daily14: daily14,
+    next24Hours: next24Hours,
+    next7dHourly: next7dHourly,
+    next14dHourly: next14dHourly,
+    past7dHourly: past7dHourly,
+    recentSnowTrend: recentTrend,
+    past48h: past48h,
+    hasPrecipNext24h: hasPrecipNext24h,
+  );
+}
+
 Duration _ukOffsetForUtc(DateTime utc) {
   final year = utc.year;
-  // Last Sunday of March at 01:00 UTC
   var marchEnd = DateTime.utc(year, 3, 31, 1);
   while (marchEnd.weekday != DateTime.sunday) {
     marchEnd = marchEnd.subtract(const Duration(days: 1));
   }
-  // Last Sunday of October at 01:00 UTC
   var octEnd = DateTime.utc(year, 10, 31, 1);
   while (octEnd.weekday != DateTime.sunday) {
     octEnd = octEnd.subtract(const Duration(days: 1));
@@ -322,7 +487,6 @@ DateTime? _parseHourlyToUkWallClock(String raw, {int? utcOffsetSeconds}) {
   if (hasExplicitZone) {
     return _toUkWallClock(parsed, utcOffsetSeconds: utcOffsetSeconds);
   }
-  // Open-Meteo `timezone=Europe/London` timestamps are already UK local wall-clock.
   return DateTime.utc(
     parsed.year,
     parsed.month,
@@ -368,7 +532,6 @@ ElevationWeatherSnapshot _snapshotAt(
       _doubleAt(hourly['wind_direction_10m_ecmwf_ifs025'], idx) ??
       _doubleAt(hourly['wind_direction_10m_gfs_seamless'], idx);
 
-  // Verified live: visibility_ecmwf_ifs025 is 100% null; fall back UKMO -> GFS.
   final visibilityM = _doubleAt(hourly['visibility_ukmo_seamless'], idx) ??
       _doubleAt(hourly['visibility_gfs_seamless'], idx) ??
       _doubleAt(hourly['visibility_ecmwf_ifs025'], idx);
@@ -485,11 +648,13 @@ ModelSnowTotals _computeModelTotals({
 List<DailyMountainSummary> _computeDailySummaries({
   required List<DateTime?> parsedTimes,
   required DateTime todayUkDate,
+  required Map<String, dynamic> headlineHourly,
   required Map<String, dynamic> summitHourly,
+  required Map<String, dynamic>? midHourly,
 }) {
-  final ukmoSeries = summitHourly['snowfall_ukmo_seamless'] as List<dynamic>?;
-  final ecmwfSeries = summitHourly['snowfall_ecmwf_ifs025'] as List<dynamic>?;
-  final gfsSeries = summitHourly['snowfall_gfs_seamless'] as List<dynamic>?;
+  final ukmoSeries = headlineHourly['snowfall_ukmo_seamless'] as List<dynamic>?;
+  final ecmwfSeries = headlineHourly['snowfall_ecmwf_ifs025'] as List<dynamic>?;
+  final gfsSeries = headlineHourly['snowfall_gfs_seamless'] as List<dynamic>?;
 
   final ukmoDaily = List<double>.filled(14, 0.0);
   final ecmwfDaily = List<double>.filled(14, 0.0);
@@ -515,7 +680,9 @@ List<DailyMountainSummary> _computeDailySummaries({
     );
 
     double? minTemp;
+    double? minMidTemp;
     double? maxGust;
+    double? maxMidGust;
     double? amPeakGust;
     double? pmPeakGust;
     double? minFreeze;
@@ -533,6 +700,7 @@ List<DailyMountainSummary> _computeDailySummaries({
     var diffuseRadCount = 0;
     var sunshineSum = 0.0;
     var sunshineCount = 0;
+    final windDirs = <double>[];
     int? middayCode;
     int? maxCode;
 
@@ -544,7 +712,6 @@ List<DailyMountainSummary> _computeDailySummaries({
           tStamp.day != date.day) {
         continue;
       }
-      // Filter riding metrics to UK daylight hours (09:00–16:00).
       if (tStamp.hour < 9 || tStamp.hour > 16) continue;
 
       final t = _doubleAt(summitHourly['temperature_2m_ukmo_seamless'], i) ??
@@ -552,84 +719,109 @@ List<DailyMountainSummary> _computeDailySummaries({
           _doubleAt(summitHourly['temperature_2m_gfs_seamless'], i);
       if (t != null && (minTemp == null || t < minTemp)) minTemp = t;
 
+      if (midHourly != null) {
+        final mt = _doubleAt(midHourly['temperature_2m_ukmo_seamless'], i) ??
+            _doubleAt(midHourly['temperature_2m_ecmwf_ifs025'], i) ??
+            _doubleAt(midHourly['temperature_2m_gfs_seamless'], i);
+        if (mt != null && (minMidTemp == null || mt < minMidTemp)) {
+          minMidTemp = mt;
+        }
+      }
+
       final g = _doubleAt(summitHourly['wind_gusts_10m_ukmo_seamless'], i) ??
           _doubleAt(summitHourly['wind_gusts_10m_ecmwf_ifs025'], i) ??
           _doubleAt(summitHourly['wind_gusts_10m_gfs_seamless'], i);
       if (g != null) {
         if (maxGust == null || g > maxGust) maxGust = g;
-        if (tStamp.hour <= 12 && (amPeakGust == null || g > amPeakGust)) {
-          amPeakGust = g;
+      }
+
+      final hg = _doubleAt(headlineHourly['wind_gusts_10m_ukmo_seamless'], i) ??
+          _doubleAt(headlineHourly['wind_gusts_10m_ecmwf_ifs025'], i) ??
+          _doubleAt(headlineHourly['wind_gusts_10m_gfs_seamless'], i);
+      if (hg != null) {
+        if (midHourly != null && (maxMidGust == null || hg > maxMidGust)) {
+          maxMidGust = hg;
         }
-        if (tStamp.hour >= 13 && (pmPeakGust == null || g > pmPeakGust)) {
-          pmPeakGust = g;
+        if (tStamp.hour <= 12 && (amPeakGust == null || hg > amPeakGust)) {
+          amPeakGust = hg;
+        }
+        if (tStamp.hour >= 13 && (pmPeakGust == null || hg > pmPeakGust)) {
+          pmPeakGust = hg;
         }
       }
 
+      final wd = _doubleAt(headlineHourly['wind_direction_10m_ukmo_seamless'], i) ??
+          _doubleAt(headlineHourly['wind_direction_10m_ecmwf_ifs025'], i) ??
+          _doubleAt(headlineHourly['wind_direction_10m_gfs_seamless'], i);
+      if (wd != null) {
+        windDirs.add(wd);
+      }
+
       final f =
-          _doubleAt(summitHourly['freezing_level_height_ukmo_seamless'], i) ??
-              _doubleAt(summitHourly['freezing_level_height_gfs_seamless'], i);
+          _doubleAt(headlineHourly['freezing_level_height_ukmo_seamless'], i) ??
+              _doubleAt(headlineHourly['freezing_level_height_gfs_seamless'], i);
       if (f != null) {
         if (minFreeze == null || f < minFreeze) minFreeze = f;
         freezeSum += f;
         freezeCount++;
       }
 
-      final v = _doubleAt(summitHourly['visibility_ukmo_seamless'], i) ??
-          _doubleAt(summitHourly['visibility_gfs_seamless'], i) ??
-          _doubleAt(summitHourly['visibility_ecmwf_ifs025'], i);
+      final v = _doubleAt(headlineHourly['visibility_ukmo_seamless'], i) ??
+          _doubleAt(headlineHourly['visibility_gfs_seamless'], i) ??
+          _doubleAt(headlineHourly['visibility_ecmwf_ifs025'], i);
       if (v != null) {
         visSum += v;
         visCount++;
       }
 
       final lc =
-          _doubleAt(summitHourly['cloud_cover_low_ukmo_seamless'], i) ??
-              _doubleAt(summitHourly['cloud_cover_low_ecmwf_ifs025'], i) ??
-              _doubleAt(summitHourly['cloud_cover_low_gfs_seamless'], i);
+          _doubleAt(headlineHourly['cloud_cover_low_ukmo_seamless'], i) ??
+              _doubleAt(headlineHourly['cloud_cover_low_ecmwf_ifs025'], i) ??
+              _doubleAt(headlineHourly['cloud_cover_low_gfs_seamless'], i);
       if (lc != null) {
         lowCloudSum += lc;
         lowCloudCount++;
       }
 
-      final tc = _doubleAt(summitHourly['cloud_cover_ukmo_seamless'], i) ??
-          _doubleAt(summitHourly['cloud_cover_ecmwf_ifs025'], i) ??
-          _doubleAt(summitHourly['cloud_cover_gfs_seamless'], i);
+      final tc = _doubleAt(headlineHourly['cloud_cover_ukmo_seamless'], i) ??
+          _doubleAt(headlineHourly['cloud_cover_ecmwf_ifs025'], i) ??
+          _doubleAt(headlineHourly['cloud_cover_gfs_seamless'], i);
       if (tc != null) {
         totalCloudSum += tc;
         totalCloudCount++;
       }
 
       final dr =
-          _doubleAt(summitHourly['direct_radiation_ukmo_seamless'], i) ??
-              _doubleAt(summitHourly['direct_radiation_ecmwf_ifs025'], i) ??
-              _doubleAt(summitHourly['direct_radiation_gfs_seamless'], i);
+          _doubleAt(headlineHourly['direct_radiation_ukmo_seamless'], i) ??
+              _doubleAt(headlineHourly['direct_radiation_ecmwf_ifs025'], i) ??
+              _doubleAt(headlineHourly['direct_radiation_gfs_seamless'], i);
       if (dr != null) {
         directRadSum += dr;
         directRadCount++;
       }
 
       final dfr =
-          _doubleAt(summitHourly['diffuse_radiation_ukmo_seamless'], i) ??
-              _doubleAt(summitHourly['diffuse_radiation_ecmwf_ifs025'], i) ??
-              _doubleAt(summitHourly['diffuse_radiation_gfs_seamless'], i);
+          _doubleAt(headlineHourly['diffuse_radiation_ukmo_seamless'], i) ??
+              _doubleAt(headlineHourly['diffuse_radiation_ecmwf_ifs025'], i) ??
+              _doubleAt(headlineHourly['diffuse_radiation_gfs_seamless'], i);
       if (dfr != null) {
         diffuseRadSum += dfr;
         diffuseRadCount++;
       }
 
       final ss =
-          _doubleAt(summitHourly['sunshine_duration_ukmo_seamless'], i) ??
-              _doubleAt(summitHourly['sunshine_duration_ecmwf_ifs025'], i) ??
-              _doubleAt(summitHourly['sunshine_duration_gfs_seamless'], i);
+          _doubleAt(headlineHourly['sunshine_duration_ukmo_seamless'], i) ??
+              _doubleAt(headlineHourly['sunshine_duration_ecmwf_ifs025'], i) ??
+              _doubleAt(headlineHourly['sunshine_duration_gfs_seamless'], i);
       if (ss != null) {
         sunshineSum += ss;
         sunshineCount++;
       }
 
       final wCode =
-          (_doubleAt(summitHourly['weather_code_ukmo_seamless'], i) ??
-                  _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], i) ??
-                  _doubleAt(summitHourly['weather_code_gfs_seamless'], i))
+          (_doubleAt(headlineHourly['weather_code_ukmo_seamless'], i) ??
+                  _doubleAt(headlineHourly['weather_code_ecmwf_ifs025'], i) ??
+                  _doubleAt(headlineHourly['weather_code_gfs_seamless'], i))
               ?.round();
       if (wCode != null) {
         if (tStamp.hour == 12) middayCode = wCode;
@@ -669,7 +861,11 @@ List<DailyMountainSummary> _computeDailySummaries({
         ecmwfSnowCm: ecmwfDaily[day],
         gfsSnowCm: gfsDaily[day],
         minSummitTempC: minTemp,
+        minMidTempC: minMidTemp,
         maxSummitGustMph: maxGust,
+        maxMidGustMph: maxMidGust,
+        dominantWindDirectionDeg:
+            WindDirectionHelper.circularMeanDegrees(windDirs),
         minFreezingLevelM: minFreeze,
         daylightFreezingLevelM:
             freezeCount > 0 ? freezeSum / freezeCount : null,
@@ -689,8 +885,8 @@ RecentSnowTrend _computeRecentSnowTrend({
   required List<DateTime?> parsedTimes,
   required DateTime currentHourFloor,
   required DateTime todayUkDate,
-  required Map<String, dynamic> summitHourly,
-  required double? currentSummitTempC,
+  required Map<String, dynamic> hourly,
+  required double? currentTempC,
 }) {
   final pastCutoff = currentHourFloor.subtract(const Duration(hours: 168));
   var snowSum = 0.0;
@@ -704,9 +900,9 @@ RecentSnowTrend _computeRecentSnowTrend({
     if (t == null) continue;
     if (t.isBefore(pastCutoff) || !t.isBefore(currentHourFloor)) continue;
 
-    final uSnow = _doubleAt(summitHourly['snowfall_ukmo_seamless'], i);
-    final eSnow = _doubleAt(summitHourly['snowfall_ecmwf_ifs025'], i);
-    final gSnow = _doubleAt(summitHourly['snowfall_gfs_seamless'], i);
+    final uSnow = _doubleAt(hourly['snowfall_ukmo_seamless'], i);
+    final eSnow = _doubleAt(hourly['snowfall_ecmwf_ifs025'], i);
+    final gSnow = _doubleAt(hourly['snowfall_gfs_seamless'], i);
     var modelSum = 0.0;
     var modelCount = 0;
     if (uSnow != null) {
@@ -733,9 +929,9 @@ RecentSnowTrend _computeRecentSnowTrend({
       }
     }
 
-    final temp = _doubleAt(summitHourly['temperature_2m_ukmo_seamless'], i) ??
-        _doubleAt(summitHourly['temperature_2m_ecmwf_ifs025'], i) ??
-        _doubleAt(summitHourly['temperature_2m_gfs_seamless'], i);
+    final temp = _doubleAt(hourly['temperature_2m_ukmo_seamless'], i) ??
+        _doubleAt(hourly['temperature_2m_ecmwf_ifs025'], i) ??
+        _doubleAt(hourly['temperature_2m_gfs_seamless'], i);
     if (temp != null) {
       tempSeenCount++;
       if (temp > 1.0) {
@@ -760,7 +956,7 @@ RecentSnowTrend _computeRecentSnowTrend({
   final surfaceHint = RecentSnowTrend.classifySurfaceHint(
     past7dSnowfallCm: past7dSnowfallCm,
     past7dThawHours: past7dThawHours,
-    currentTempC: currentSummitTempC,
+    currentTempC: currentTempC,
   );
 
   return RecentSnowTrend(
@@ -776,17 +972,19 @@ bool _detectPrecipNext24h({
   required DateTime currentHourFloor,
   required Map<String, dynamic> summitHourly,
   required Map<String, dynamic> baseHourly,
+  Map<String, dynamic>? midHourly,
 }) {
   final endWindow = currentHourFloor.add(const Duration(hours: 24));
+  final target = midHourly ?? summitHourly;
   for (var i = 0; i < parsedTimes.length; i++) {
     final t = parsedTimes[i];
     if (t == null || t.isBefore(currentHourFloor) || !t.isBefore(endWindow)) {
       continue;
     }
     final summitCode =
-        _doubleAt(summitHourly['weather_code_ukmo_seamless'], i) ??
-            _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], i) ??
-            _doubleAt(summitHourly['weather_code_gfs_seamless'], i);
+        _doubleAt(target['weather_code_ukmo_seamless'], i) ??
+            _doubleAt(target['weather_code_ecmwf_ifs025'], i) ??
+            _doubleAt(target['weather_code_gfs_seamless'], i);
     if (summitCode != null && summitCode >= 51) return true;
 
     final baseCode = _doubleAt(baseHourly['weather_code_ukmo_seamless'], i) ??
@@ -794,9 +992,9 @@ bool _detectPrecipNext24h({
         _doubleAt(baseHourly['weather_code_gfs_seamless'], i);
     if (baseCode != null && baseCode >= 51) return true;
 
-    final snow = _doubleAt(summitHourly['snowfall_ukmo_seamless'], i) ??
-        _doubleAt(summitHourly['snowfall_ecmwf_ifs025'], i) ??
-        _doubleAt(summitHourly['snowfall_gfs_seamless'], i);
+    final snow = _doubleAt(target['snowfall_ukmo_seamless'], i) ??
+        _doubleAt(target['snowfall_ecmwf_ifs025'], i) ??
+        _doubleAt(target['snowfall_gfs_seamless'], i);
     if (snow != null && snow > 0) return true;
   }
   return false;
@@ -813,7 +1011,7 @@ double? _doubleAt(dynamic list, int index) {
 Past48hSummary _computePast48hSummary({
   required List<DateTime?> parsedTimes,
   required DateTime currentHourFloor,
-  required Map<String, dynamic> summitHourly,
+  required Map<String, dynamic> hourly,
 }) {
   final pastCutoff = currentHourFloor.subtract(const Duration(hours: 48));
   var snowSum = 0.0;
@@ -829,9 +1027,9 @@ Past48hSummary _computePast48hSummary({
     if (t == null) continue;
     if (t.isBefore(pastCutoff) || !t.isBefore(currentHourFloor)) continue;
 
-    final uSnow = _doubleAt(summitHourly['snowfall_ukmo_seamless'], i);
-    final eSnow = _doubleAt(summitHourly['snowfall_ecmwf_ifs025'], i);
-    final gSnow = _doubleAt(summitHourly['snowfall_gfs_seamless'], i);
+    final uSnow = _doubleAt(hourly['snowfall_ukmo_seamless'], i);
+    final eSnow = _doubleAt(hourly['snowfall_ecmwf_ifs025'], i);
+    final gSnow = _doubleAt(hourly['snowfall_gfs_seamless'], i);
     var modelSum = 0.0;
     var modelCount = 0;
     if (uSnow != null) {
@@ -851,9 +1049,9 @@ Past48hSummary _computePast48hSummary({
       snowSeen++;
     }
 
-    final temp = _doubleAt(summitHourly['temperature_2m_ukmo_seamless'], i) ??
-        _doubleAt(summitHourly['temperature_2m_ecmwf_ifs025'], i) ??
-        _doubleAt(summitHourly['temperature_2m_gfs_seamless'], i);
+    final temp = _doubleAt(hourly['temperature_2m_ukmo_seamless'], i) ??
+        _doubleAt(hourly['temperature_2m_ecmwf_ifs025'], i) ??
+        _doubleAt(hourly['temperature_2m_gfs_seamless'], i);
     if (temp != null) {
       tempSeen++;
       if (temp > 1.0) thawHours++;
@@ -861,9 +1059,9 @@ Past48hSummary _computePast48hSummary({
       if (maxTemp == null || temp > maxTemp) maxTemp = temp;
     }
 
-    final code = (_doubleAt(summitHourly['weather_code_ukmo_seamless'], i) ??
-            _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], i) ??
-            _doubleAt(summitHourly['weather_code_gfs_seamless'], i))
+    final code = (_doubleAt(hourly['weather_code_ukmo_seamless'], i) ??
+            _doubleAt(hourly['weather_code_ecmwf_ifs025'], i) ??
+            _doubleAt(hourly['weather_code_gfs_seamless'], i))
         ?.round();
     if (code != null &&
         ((code >= 51 && code <= 67) || (code >= 80 && code <= 82))) {
@@ -885,6 +1083,7 @@ List<HourlyForecastPoint> _extractForwardHours({
   required DateTime currentHourFloor,
   required int fallbackStartIndex,
   required Map<String, dynamic> baseHourly,
+  required Map<String, dynamic>? midHourly,
   required Map<String, dynamic> summitHourly,
   required int maxHours,
 }) {
@@ -898,19 +1097,20 @@ List<HourlyForecastPoint> _extractForwardHours({
       if (t == null || t.isBefore(currentHourFloor) || !t.isBefore(endWindow)) {
         continue;
       }
-      out.add(_buildHourlyPoint(t, i, baseHourly, summitHourly));
+      out.add(_buildHourlyPoint(t, i, baseHourly, midHourly, summitHourly));
     }
     return out;
   }
 
-  final maxLen = (summitHourly['temperature_2m_ukmo_seamless'] as List<dynamic>?)
+  final ref = midHourly ?? summitHourly;
+  final maxLen = (ref['temperature_2m_ukmo_seamless'] as List<dynamic>?)
           ?.length ??
       0;
   for (var i = fallbackStartIndex;
       i < maxLen && out.length < maxHours;
       i++) {
     final t = currentHourFloor.add(Duration(hours: i - fallbackStartIndex));
-    out.add(_buildHourlyPoint(t, i, baseHourly, summitHourly));
+    out.add(_buildHourlyPoint(t, i, baseHourly, midHourly, summitHourly));
   }
   return out;
 }
@@ -919,6 +1119,7 @@ List<HourlyForecastPoint> _extractPastHours({
   required List<DateTime?> parsedTimes,
   required DateTime currentHourFloor,
   required Map<String, dynamic> baseHourly,
+  required Map<String, dynamic>? midHourly,
   required Map<String, dynamic> summitHourly,
 }) {
   final out = <HourlyForecastPoint>[];
@@ -928,7 +1129,7 @@ List<HourlyForecastPoint> _extractPastHours({
     if (t == null || t.isBefore(startWindow) || !t.isBefore(currentHourFloor)) {
       continue;
     }
-    out.add(_buildHourlyPoint(t, i, baseHourly, summitHourly));
+    out.add(_buildHourlyPoint(t, i, baseHourly, midHourly, summitHourly));
   }
   return out;
 }
@@ -937,8 +1138,10 @@ HourlyForecastPoint _buildHourlyPoint(
   DateTime time,
   int idx,
   Map<String, dynamic> baseHourly,
+  Map<String, dynamic>? midHourly,
   Map<String, dynamic> summitHourly,
 ) {
+  final headline = midHourly ?? summitHourly;
   final baseTemp = _doubleAt(baseHourly['temperature_2m_ukmo_seamless'], idx) ??
       _doubleAt(baseHourly['temperature_2m_ecmwf_ifs025'], idx) ??
       _doubleAt(baseHourly['temperature_2m_gfs_seamless'], idx);
@@ -946,39 +1149,65 @@ HourlyForecastPoint _buildHourlyPoint(
       _doubleAt(summitHourly['temperature_2m_ukmo_seamless'], idx) ??
           _doubleAt(summitHourly['temperature_2m_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['temperature_2m_gfs_seamless'], idx);
+  final midTemp = midHourly != null
+      ? (_doubleAt(midHourly['temperature_2m_ukmo_seamless'], idx) ??
+          _doubleAt(midHourly['temperature_2m_ecmwf_ifs025'], idx) ??
+          _doubleAt(midHourly['temperature_2m_gfs_seamless'], idx))
+      : null;
+  final midFeels = midHourly != null
+      ? (_doubleAt(midHourly['apparent_temperature_ukmo_seamless'], idx) ??
+          _doubleAt(midHourly['apparent_temperature_ecmwf_ifs025'], idx) ??
+          _doubleAt(midHourly['apparent_temperature_gfs_seamless'], idx))
+      : null;
+  final midGust = midHourly != null
+      ? (_doubleAt(midHourly['wind_gusts_10m_ukmo_seamless'], idx) ??
+          _doubleAt(midHourly['wind_gusts_10m_ecmwf_ifs025'], idx) ??
+          _doubleAt(midHourly['wind_gusts_10m_gfs_seamless'], idx))
+      : null;
+  final midWind = midHourly != null
+      ? (_doubleAt(midHourly['wind_speed_10m_ukmo_seamless'], idx) ??
+          _doubleAt(midHourly['wind_speed_10m_ecmwf_ifs025'], idx) ??
+          _doubleAt(midHourly['wind_speed_10m_gfs_seamless'], idx))
+      : null;
+  final midWindDir = midHourly != null
+      ? (_doubleAt(midHourly['wind_direction_10m_ukmo_seamless'], idx) ??
+          _doubleAt(midHourly['wind_direction_10m_ecmwf_ifs025'], idx) ??
+          _doubleAt(midHourly['wind_direction_10m_gfs_seamless'], idx))
+      : null;
+
   final freeze =
-      _doubleAt(summitHourly['freezing_level_height_ukmo_seamless'], idx) ??
-          _doubleAt(summitHourly['freezing_level_height_gfs_seamless'], idx);
+      _doubleAt(headline['freezing_level_height_ukmo_seamless'], idx) ??
+          _doubleAt(headline['freezing_level_height_gfs_seamless'], idx);
   final gust =
       _doubleAt(summitHourly['wind_gusts_10m_ukmo_seamless'], idx) ??
           _doubleAt(summitHourly['wind_gusts_10m_ecmwf_ifs025'], idx) ??
           _doubleAt(summitHourly['wind_gusts_10m_gfs_seamless'], idx);
   final windDir =
-      _doubleAt(summitHourly['wind_direction_10m_ukmo_seamless'], idx) ??
-          _doubleAt(summitHourly['wind_direction_10m_ecmwf_ifs025'], idx) ??
-          _doubleAt(summitHourly['wind_direction_10m_gfs_seamless'], idx);
-  final visibilityM = _doubleAt(summitHourly['visibility_ukmo_seamless'], idx) ??
-      _doubleAt(summitHourly['visibility_gfs_seamless'], idx) ??
-      _doubleAt(summitHourly['visibility_ecmwf_ifs025'], idx);
+      _doubleAt(headline['wind_direction_10m_ukmo_seamless'], idx) ??
+          _doubleAt(headline['wind_direction_10m_ecmwf_ifs025'], idx) ??
+          _doubleAt(headline['wind_direction_10m_gfs_seamless'], idx);
+  final visibilityM = _doubleAt(headline['visibility_ukmo_seamless'], idx) ??
+      _doubleAt(headline['visibility_gfs_seamless'], idx) ??
+      _doubleAt(headline['visibility_ecmwf_ifs025'], idx);
   final cloudLowPct =
-      _doubleAt(summitHourly['cloud_cover_low_ukmo_seamless'], idx) ??
-          _doubleAt(summitHourly['cloud_cover_low_ecmwf_ifs025'], idx) ??
-          _doubleAt(summitHourly['cloud_cover_low_gfs_seamless'], idx);
-  final cloudPct = _doubleAt(summitHourly['cloud_cover_ukmo_seamless'], idx) ??
-      _doubleAt(summitHourly['cloud_cover_ecmwf_ifs025'], idx) ??
-      _doubleAt(summitHourly['cloud_cover_gfs_seamless'], idx);
+      _doubleAt(headline['cloud_cover_low_ukmo_seamless'], idx) ??
+          _doubleAt(headline['cloud_cover_low_ecmwf_ifs025'], idx) ??
+          _doubleAt(headline['cloud_cover_low_gfs_seamless'], idx);
+  final cloudPct = _doubleAt(headline['cloud_cover_ukmo_seamless'], idx) ??
+      _doubleAt(headline['cloud_cover_ecmwf_ifs025'], idx) ??
+      _doubleAt(headline['cloud_cover_gfs_seamless'], idx);
   final directRad =
-      _doubleAt(summitHourly['direct_radiation_ukmo_seamless'], idx) ??
-          _doubleAt(summitHourly['direct_radiation_ecmwf_ifs025'], idx) ??
-          _doubleAt(summitHourly['direct_radiation_gfs_seamless'], idx);
+      _doubleAt(headline['direct_radiation_ukmo_seamless'], idx) ??
+          _doubleAt(headline['direct_radiation_ecmwf_ifs025'], idx) ??
+          _doubleAt(headline['direct_radiation_gfs_seamless'], idx);
   final diffuseRad =
-      _doubleAt(summitHourly['diffuse_radiation_ukmo_seamless'], idx) ??
-          _doubleAt(summitHourly['diffuse_radiation_ecmwf_ifs025'], idx) ??
-          _doubleAt(summitHourly['diffuse_radiation_gfs_seamless'], idx);
+      _doubleAt(headline['diffuse_radiation_ukmo_seamless'], idx) ??
+          _doubleAt(headline['diffuse_radiation_ecmwf_ifs025'], idx) ??
+          _doubleAt(headline['diffuse_radiation_gfs_seamless'], idx);
   final sunshineSec =
-      _doubleAt(summitHourly['sunshine_duration_ukmo_seamless'], idx) ??
-          _doubleAt(summitHourly['sunshine_duration_ecmwf_ifs025'], idx) ??
-          _doubleAt(summitHourly['sunshine_duration_gfs_seamless'], idx);
+      _doubleAt(headline['sunshine_duration_ukmo_seamless'], idx) ??
+          _doubleAt(headline['sunshine_duration_ecmwf_ifs025'], idx) ??
+          _doubleAt(headline['sunshine_duration_gfs_seamless'], idx);
 
   final baseVisibilityM = _doubleAt(baseHourly['visibility_ukmo_seamless'], idx) ??
       _doubleAt(baseHourly['visibility_gfs_seamless'], idx) ??
@@ -1007,18 +1236,18 @@ HourlyForecastPoint _buildHourlyPoint(
           _doubleAt(baseHourly['weather_code_gfs_seamless'], idx))
       ?.round();
 
-  final rainMm = _doubleAt(summitHourly['rain_ukmo_seamless'], idx) ??
-      _doubleAt(summitHourly['rain_ecmwf_ifs025'], idx) ??
-      _doubleAt(summitHourly['rain_gfs_seamless'], idx);
-  final code = (_doubleAt(summitHourly['weather_code_ukmo_seamless'], idx) ??
-          _doubleAt(summitHourly['weather_code_ecmwf_ifs025'], idx) ??
-          _doubleAt(summitHourly['weather_code_gfs_seamless'], idx) ??
+  final rainMm = _doubleAt(headline['rain_ukmo_seamless'], idx) ??
+      _doubleAt(headline['rain_ecmwf_ifs025'], idx) ??
+      _doubleAt(headline['rain_gfs_seamless'], idx);
+  final code = (_doubleAt(headline['weather_code_ukmo_seamless'], idx) ??
+          _doubleAt(headline['weather_code_ecmwf_ifs025'], idx) ??
+          _doubleAt(headline['weather_code_gfs_seamless'], idx) ??
           baseCode)
       ?.round();
 
-  final uSnow = _doubleAt(summitHourly['snowfall_ukmo_seamless'], idx);
-  final eSnow = _doubleAt(summitHourly['snowfall_ecmwf_ifs025'], idx);
-  final gSnow = _doubleAt(summitHourly['snowfall_gfs_seamless'], idx);
+  final uSnow = _doubleAt(headline['snowfall_ukmo_seamless'], idx);
+  final eSnow = _doubleAt(headline['snowfall_ecmwf_ifs025'], idx);
+  final gSnow = _doubleAt(headline['snowfall_gfs_seamless'], idx);
   var snowSum = 0.0;
   var snowCount = 0;
   if (uSnow != null) {
@@ -1038,6 +1267,11 @@ HourlyForecastPoint _buildHourlyPoint(
     time: time,
     baseTempC: baseTemp,
     summitTempC: summitTemp,
+    midTempC: midTemp,
+    midFeelsLikeC: midFeels,
+    midGustMph: midGust,
+    midWindMph: midWind,
+    midWindDirectionDeg: midWindDir,
     freezingLevelM: freeze,
     summitGustMph: gust,
     snowfallCm: snowCount > 0 ? snowSum / snowCount : 0.0,

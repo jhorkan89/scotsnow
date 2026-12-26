@@ -25,7 +25,10 @@ class _CustomForecastHillsRepository extends HillsRepository {
   final Map<String, HillForecast> _forecasts;
 
   @override
-  Future<HillsSnapshot> loadAll({bool forceRefresh = false}) async {
+  Future<HillsSnapshot> loadAll({
+    bool forceRefresh = false,
+    void Function(HillsSnapshot)? onPartialUpdate,
+  }) async {
     return HillsSnapshot(
       hills: HillsCatalog.allHills,
       coverageByHill: HillsCatalog.seedCoverage(),
@@ -198,12 +201,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Snow Line'), findsWidgets);
+    expect(find.text('Elevation Profile'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -550));
     await tester.pumpAndSettle();
-    expect(find.text('Past 7d Model Trend'), findsOneWidget);
+    expect(find.text('Recent Snowpack'), findsOneWidget);
 
-    // Dry slope (Hillend) hides both Snow Line & Past 7d Model Trend (even when scrolled).
+    // Dry slope (Hillend) hides both Snow Line & Recent Snowpack (even when scrolled).
     final hillend = HillsCatalog.findById('hillend')!;
     expect(hillend.category, HillCategory.drySlopes);
     await tester.pumpWidget(
@@ -215,7 +218,7 @@ void main() {
     expect(find.textContaining('Snow Line'), findsNothing);
     await tester.drag(find.byType(ListView), const Offset(0, -550));
     await tester.pumpAndSettle();
-    expect(find.text('Past 7d Model Trend'), findsNothing);
+    expect(find.text('Recent Snowpack'), findsNothing);
   });
 
   testWidgets('HillsScreen shows streamlined Base Temp, 72h Snow, Wind without secondary badge clutter',

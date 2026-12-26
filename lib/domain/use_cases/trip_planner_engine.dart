@@ -7,6 +7,7 @@ import '../models/hill_forecast.dart';
 import '../models/ski_hill.dart';
 import '../models/travel_origin.dart';
 import 'send_it_calculator.dart';
+import 'wind_direction_helper.dart';
 
 enum TripVerdict {
   prime('Prime', 4),
@@ -140,6 +141,9 @@ class TripDayBreakdown {
     this.lightState = MountainLightState.flatLight,
     this.liftWindRisk = LiftWindRisk.unknown,
     this.isExtendedOutlook = false,
+    this.avgSlopesTempC,
+    this.avgSlopesFeelsLikeC,
+    this.windDirectionDeg,
   });
 
   final DateTime date;
@@ -154,6 +158,9 @@ class TripDayBreakdown {
   final MountainLightState lightState;
   final LiftWindRisk liftWindRisk;
   final bool isExtendedOutlook;
+  final double? avgSlopesTempC;
+  final double? avgSlopesFeelsLikeC;
+  final double? windDirectionDeg;
 
   String get windTrendLabel {
     if (amPeakGustMph != null && pmPeakGustMph != null) {
@@ -161,6 +168,19 @@ class TripDayBreakdown {
     }
     if (peakGustMph != null) {
       return 'Wind ${peakGustMph!.round()} mph';
+    }
+    return 'Wind --';
+  }
+
+  String get compactWindTrendLabel {
+    final dirSuffix = windDirectionDeg != null
+        ? ' ${WindDirectionHelper.travelArrowGlyph(windDirectionDeg!)} ${WindDirectionHelper.cardinal8(windDirectionDeg!)}'
+        : '';
+    if (amPeakGustMph != null && pmPeakGustMph != null) {
+      return '${amPeakGustMph!.round()}→${pmPeakGustMph!.round()} mph$dirSuffix';
+    }
+    if (peakGustMph != null) {
+      return '${peakGustMph!.round()} mph$dirSuffix';
     }
     return 'Wind --';
   }
@@ -183,6 +203,8 @@ class TripResortEvaluation {
     this.dayBreakdowns = const [],
     this.dominantLightState = MountainLightState.flatLight,
     this.hasExtendedOutlookDays = false,
+    this.avgSlopesTempC,
+    this.tripPeriodSnowCm = 0.0,
   });
 
   final SkiHill hill;
@@ -200,6 +222,8 @@ class TripResortEvaluation {
   final List<TripDayBreakdown> dayBreakdowns;
   final MountainLightState dominantLightState;
   final bool hasExtendedOutlookDays;
+  final double? avgSlopesTempC;
+  final double tripPeriodSnowCm;
 
   List<TripDayBreakdown> get effectiveDayBreakdowns =>
       dayBreakdowns.isNotEmpty
@@ -208,6 +232,7 @@ class TripResortEvaluation {
 
   double get buildUp48hCm => weekBuildUpCm;
   double get totalSnowCm => weekBuildUpCm + weekendDaytimeSnowCm;
+  double get expectedTripSnowCm => weekBuildUpCm + tripPeriodSnowCm;
 }
 
 /// Pure, unit-tested Scottish weekend Trip Planner engine.
@@ -355,12 +380,14 @@ class TripPlannerEngine {
       longRangeOnly: hasExtended,
     );
 
+    final dailyList =
+        forecast.daily14.isNotEmpty ? forecast.daily14 : forecast.daily;
     final breakdowns = <TripDayBreakdown>[
       for (final d in targetDays)
         _buildDayBreakdown(
+          hill: hill,
           hourly: forwardHourly,
-          dailySummaries:
-              forecast.daily14.isNotEmpty ? forecast.daily14 : forecast.daily,
+          dailySummaries: dailyList,
           date: d,
           longRangeOnly: d.difference(refDate).inDays >= 7,
         ),
@@ -368,6 +395,13 @@ class TripPlannerEngine {
 
     final weekendDaySnow =
         breakdowns.fold<double>(0.0, (acc, b) => acc + b.snowCm);
+    final tripPeriodSnow = _computeTripPeriodSnow(
+      hourly: forwardHourly,
+      dailySummaries: dailyList,
+      targetDays: targetDays,
+      refDate: refDate,
+      fallbackDaytimeSnow: weekendDaySnow,
+    );
 
     // Strictly 09:00–16:00 daytime peak gusts & freezing level.
     final gusts = breakdowns
@@ -384,6 +418,14 @@ class TripPlannerEngine {
         ? freezes.reduce((a, b) => a + b) / freezes.length
         : null;
 
+    final slopesTemps = breakdowns
+        .map((b) => b.avgSlopesTempC)
+        .whereType<double>()
+        .toList();
+    final avgSlopesTemp = slopesTemps.isNotEmpty
+        ? slopesTemps.reduce((a, b) => a + b) / slopesTemps.length
+        : null;
+
     // Check daytime precipitation when freezing level is high -> Thaw Risk.
     final daytimeHours = [
       for (final b in breakdowns) ...b.hourlyPoints,
@@ -391,10 +433,11 @@ class TripPlannerEngine {
     final hasDaytimePrecip = daytimeHours.any(
       (pt) => (pt.weatherCode != null && pt.weatherCode! >= 51) || pt.snowfallCm > 0,
     );
-    final midElevM = (hill.baseElevationM + hill.summitElevationM) / 2.0;
+    final midElevM = hill.slopesElevationM.toDouble();
 
     final profile = WindProfile.forHill(hill);
-    final totalSnow = buildUpSnow + weekendDaySnow;
+    final highWindLimit = math.min(profile.highMph, hill.windHoldMph.toDouble());
+    final totalSnow = buildUpSnow + tripPeriodSnow;
 
     // Dominant light state across selected riding days
     final lightCounts = <MountainLightState, int>{};
@@ -410,8 +453,11 @@ class TripPlannerEngine {
       }
     }
 
+    final anyHighLiftRisk =
+        breakdowns.any((b) => b.liftWindRisk == LiftWindRisk.high);
+
     final TripVerdict verdict;
-    if (peakGust != null && peakGust >= profile.highMph) {
+    if ((peakGust != null && peakGust >= highWindLimit) || anyHighLiftRisk) {
       verdict = TripVerdict.windHold;
     } else if (avgFreeze != null &&
         avgFreeze > hill.summitElevationM + 100 &&
@@ -426,7 +472,7 @@ class TripPlannerEngine {
         (avgFreeze == null || avgFreeze <= midElevM + 150)) {
       verdict = TripVerdict.prime;
     } else if (totalSnow >= 4.0 &&
-        (peakGust == null || peakGust < profile.highMph)) {
+        (peakGust == null || peakGust < highWindLimit)) {
       verdict = TripVerdict.good;
     } else {
       verdict = TripVerdict.marginal;
@@ -434,7 +480,7 @@ class TripPlannerEngine {
 
     var score = 45.0 + (totalSnow * 2.2).clamp(0.0, 40.0);
     if (peakGust != null) {
-      if (peakGust >= profile.highMph) {
+      if (peakGust >= highWindLimit || anyHighLiftRisk) {
         score -= 40.0;
       } else if (peakGust >= profile.moderateMph) {
         score -= 16.0;
@@ -463,6 +509,8 @@ class TripPlannerEngine {
       score: score.clamp(0.0, 100.0),
       weekBuildUpCm: buildUpSnow,
       weekendDaytimeSnowCm: weekendDaySnow,
+      tripPeriodSnowCm: tripPeriodSnow,
+      avgSlopesTempC: avgSlopesTemp,
       peakDaytimeGustMph: peakGust,
       avgDaytimeFreezeM: avgFreeze,
       saturdayBreakdown: breakdowns.first,
@@ -530,7 +578,51 @@ class TripPlannerEngine {
     return retained;
   }
 
+  static double _computeTripPeriodSnow({
+    required List<HourlyForecastPoint> hourly,
+    required List<DailyMountainSummary> dailySummaries,
+    required List<DateTime> targetDays,
+    required DateTime refDate,
+    required double fallbackDaytimeSnow,
+  }) {
+    var total = 0.0;
+    for (final d in targetDays) {
+      final longRange = d.difference(refDate).inDays >= 7;
+      final dayHours = hourly.where(
+        (pt) =>
+            pt.time.year == d.year &&
+            pt.time.month == d.month &&
+            pt.time.day == d.day,
+      );
+      if (dayHours.isNotEmpty) {
+        total += dayHours.fold<double>(
+          0.0,
+          (acc, pt) => acc + _pointSnow(pt, longRangeOnly: longRange),
+        );
+      } else {
+        final match = dailySummaries.where(
+          (s) =>
+              s.date.year == d.year &&
+              s.date.month == d.month &&
+              s.date.day == d.day,
+        );
+        if (match.isNotEmpty) {
+          total += match.first.averageSnowCm;
+        }
+      }
+    }
+    return math.max(total, fallbackDaytimeSnow);
+  }
+
+  static double _windChillC(double tempC, double windMph) {
+    if (tempC > 10.0 || windMph < 3.0) return tempC;
+    final kmh = windMph * 1.60934;
+    final v016 = math.pow(kmh, 0.16);
+    return 13.12 + 0.6215 * tempC - 11.37 * v016 + 0.3965 * tempC * v016;
+  }
+
   static TripDayBreakdown _buildDayBreakdown({
+    required SkiHill hill,
     required List<HourlyForecastPoint> hourly,
     required List<DailyMountainSummary> dailySummaries,
     required DateTime date,
@@ -553,21 +645,21 @@ class TripPlannerEngine {
       (acc, pt) => acc + _pointSnow(pt, longRangeOnly: longRangeOnly),
     );
     final gusts = liftHours
-        .map((pt) => pt.summitGustMph)
+        .map((pt) => pt.slopesGustMph)
         .whereType<double>()
         .toList();
     final peakGust = gusts.isNotEmpty ? gusts.reduce(math.max) : null;
 
     final amGusts = liftHours
         .where((pt) => pt.time.hour <= 12)
-        .map((pt) => pt.summitGustMph)
+        .map((pt) => pt.slopesGustMph)
         .whereType<double>()
         .toList();
     final amPeakGust = amGusts.isNotEmpty ? amGusts.reduce(math.max) : null;
 
     final pmGusts = liftHours
         .where((pt) => pt.time.hour >= 13)
-        .map((pt) => pt.summitGustMph)
+        .map((pt) => pt.slopesGustMph)
         .whereType<double>()
         .toList();
     final pmPeakGust = pmGusts.isNotEmpty ? pmGusts.reduce(math.max) : null;
@@ -579,6 +671,33 @@ class TripPlannerEngine {
     final avgFreeze = freezes.isNotEmpty
         ? freezes.reduce((a, b) => a + b) / freezes.length
         : null;
+
+    final slopesTemps = liftHours
+        .map((pt) => pt.slopesTempC)
+        .whereType<double>()
+        .toList();
+    final avgSlopesTemp = slopesTemps.isNotEmpty
+        ? slopesTemps.reduce((a, b) => a + b) / slopesTemps.length
+        : null;
+
+    final feelsVals = <double>[];
+    for (final pt in liftHours) {
+      if (pt.slopesFeelsLikeC != null) {
+        feelsVals.add(pt.slopesFeelsLikeC!);
+      } else if (pt.slopesTempC != null) {
+        final w = pt.midWindMph ?? (pt.slopesGustMph != null ? pt.slopesGustMph! * 0.65 : 10.0);
+        feelsVals.add(_windChillC(pt.slopesTempC!, w));
+      }
+    }
+    final avgFeels = feelsVals.isNotEmpty
+        ? feelsVals.reduce((a, b) => a + b) / feelsVals.length
+        : null;
+
+    final windDirs = liftHours
+        .map((pt) => pt.slopesWindDirDeg)
+        .whereType<double>()
+        .toList();
+    final meanWindDir = WindDirectionHelper.circularMeanDegrees(windDirs);
 
     final visVals = liftHours
         .map((pt) => pt.visibilityM)
@@ -653,6 +772,15 @@ class TripPlannerEngine {
             ? matchingDaily.first.lightState
             : MountainLightState.flatLight);
 
+    final resolvedWindDir = meanWindDir ??
+        (matchingDaily.isNotEmpty
+            ? matchingDaily.first.dominantWindDirectionDeg
+            : null);
+    final isExposed = WindDirectionHelper.isExposedDirection(
+      resolvedWindDir,
+      hill.exposedDirections,
+    );
+
     return TripDayBreakdown(
       date: date,
       dayLabel: DateFormat('EEE d MMM').format(date),
@@ -664,8 +792,18 @@ class TripPlannerEngine {
       amPeakGustMph: amPeakGust,
       pmPeakGustMph: pmPeakGust,
       lightState: lightState,
-      liftWindRisk: LiftWindRisk.classify(peakGust),
+      liftWindRisk: LiftWindRisk.classify(
+        peakGust,
+        windHoldMph: hill.windHoldMph,
+        isExposedDirection: isExposed,
+      ),
       isExtendedOutlook: longRangeOnly,
+      avgSlopesTempC: avgSlopesTemp ??
+          (matchingDaily.isNotEmpty
+              ? matchingDaily.first.slopesMinTempC
+              : null),
+      avgSlopesFeelsLikeC: avgFeels,
+      windDirectionDeg: resolvedWindDir,
     );
   }
 
