@@ -1,35 +1,45 @@
-﻿# ScotSnow (v1.5.1)
+# ScotSnow (v2.0.0)
 
 A fast, offline-first Flutter snowsports companion for Scottish ski resorts, volunteer club hills, and UK dry slopes.
 
-Built around a **3-tab floating frosted-glass dock** (**Resorts** | **Snow Forecast** | **Weather Radar**), ScotSnow combines batched multi-model mountain weather, Scottish-specific snow and visibility intelligence, a postcode-driven weekend planner, and zero-bloat live lift counts.
+Built around the **v2.0 "Alpine Utility"** design system and a **3-tab navigation bar** (**Resorts** | **Snow Forecast** | **Trip Planner**), ScotSnow combines batched multi-model mountain weather, an interactive 3D snow and terrain viewer, Scottish-specific snow and visibility intelligence, a postcode-driven trip planner, and zero-bloat live lift and ops feeds.
 
 ---
 
 ## Key Features
 
+### Highland Strike Board & Alpine Utility UI
+- **Highland Strike Brief:** Top-of-feed summary across the Big 5 highlighting the best upcoming snow window, dominant wind flow and freezing level, and combined live open-lift / wind-hold tallies.
+- **3-Zone Elevation Thermometer:** Elevated resort cards preserve subtle piste-map watermarks while surfacing live `Top • Freeze • Base` temperatures, consensus snowfall, wind/light conditions, live status pills, and drive time/distance in crisp tabular figures.
+- **Resorts, Club Hills & Dry Slopes:** Dedicated filters covering Scotland's Big 5 resorts, volunteer club hills, and UK dry slopes with favourites and custom ordering.
+
 ### Multi-Model Snow Forecasting
-- **3-Model Consensus:** Batched Open-Meteo forecasts at both **base** and **summit** elevations comparing **UK Met Office (`ukmo_seamless`)**, **ECMWF (`ecmwf_ifs025`)**, and **NOAA GFS (`gfs_seamless`)** in two requests.
-- **7-Day Stacked Micro-Bars:** Expand any resort on the **Snow Forecast** tab for a compact 7-day stacked UKMO / ECMWF / GFS horizontal bar breakdown with dry-day collapsing (`—`) and peak daylight gusts.
-- **Mountain Elevation Profile & 24h Trend:** Visualizes base-to-summit elevation, freezing level, estimated snow/rain line, and an interactive 24-hour scrubbable chart (`Temp °C`, `Freeze m`, `Gusts mph`).
+- **3-Model Race Bars & Consensus:** Batched Open-Meteo forecasts comparing **UK Met Office (`ukmo_seamless`)**, **ECMWF (`ecmwf_ifs025`)**, and **NOAA GFS (`gfs_seamless`)** across `Next 24h`, `Next 72h`, and `Next 7 Days` with horizontal race bars and a vertical consensus marker.
+- **Wrapped Status & Risk Chips:** Full, un-truncated warning badges (`Models Split`, `Min Freeze`, `High Wind Risk`, `Wind-Scour Risk`) plus expandable 7-day daily breakdowns.
+- **Mountain Elevation Profile & Trend Charts:** Base-to-summit elevation profile with freezing level and snow-line offsets, paired with interactive `24h` / `7 Days` charts (`Temp °C`, `Freeze m`, `Gusts mph`) and a **Recent Snowpack / Thaw Cycle** tracker.
 
-### Scottish Mountain Intelligence
-- **Surface Texture Predictor:** Classifies conditions into `Cold Pow`, `Wind-Packed Chalk`, `Wet Cement`, `Spring Corn`, or `Bulletproof Ice` from past-48h thaw/precip history and current summit telemetry, with tap-to-explain gear callouts.
-- **Flat-Light & Cloud-Inversion Detector:** Flags `Bluebird`, `Clear Below [X]m`, `Clagged In (Low-Light Lens)`, or `Inversion Likely` directly under the resort header.
-- **Wind Direction, Leeward Loading & Lift-Hold Risk:** Renders directional wind flow arrows along the 24h **Gusts mph** curve with resort-specific leeward gully loading and exposure notes.
-- **Live SAIS Avalanche Hazard Badges:** Fail-safe daily hazard pills (`Low` to `Very High`, or `Off-season` when inactive) mapped to Glencoe, Lochaber, Northern Cairngorms, and Southern Cairngorms.
+### Interactive 3D Snow Map & Terrain Point Inspector
+- **3D Mountain Terrain Viewer:** Built on MapLibre GL JS and AWS Terrarium DEM tiles with toggleable **OpenSnowMap Pistes**, available both inline inside `Lifts & Map` (alongside the offline-cached **2D Piste** map) and fullscreen from `Snow Forecast → Map`.
+- **Windy-Style Modes & Rolling Scopes:** Switch between **`New Snow`** (rolling `24h | 72h | 7d` cumulative snowfall with elevation-graded orographic scaling), **`Depth`** (lying snowpack with honest low-depth `Grid Est.` filtering), and **`Precip`** (live hourly rain/snow split), layered with **Warm Amber lee-slope wind-loading** and a hairline snow-line contour.
+- **Storm Playback & 8-Day Rollover:** Smooth Play/Pause timeline animation (3-hour stride) with dynamic day-jump pills spanning the full 168-hour window.
+- **Tap-Anywhere Terrain Point Inspector:** Tap any slope, ridge, or glen on the 3D map to drop a crosshair beacon and inspect zero-extra-API local estimates sampled straight from cached DEM tiles — **Elevation**, **Slope & Aspect**, **Local Temp** (lapse-rate derived from the 0°C freezing level), **Est. Snow**, **Est. Wind**, and live condition badges (`Lee-Loading`, `Wind-Scoured Ridge`, `Dry Powder`, `Wet / Thaw Zone`, `Cold & Dry`).
+- **2D Windy Integration:** Embedded Windy ECMWF contours and wind maps with an external-link guard so outbound attribution links open cleanly in the system browser.
 
-### Weekend "Send It" Planner
-- Accessible from **Snow Forecast → Weekend Planner ›** (ranks the 5 main Scottish resorts for the upcoming `Fri–Sun` or `Sat–Mon` window).
-- Surfaces the **best 4-hour daylight riding window**, **Leave-By time** (computed from your saved UK postcode drive time), **overnight base car-park temperature**, consensus snowfall, and expected surface.
+### Scottish Mountain Intelligence & Safety
+- **Surface Texture & Visibility Predictors:** Classifies snow surfaces (`Cold Pow`, `Wind-Packed Chalk`, `Wet Cement`, `Spring Corn`, `Bulletproof Ice`) and flags `Bluebird`, `Clag / Whiteout`, or `Inversion Likely` conditions directly under each resort header.
+- **5-Step SAIS Avalanche Hazard Scale:** Live SAIS hazard levels (`Low` through `Very High`) mapped to Glencoe, Lochaber, Northern Cairngorms, and Southern Cairngorms alongside live Met Office warnings, MWIS, Met Office Mountain Forecast, and background Android **Mountain & Powder Push Alerts** (`06:00–21:00 UK`).
 
-### Live Lift & Piste Status
-- Powered by a zero-bloat GitHub Actions static JSON feed ([`data/lift_status.json`](data/lift_status.json)) generated every 30 minutes (`06:00–16:00` GMT, Nov–Apr) by [`scripts/scrape_lift_status.py`](scripts/scrape_lift_status.py).
-- Displays a crisp `14/22 Lifts` or `Closed` pill next to the resort verdict on the main **Resorts** feed, and hides cleanly when off-season or `>24h` stale.
+### Trip Planner
+- **7-Day Strike Scoring:** Dedicated **Trip Planner** tab ranking Scotland's Big 5 across the week with `Prime`, `Good`, `Marginal`, `Thaw Risk`, and `Wind Hold` verdicts.
+- **Postcode-Driven Logistics:** Calculates the best riding window, leave-by time from your saved UK postcode, overnight base temperature, and consensus snowfall — also linked straight from each resort's **Best Day** shortcut.
+
+### Live Lift, Piste & Resort Ops Feeds
+- **Zero-Bloat Live Scraper:** Powered by a scheduled GitHub Actions static JSON feed ([`data/lift_status.json`](data/lift_status.json)) updated via [`scripts/scrape_lift_status.py`](scripts/scrape_lift_status.py).
+- **Per-Lift Status & Tap-to-Expand Ops Notes:** Displays live lift/piste counts (`2/13 Lifts`, `Partial`, `Wind Hold`), an `All | Open` lift filter pill, and expandable live **Resort Ops Notes** with freshness timestamps.
 
 ### Webcams & Road Gates
-- **Natural-Aspect Pinch-Zoom Webcams:** Full-screen `InteractiveViewer` lightbox with manual reload and mobile browser `User-Agent` headers for Scottish snow gate cameras.
-- **Yesterday vs. Today Slider:** Caches up to 2 rolling daily snapshots per resort's primary webcam and reveals an interactive horizontal before/after comparison slider when both snapshots are available.
+- **Live Road & Snow-Gate Telemetry:** Surfaces access road status (`B970`, `A93`, etc.), live snow-gate badges, Traffic Scotland camera links, resort live video feeds, and a pinch-zoom `InteractiveViewer` lightbox.
+- **Yesterday vs. Today Comparison:** Caches rolling daily webcam snapshots and presents them in a clean **`Side-by-Side | Yesterday | Today`** comparison view with corner capture timestamps.
 
 ### Offline "No-Signal" Car-Park Mode
 - Persists the latest `HillForecast` JSON, SAIS hazard summaries, lift status feed, and primary webcam snapshots to local files in the app's files directory (`scotsnow_cache/`).
