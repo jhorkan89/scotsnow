@@ -1,11 +1,10 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/core/platform/platform_env.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
@@ -97,15 +96,8 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
   WebViewController? _webController;
   SnowMapLayer? _loadedWebLayer;
 
-  bool get _supportsEmbeddedWebView {
-    if (kIsWeb) return false;
-    try {
-      if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
-      return Platform.isAndroid || Platform.isIOS;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _supportsEmbeddedWebView =>
+      !kIsWeb && isNativeMobileWebViewSupported;
 
   void _ensureWebViewFor(SnowMapLayer layer) {
     if (!_supportsEmbeddedWebView || layer == SnowMapLayer.pins) return;

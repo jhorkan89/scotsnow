@@ -35,6 +35,13 @@ class OfflineMapPackService {
   /// Passing a persistent [httpClient] prevents [TileLayer.dispose] from
   /// closing the shared HTTP client when switching hills or tabs.
   static TileProvider createCachedTileProvider() {
+    if (kIsWeb) {
+      return _sharedProvider ??= NetworkTileProvider(
+        httpClient: _sharedHttpClient,
+        cachingProvider: DisabledMapCachingProvider(),
+        silenceExceptions: true,
+      );
+    }
     return _sharedProvider ??= NetworkTileProvider(
       httpClient: _sharedHttpClient,
       headers: {'User-Agent': 'ScotSnow/1.2 (uk.co.scotsnow.app)'},
@@ -50,6 +57,9 @@ class OfflineMapPackService {
       preWarmScotlandAndPenninesTiles({
     http.Client? client,
   }) async {
+    if (kIsWeb) {
+      return (totalCached: 0, newlyDownloaded: 0);
+    }
     final provider = _cachingProvider();
     if (provider == null || !provider.isSupported) {
       return (totalCached: 0, newlyDownloaded: 0);

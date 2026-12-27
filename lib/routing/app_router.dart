@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ui/core/theme/app_theme.dart';
 import '../ui/core/view_models/app_state_view_model.dart';
+import '../ui/core/widgets/desktop_frame.dart';
 import '../ui/core/widgets/qa_simulation_banner.dart';
 import '../ui/features/about/views/about_screen.dart';
 import '../ui/features/hills/views/hill_detail_screen.dart';
@@ -33,8 +34,9 @@ GoRouter createAppRouter({
     routes: [
       GoRoute(
         path: '/onboarding',
-        builder: (context, state) =>
-            PostcodeOnboardingScreen(viewModel: appState),
+        builder: (context, state) => DesktopResponsiveFrame(
+          child: PostcodeOnboardingScreen(viewModel: appState),
+        ),
       ),
       GoRoute(
         path: '/hills',
@@ -58,14 +60,18 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: '/hills/:id',
-        builder: (context, state) => HillDetailScreen(
-          hillId: state.pathParameters['id']!,
-          viewModel: appState,
+        builder: (context, state) => DesktopResponsiveFrame(
+          child: HillDetailScreen(
+            hillId: state.pathParameters['id']!,
+            viewModel: appState,
+          ),
         ),
       ),
       GoRoute(
         path: '/about',
-        builder: (context, state) => AboutScreen(viewModel: appState),
+        builder: (context, state) => DesktopResponsiveFrame(
+          child: AboutScreen(viewModel: appState),
+        ),
       ),
     ],
   );
@@ -118,6 +124,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
   late final PageController _pageController;
   late int _currentIndex;
   bool _isProgrammaticJump = false;
+  bool _snowMapExpanded = false;
 
   @override
   void initState() {
@@ -178,7 +185,9 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
-        return Scaffold(
+        return DesktopResponsiveFrame(
+          fullWidth: _currentIndex == 1 && _snowMapExpanded,
+          child: Scaffold(
           extendBody: false,
           body: Column(
             children: [
@@ -198,7 +207,14 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
                         child: HillsScreen(viewModel: widget.viewModel),
                       ),
                       _KeepAlivePage(
-                        child: SnowTrackerScreen(viewModel: widget.viewModel),
+                        child: SnowTrackerScreen(
+                          viewModel: widget.viewModel,
+                          onFullWidthMapChanged: (expanded) {
+                            if (_snowMapExpanded != expanded) {
+                              setState(() => _snowMapExpanded = expanded);
+                            }
+                          },
+                        ),
                       ),
                       _KeepAlivePage(
                         child: TripPlannerScreen(viewModel: widget.viewModel),
@@ -289,6 +305,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
               ),
             ),
           ),
+        ),
         );
       },
     );

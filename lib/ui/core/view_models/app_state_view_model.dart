@@ -1,8 +1,7 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 
+import '../../../core/platform/platform_env.dart';
 import '../../../data/catalog/hills_catalog.dart';
 import '../../../data/repositories/hills_repository.dart';
 import '../../../data/services/home_widget_service.dart';
@@ -443,8 +442,7 @@ class AppStateViewModel extends ChangeNotifier {
   }
 
   Future<void> _refreshSaisReports() async {
-    final inFlutterTest =
-        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    final inFlutterTest = isFlutterTestEnv;
     if (inFlutterTest && !_hasExplicitSaisService) return;
     try {
       final service = _saisService ?? SaisService();
@@ -459,8 +457,7 @@ class AppStateViewModel extends ChangeNotifier {
   }
 
   Future<void> _refreshLiftStatus() async {
-    final inFlutterTest =
-        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    final inFlutterTest = isFlutterTestEnv;
     if (inFlutterTest && !_hasExplicitLiftStatusService) return;
     try {
       final service =
@@ -473,8 +470,7 @@ class AppStateViewModel extends ChangeNotifier {
   }
 
   Future<void> _refreshMetOfficeWarnings() async {
-    final inFlutterTest =
-        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    final inFlutterTest = isFlutterTestEnv;
     if (inFlutterTest && !_hasExplicitMetOfficeService) return;
     try {
       final service = _metOfficeWarningsService ?? MetOfficeWarningsService();
@@ -488,8 +484,7 @@ class AppStateViewModel extends ChangeNotifier {
   }
 
   Future<void> _refreshSnowGates() async {
-    final inFlutterTest =
-        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    final inFlutterTest = isFlutterTestEnv;
     if (inFlutterTest && !_hasExplicitSnowGateService) return;
     try {
       final service = _snowGateService ?? TrafficScotlandSnowGateService();
@@ -805,7 +800,7 @@ class AppStateViewModel extends ChangeNotifier {
   Future<void> _syncNativeWidgetAndAlerts({
     required bool requestPermission,
   }) async {
-    if (isSimulating) return;
+    if (kIsWeb || isSimulating) return;
     final starred = _hills
         .where((h) => _favouriteIds.contains(h.id))
         .map(_buildSummary)

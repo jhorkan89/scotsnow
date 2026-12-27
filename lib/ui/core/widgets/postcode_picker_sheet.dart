@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/travel_origin.dart';
 import '../theme/app_theme.dart';
 import '../view_models/app_state_view_model.dart';
+import 'desktop_frame.dart';
 
 /// Opens a frosted-glass modal bottom sheet to set or update the user's UK
 /// origin postcode.
@@ -14,6 +16,9 @@ Future<void> showPostcodePickerSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    constraints: kIsWeb
+        ? const BoxConstraints(maxWidth: DesktopResponsiveFrame.standardMaxWidth)
+        : null,
     builder: (sheetCtx) => _PostcodePickerSheet(viewModel: viewModel),
   );
 }

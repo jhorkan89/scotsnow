@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/core/platform/platform_env.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
@@ -509,15 +509,7 @@ class _Snow3DMapViewState extends State<Snow3DMapView>
   WebViewController? _controller;
   bool _pageReady = false;
 
-  bool get _supportsWebView {
-    if (kIsWeb) return false;
-    try {
-      if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
-      return Platform.isAndroid || Platform.isIOS;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _supportsWebView => !kIsWeb && isNativeMobileWebViewSupported;
 
   @override
   void initState() {

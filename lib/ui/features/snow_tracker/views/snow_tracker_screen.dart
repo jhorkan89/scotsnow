@@ -29,9 +29,14 @@ enum SnowWindow {
 
 /// Tab 2: Dedicated Multi-Model Snow Forecast Hub + Hybrid Scotland Snow Map.
 class SnowTrackerScreen extends StatefulWidget {
-  const SnowTrackerScreen({super.key, required this.viewModel});
+  const SnowTrackerScreen({
+    super.key,
+    required this.viewModel,
+    this.onFullWidthMapChanged,
+  });
 
   final AppStateViewModel viewModel;
+  final ValueChanged<bool>? onFullWidthMapChanged;
 
   /// Filters out elapsed past calendar days (e.g., yesterday after midnight).
   static List<DailyMountainSummary> filterActiveDaily(
@@ -108,7 +113,10 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                       InstrumentSegment(value: true, label: 'Map'),
                     ],
                     selected: _showMap,
-                    onSelected: (v) => setState(() => _showMap = v),
+                    onSelected: (v) {
+                      setState(() => _showMap = v);
+                      widget.onFullWidthMapChanged?.call(v);
+                    },
                   ),
                 ),
               ),

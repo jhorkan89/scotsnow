@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/atmospheric_glass.dart';
+import 'package:scotsnow/ui/core/widgets/desktop_frame.dart';
 import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/postcode_picker_sheet.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
@@ -22,6 +24,9 @@ Future<void> showTripSheetModal({
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    constraints: kIsWeb
+        ? const BoxConstraints(maxWidth: DesktopResponsiveFrame.standardMaxWidth)
+        : null,
     builder: (_) => _TripSheetModal(
       viewModel: viewModel,
       evaluation: evaluation,
