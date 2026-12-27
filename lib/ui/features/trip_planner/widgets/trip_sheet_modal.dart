@@ -88,11 +88,11 @@ class _TripSheetModalState extends State<_TripSheetModal> {
           eval.window.weekendStartIso,
         );
         final verdictColor = switch (eval.verdict) {
-          TripVerdict.prime => AppTheme.emeraldOpen,
-          TripVerdict.good => AppTheme.iceCyan,
-          TripVerdict.marginal => AppTheme.frostSlate,
-          TripVerdict.thawRisk => AppTheme.amberWarn,
-          TripVerdict.windHold => AppTheme.crimsonAlert,
+          TripVerdict.prime => AppTheme.emeraldSemantic(isDark),
+          TripVerdict.good => AppTheme.heavySnowColor(isDark),
+          TripVerdict.marginal => AppTheme.neutralStatusColor(isDark),
+          TripVerdict.thawRisk => AppTheme.amberSemantic(isDark),
+          TripVerdict.windHold => AppTheme.crimsonSemantic(isDark),
         };
         final driveLabel = TripPlannerEngine.formatDriveBadge(
           hill,

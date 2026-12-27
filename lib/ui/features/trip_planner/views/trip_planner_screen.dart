@@ -264,7 +264,9 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, idx) {
                       final eval = evaluations[idx];
-                      final verdictColor = _verdictColor(eval.verdict);
+                      final isDark =
+                          Theme.of(context).brightness == Brightness.dark;
+                      final verdictColor = _verdictColor(eval.verdict, isDark);
                       final isWatching = vm.isWatchingWeekend(
                         eval.hill.id,
                         eval.window.weekendStartIso,
@@ -328,13 +330,11 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                                           color: colors.primary,
                                         ),
                                       ),
-                                    Text(
-                                      '● ${eval.verdict.label}',
-                                      style: AppTheme.displayStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: verdictColor,
-                                      ),
+                                    AlpinePillBadge(
+                                      label: eval.verdict.label,
+                                      color: verdictColor,
+                                      showDot: true,
+                                      compact: true,
                                     ),
                                   ],
                                 ),
@@ -401,13 +401,13 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
     );
   }
 
-  static Color _verdictColor(TripVerdict verdict) {
+  static Color _verdictColor(TripVerdict verdict, bool isDark) {
     return switch (verdict) {
-      TripVerdict.prime => AppTheme.emeraldOpen,
-      TripVerdict.good => AppTheme.iceCyan,
-      TripVerdict.marginal => AppTheme.frostSlate,
-      TripVerdict.thawRisk => AppTheme.amberWarn,
-      TripVerdict.windHold => AppTheme.crimsonAlert,
+      TripVerdict.prime => AppTheme.emeraldSemantic(isDark),
+      TripVerdict.good => AppTheme.heavySnowColor(isDark),
+      TripVerdict.marginal => AppTheme.neutralStatusColor(isDark),
+      TripVerdict.thawRisk => AppTheme.amberSemantic(isDark),
+      TripVerdict.windHold => AppTheme.crimsonSemantic(isDark),
     };
   }
 }
