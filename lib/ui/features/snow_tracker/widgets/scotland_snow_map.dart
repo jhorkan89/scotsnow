@@ -12,6 +12,7 @@ import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/wind_direction_badge.dart';
+import 'package:scotsnow/ui/features/snow_tracker/widgets/windy_web_frame.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -274,23 +275,27 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
                         ),
                       ],
                     )
-                  : (_supportsEmbeddedWebView && _webController != null
-                      ? WebViewWidget(
-                          controller: _webController!,
-                          gestureRecognizers: <Factory<
-                              OneSequenceGestureRecognizer>>{
-                            Factory<OneSequenceGestureRecognizer>(
-                              () => EagerGestureRecognizer(),
-                            ),
-                          },
+                  : (kIsWeb
+                      ? WindyWebFrame(
+                          embedUrl: ScotlandSnowMap.windyEmbedUrl(_layer),
                         )
-                      : _WindyFallbackView(
-                          layer: _layer,
-                          onOpenWindy: () => ExternalLauncher.openUrl(
-                            context,
-                            ScotlandSnowMap.windyLiveUrl,
-                          ),
-                        )),
+                      : (_supportsEmbeddedWebView && _webController != null
+                          ? WebViewWidget(
+                              controller: _webController!,
+                              gestureRecognizers: <Factory<
+                                  OneSequenceGestureRecognizer>>{
+                                Factory<OneSequenceGestureRecognizer>(
+                                  () => EagerGestureRecognizer(),
+                                ),
+                              },
+                            )
+                          : _WindyFallbackView(
+                              layer: _layer,
+                              onOpenWindy: () => ExternalLauncher.openUrl(
+                                context,
+                                ScotlandSnowMap.windyLiveUrl,
+                              ),
+                            ))),
             ),
             // Strict bottom footer strip below WebView so it never slices Windy controls
             Container(
