@@ -13,6 +13,7 @@ import '../../../data/services/offline_map_pack_service.dart';
 import '../../../data/services/postcode_travel_service.dart';
 import '../../../data/services/preferences_service.dart';
 import '../../../data/services/sais_service.dart';
+import '../../../data/services/snow_gate_service.dart';
 import '../../../domain/models/hill_coverage.dart';
 import '../../../domain/models/hill_forecast.dart';
 import '../../../domain/models/radar_and_news.dart';
@@ -100,6 +101,7 @@ class AppStateViewModel extends ChangeNotifier {
     SaisService? saisService,
     LiftStatusService? liftStatusService,
     MetOfficeWarningsService? metOfficeWarningsService,
+    TrafficScotlandSnowGateService? snowGateService,
     LocalCacheService? localCacheService,
   })  : _postcodeTravelService = postcodeTravelService ??
             PostcodeTravelService(preferencesService: _preferencesService),
@@ -109,7 +111,9 @@ class AppStateViewModel extends ChangeNotifier {
         _liftStatusService = liftStatusService,
         _hasExplicitLiftStatusService = liftStatusService != null,
         _metOfficeWarningsService = metOfficeWarningsService,
-        _hasExplicitMetOfficeService = metOfficeWarningsService != null {
+        _hasExplicitMetOfficeService = metOfficeWarningsService != null,
+        _snowGateService = snowGateService,
+        _hasExplicitSnowGateService = snowGateService != null {
     _favouriteIds = _preferencesService.getFavouriteIds().toSet();
     _customHillOrder = _preferencesService.getCustomHillOrder();
     _persistedOrigin = _preferencesService.getOriginPostcode();
@@ -140,12 +144,15 @@ class AppStateViewModel extends ChangeNotifier {
   final bool _hasExplicitLiftStatusService;
   final MetOfficeWarningsService? _metOfficeWarningsService;
   final bool _hasExplicitMetOfficeService;
+  final TrafficScotlandSnowGateService? _snowGateService;
+  final bool _hasExplicitSnowGateService;
 
   List<SkiHill> _hills = HillsCatalog.allHills;
   Map<String, HillCoverage> _coverageByHill = HillsCatalog.seedCoverage();
   Map<String, HillForecast> _forecastsByHill = const {};
   Map<String, SaisReport> _saisReportsByRegion = const {};
   Map<String, List<MetOfficeWarning>> _metOfficeWarningsByRegion = const {};
+  Map<String, String> _snowGatesByName = const {};
   LiftStatusFeed? _liftStatusFeed;
   List<NewsItem> _newsItems = const [];
   List<WatchedWeekend> _watchedWeekends = const [];
@@ -277,7 +284,7 @@ class AppStateViewModel extends ChangeNotifier {
         return const ResortLiftStatus(
           hillId: 'cairngorm',
           liftsOpen: 0,
-          liftsTotal: 11,
+          liftsTotal: 13,
           runsOpen: 0,
           status: 'Closed',
         );
@@ -421,6 +428,7 @@ class AppStateViewModel extends ChangeNotifier {
         _refreshSaisReports(),
         _refreshLiftStatus(),
         _refreshMetOfficeWarnings(),
+        _refreshSnowGates(),
       ]);
       await _syncNativeWidgetAndAlerts(requestPermission: false);
     } catch (e) {
@@ -476,6 +484,21 @@ class AppStateViewModel extends ChangeNotifier {
       }
     } catch (_) {
       // Met Office RSS is strictly best-effort; never fail refresh.
+    }
+  }
+
+  Future<void> _refreshSnowGates() async {
+    final inFlutterTest =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    if (inFlutterTest && !_hasExplicitSnowGateService) return;
+    try {
+      final service = _snowGateService ?? TrafficScotlandSnowGateService();
+      final gates = await service.fetchAll();
+      if (gates.isNotEmpty) {
+        _snowGatesByName = gates;
+      }
+    } catch (_) {
+      // Traffic Scotland snowgates are strictly best-effort.
     }
   }
 
@@ -987,7 +1010,47 @@ class AppStateViewModel extends ChangeNotifier {
 
     switch (_qaPreset) {
       case QaSimulationPreset.live:
-        return (coverage: liveCoverage, forecast: liveForecast);
+        var effectiveCoverage = liveCoverage;
+        final liveLift = liveLiftStatusFor(hill.id);
+        final resolvedGate = _resolveLiveRoadGate(hill.id, liveLift);
+        if (liveLift != null || resolvedGate != null) {
+          final opStatus = liveLift == null
+              ? effectiveCoverage.operationStatus
+              : (liveLift.isWindHold
+                  ? LiftOperationStatus.windHold
+                  : (liveLift.isClosed
+                      ? LiftOperationStatus.closed
+                      : (liveLift.liftsOpen >= liveLift.liftsTotal
+                          ? LiftOperationStatus.open
+                          : LiftOperationStatus.partial)));
+          effectiveCoverage = HillCoverage(
+            hillId: effectiveCoverage.hillId,
+            operationStatus: opStatus,
+            liftsOpen: liveLift?.liftsOpen ?? effectiveCoverage.liftsOpen,
+            liftsTotal: liveLift?.liftsTotal ?? effectiveCoverage.liftsTotal,
+            runsOpen: liveLift?.runsOpen ?? effectiveCoverage.runsOpen,
+            runsTotal: effectiveCoverage.runsTotal,
+            baseDepthCm: effectiveCoverage.baseDepthCm,
+            upperDepthCm: effectiveCoverage.upperDepthCm,
+            surfaceSummary: effectiveCoverage.surfaceSummary,
+            reporterNote: (liveLift?.effectiveOpsNote.isNotEmpty ?? false)
+                ? liveLift!.effectiveOpsNote
+                : effectiveCoverage.reporterNote,
+            roadStatus: resolvedGate ?? effectiveCoverage.roadStatus,
+            roadNote: (liveLift?.roadGates.isNotEmpty ?? false)
+                ? liveLift!.roadGates.join(' • ')
+                : effectiveCoverage.roadNote,
+            updatedAt: liveLift?.fetchedAt ?? effectiveCoverage.updatedAt,
+            isSeedData: liveLift == null && effectiveCoverage.isSeedData,
+            freshness: liveLift == null
+                ? effectiveCoverage.freshness
+                : (liveLift.staleWarning
+                    ? ScrapeFreshness.stale
+                    : ScrapeFreshness.fresh),
+            reportUpdatedAt: liveLift?.fetchedAt ?? effectiveCoverage.reportUpdatedAt,
+          );
+        }
+        return (coverage: effectiveCoverage, forecast: liveForecast);
       case QaSimulationPreset.bigSnowDump:
         return _simulateBigSnowDump(hill, liveCoverage);
       case QaSimulationPreset.stormLockout:
@@ -995,6 +1058,32 @@ class AppStateViewModel extends ChangeNotifier {
       case QaSimulationPreset.brokenTelemetry:
         return _simulateBrokenTelemetry(hill, liveCoverage);
     }
+  }
+
+  RoadGateStatus? _resolveLiveRoadGate(
+    String hillId,
+    ResortLiftStatus? liveLift,
+  ) {
+    if (_snowGatesByName.isNotEmpty) {
+      final direct = TrafficScotlandSnowGateService.resolveRoadStatusForHill(
+        hillId,
+        _snowGatesByName,
+      );
+      if (direct != RoadGateStatus.unknown) return direct;
+    }
+    final feedGates = _liftStatusFeed?.snowGates;
+    if (feedGates != null && feedGates.isNotEmpty) {
+      final fromFeed = TrafficScotlandSnowGateService.resolveRoadStatusForHill(
+        hillId,
+        feedGates,
+      );
+      if (fromFeed != RoadGateStatus.unknown) return fromFeed;
+    }
+    if (liveLift?.roadGateStatus != null &&
+        liveLift!.roadGateStatus != RoadGateStatus.unknown) {
+      return liveLift.roadGateStatus;
+    }
+    return null;
   }
 
   ({HillCoverage coverage, HillForecast? forecast}) _simulateBigSnowDump(
