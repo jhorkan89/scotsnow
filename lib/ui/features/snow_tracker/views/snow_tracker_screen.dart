@@ -33,12 +33,12 @@ class SnowTrackerScreen extends StatefulWidget {
     super.key,
     required this.viewModel,
     this.isActiveTab = true,
-    this.onFullWidthMapChanged,
+    this.onMapModeChanged,
   });
 
   final AppStateViewModel viewModel;
   final bool isActiveTab;
-  final ValueChanged<bool>? onFullWidthMapChanged;
+  final ValueChanged<bool>? onMapModeChanged;
 
   /// Filters out elapsed past calendar days (e.g., yesterday after midnight).
   static List<DailyMountainSummary> filterActiveDaily(
@@ -130,7 +130,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                         if (!v) _mapLayer = SnowMapLayer.pins;
                       });
                       if (widget.isActiveTab) {
-                        widget.onFullWidthMapChanged?.call(v);
+                        widget.onMapModeChanged?.call(v);
                       }
                     },
                   ),

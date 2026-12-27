@@ -43,27 +43,6 @@ class _StubHillsRepository extends HillsRepository {
   }
 }
 
-class _StatefulProbe extends StatefulWidget {
-  const _StatefulProbe();
-
-  @override
-  State<_StatefulProbe> createState() => _StatefulProbeState();
-}
-
-class _StatefulProbeState extends State<_StatefulProbe> {
-  int count = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) => TextButton(
-        onPressed: () => setState(() => count++),
-        child: Text('count=$count w=${constraints.maxWidth.round()}'),
-      ),
-    );
-  }
-}
-
 void main() {
   group('WebProxyHelper', () {
     const saisUrl = 'https://www.sais.gov.uk/';
@@ -268,11 +247,11 @@ void main() {
   });
 
   group('DesktopResponsiveFrame', () {
-    testWidgets('full-bleed below 640px, 600px centered at >=640px, and expands when fullWidth=true',
+    testWidgets('renders full-width across mobile and desktop viewports',
         (tester) async {
       Size? capturedSize;
 
-      Future<void> pumpAt(Size surface, {required bool fullWidth}) async {
+      Future<void> pumpAt(Size surface) async {
         tester.view.physicalSize = surface;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
@@ -281,8 +260,6 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: DesktopResponsiveFrame(
-              forceDesktopFrame: true,
-              fullWidth: fullWidth,
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   capturedSize = constraints.biggest;
@@ -295,60 +272,32 @@ void main() {
         await tester.pump();
       }
 
-      await pumpAt(const Size(400, 800), fullWidth: false);
+      await pumpAt(const Size(400, 800));
       expect(capturedSize?.width, 400.0);
 
-      await pumpAt(const Size(1280, 800), fullWidth: false);
-      expect(capturedSize?.width, 600.0);
-
-      await pumpAt(const Size(1280, 800), fullWidth: true);
+      await pumpAt(const Size(1280, 800));
       expect(capturedSize?.width, 1280.0);
     });
 
-    testWidgets('toggling fullWidth preserves child State without remounting',
-        (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    test('modalSheetConstraints returns null on native VM and 720px when forced',
+        () {
+      DesktopResponsiveFrame.debugForceDesktopFrame = false;
+      expect(DesktopResponsiveFrame.modalSheetConstraints, isNull);
 
-      var fullWidth = false;
-      late StateSetter outerSetState;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: StatefulBuilder(
-            builder: (context, setState) {
-              outerSetState = setState;
-              return DesktopResponsiveFrame(
-                forceDesktopFrame: true,
-                fullWidth: fullWidth,
-                child: const _StatefulProbe(),
-              );
-            },
-          ),
-        ),
+      DesktopResponsiveFrame.debugForceDesktopFrame = true;
+      addTearDown(() {
+        DesktopResponsiveFrame.debugForceDesktopFrame = false;
+      });
+      expect(
+        DesktopResponsiveFrame.modalSheetConstraints,
+        const BoxConstraints(maxWidth: 720.0),
       );
-      await tester.pump();
-      expect(find.text('count=0 w=600'), findsOneWidget);
-
-      await tester.tap(find.byType(TextButton));
-      await tester.pump();
-      expect(find.text('count=1 w=600'), findsOneWidget);
-
-      outerSetState(() => fullWidth = true);
-      await tester.pump();
-      expect(find.text('count=1 w=1280'), findsOneWidget);
-
-      outerSetState(() => fullWidth = false);
-      await tester.pump();
-      expect(find.text('count=1 w=600'), findsOneWidget);
     });
   });
 
   group('Desktop Web Shell Tab & Full-Width Map Navigation', () {
     testWidgets(
-        'navigates Resorts -> Snow Forecast (600px) -> Map (1280px) -> Trip Planner (600px) -> Resorts (600px) without snap-back',
+        'navigates full-width Resorts -> Snow Forecast -> Map -> Trip Planner (720px modal) -> Resorts without snap-back',
         (tester) async {
       GoogleFonts.config.allowRuntimeFetching = false;
       OfflineMapPackService.diskCacheEnabled = false;
@@ -379,14 +328,14 @@ void main() {
       await tester.pumpWidget(ScotSnowApp(appState: appState));
       await tester.pumpAndSettle();
 
-      // 1. Initial Resorts tab constrained to 600px
+      // 1. Initial Resorts tab renders full width
       expect(find.byType(HillsScreen), findsOneWidget);
-      expect(tester.getSize(find.byType(HillsScreen)).width, 600.0);
+      expect(tester.getSize(find.byType(HillsScreen)).width, 1280.0);
 
       final bottomNav = find.byKey(const ValueKey('bottom_nav_bar'));
       expect(bottomNav, findsOneWidget);
 
-      // 2. Tap Snow Forecast -> stays mounted in List mode at 600px
+      // 2. Tap Snow Forecast -> stays mounted in List mode at full width
       await tester.tap(
         find.descendant(of: bottomNav, matching: find.text('Snow Forecast')),
       );
@@ -394,7 +343,7 @@ void main() {
       expect(find.byType(SnowTrackerScreen), findsOneWidget);
       expect(find.byKey(const ValueKey('snow_view_toggle')), findsOneWidget);
       expect(find.byType(ScotlandSnowMap), findsNothing);
-      expect(tester.getSize(find.byType(SnowTrackerScreen)).width, 600.0);
+      expect(tester.getSize(find.byType(SnowTrackerScreen)).width, 1280.0);
 
       // 3. Tap Map -> ScotlandSnowMap renders with Pins | Contours | Wind at 1280px
       await tester.tap(
@@ -421,42 +370,42 @@ void main() {
       expect(find.byType(ScotlandSnowMap), findsOneWidget);
       expect(tester.getSize(find.byType(SnowTrackerScreen)).width, 1280.0);
 
-      // 4. Tap Trip Planner -> TripPlannerScreen renders & fullWidth resets to 600px
+      // 4. Tap Trip Planner -> TripPlannerScreen renders full width
       await tester.tap(
         find.descendant(of: bottomNav, matching: find.text('Trip Planner')),
       );
       await tester.pumpAndSettle();
       expect(find.byType(TripPlannerScreen), findsOneWidget);
       expect(find.text('This Wknd'), findsOneWidget);
-      expect(tester.getSize(find.byType(TripPlannerScreen)).width, 600.0);
+      expect(tester.getSize(find.byType(TripPlannerScreen)).width, 1280.0);
 
-      // Open Trip Sheet modal & verify it is constrained <= 600px
+      // Open Trip Sheet modal & verify it is constrained to 720px
       await tester.tap(find.text('Cairngorm Mountain').first);
       await tester.pumpAndSettle();
       expect(find.text('Places to Stay'), findsOneWidget);
       expect(
         tester.getSize(find.byType(DraggableScrollableSheet)).width,
-        lessThanOrEqualTo(600.0),
+        720.0,
       );
       Navigator.of(tester.element(find.text('Places to Stay'))).pop();
       await tester.pumpAndSettle();
 
-      // 5. Return to Snow Forecast -> opens cleanly in List mode at 600px
+      // 5. Return to Snow Forecast -> opens cleanly in List mode at 1280px
       await tester.tap(
         find.descendant(of: bottomNav, matching: find.text('Snow Forecast')),
       );
       await tester.pumpAndSettle();
       expect(find.byType(SnowTrackerScreen), findsOneWidget);
       expect(find.byType(ScotlandSnowMap), findsNothing);
-      expect(tester.getSize(find.byType(SnowTrackerScreen)).width, 600.0);
+      expect(tester.getSize(find.byType(SnowTrackerScreen)).width, 1280.0);
 
-      // 6. Tap Resorts -> HillsScreen renders at 600px
+      // 6. Tap Resorts -> HillsScreen renders full width
       await tester.tap(
         find.descendant(of: bottomNav, matching: find.text('Resorts')),
       );
       await tester.pumpAndSettle();
       expect(find.byType(HillsScreen), findsOneWidget);
-      expect(tester.getSize(find.byType(HillsScreen)).width, 600.0);
+      expect(tester.getSize(find.byType(HillsScreen)).width, 1280.0);
     });
   });
 }

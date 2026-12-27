@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ui/core/theme/app_theme.dart';
 import '../ui/core/view_models/app_state_view_model.dart';
-import '../ui/core/widgets/desktop_frame.dart';
 import '../ui/core/widgets/qa_simulation_banner.dart';
 import '../ui/features/about/views/about_screen.dart';
 import '../ui/features/hills/views/hill_detail_screen.dart';
@@ -34,9 +33,8 @@ GoRouter createAppRouter({
     routes: [
       GoRoute(
         path: '/onboarding',
-        builder: (context, state) => DesktopResponsiveFrame(
-          child: PostcodeOnboardingScreen(viewModel: appState),
-        ),
+        builder: (context, state) =>
+            PostcodeOnboardingScreen(viewModel: appState),
       ),
       GoRoute(
         path: '/hills',
@@ -60,18 +58,14 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: '/hills/:id',
-        builder: (context, state) => DesktopResponsiveFrame(
-          child: HillDetailScreen(
-            hillId: state.pathParameters['id']!,
-            viewModel: appState,
-          ),
+        builder: (context, state) => HillDetailScreen(
+          hillId: state.pathParameters['id']!,
+          viewModel: appState,
         ),
       ),
       GoRoute(
         path: '/about',
-        builder: (context, state) => DesktopResponsiveFrame(
-          child: AboutScreen(viewModel: appState),
-        ),
+        builder: (context, state) => AboutScreen(viewModel: appState),
       ),
     ],
   );
@@ -124,7 +118,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
   late final PageController _pageController;
   late int _currentIndex;
   int _programmaticJumpToken = 0;
-  bool _snowMapExpanded = false;
+  bool _isSnowMapOpen = false;
 
   static String _routeForTab(int index) {
     switch (index) {
@@ -161,7 +155,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
         widget.initialTab != _currentIndex) {
       _currentIndex = widget.initialTab;
       if (_currentIndex != 1) {
-        _snowMapExpanded = false;
+        _isSnowMapOpen = false;
       }
       if (_pageController.hasClients) {
         final token = ++_programmaticJumpToken;
@@ -185,7 +179,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
       setState(() {
         _currentIndex = index;
         if (index != 1) {
-          _snowMapExpanded = false;
+          _isSnowMapOpen = false;
         }
       });
       HapticFeedback.selectionClick();
@@ -200,7 +194,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
     setState(() {
       _currentIndex = index;
       if (index != 1) {
-        _snowMapExpanded = false;
+        _isSnowMapOpen = false;
       }
     });
     _syncRouteForTab(index);
@@ -227,10 +221,8 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
-        final isMapFullWidth = _currentIndex == 1 && _snowMapExpanded;
-        return DesktopResponsiveFrame(
-          fullWidth: isMapFullWidth,
-          child: Scaffold(
+        final lockHorizontalSwipe = _currentIndex == 1 && _isSnowMapOpen;
+        return Scaffold(
           extendBody: false,
           body: Column(
             children: [
@@ -244,7 +236,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
                   removeTop: widget.viewModel.isSimulating,
                   child: PageView(
                     controller: _pageController,
-                    physics: isMapFullWidth
+                    physics: lockHorizontalSwipe
                         ? const NeverScrollableScrollPhysics()
                         : null,
                     onPageChanged: _onPageChanged,
@@ -256,10 +248,10 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
                         child: SnowTrackerScreen(
                           viewModel: widget.viewModel,
                           isActiveTab: _currentIndex == 1,
-                          onFullWidthMapChanged: (expanded) {
-                            final effective = _currentIndex == 1 && expanded;
-                            if (_snowMapExpanded != effective) {
-                              setState(() => _snowMapExpanded = effective);
+                          onMapModeChanged: (isMapOpen) {
+                            final effective = _currentIndex == 1 && isMapOpen;
+                            if (_isSnowMapOpen != effective) {
+                              setState(() => _isSnowMapOpen = effective);
                             }
                           },
                         ),
@@ -353,7 +345,6 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
               ),
             ),
           ),
-        ),
         );
       },
     );
