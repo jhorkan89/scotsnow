@@ -72,6 +72,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
   SnowWindow _window = SnowWindow.h72;
   HillCategory _selectedCategory = HillCategory.scottishBig5;
   bool _showMap = false;
+  SnowMapLayer _mapLayer = SnowMapLayer.pins;
   String? _expandedHillId;
 
   @override
@@ -114,53 +115,54 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
           ),
           body: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InstrumentSegmentedBar<HillCategory>(
-                      segments: HillCategory.values
-                          .map(
-                            (category) => InstrumentSegment(
-                              value: category,
-                              label: category.label,
-                            ),
-                          )
-                          .toList(),
-                      selected: _selectedCategory,
-                      onSelected: (category) => setState(() {
-                        _selectedCategory = category;
-                        _expandedHillId = null;
-                      }),
-                    ),
-                    const SizedBox(height: 8),
-                    InstrumentSegmentedBar<SnowWindow>(
-                      dense: true,
-                      segments: SnowWindow.values
-                          .map(
-                            (w) => InstrumentSegment(
-                              value: w,
-                              label: w.label,
-                            ),
-                          )
-                          .toList(),
-                      selected: _window,
-                      onSelected: (w) => setState(() => _window = w),
-                    ),
-                    if (!_showMap) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Live Open-Meteo feeds (UKMO vs ECMWF vs GFS) at Slopes elevation — tap any card for 7-day breakdown.',
-                        style: AppTheme.bodyStyle(
-                          fontSize: 12,
-                          color: colors.onSurfaceVariant,
-                        ),
+              if (!(_showMap && _mapLayer != SnowMapLayer.pins))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InstrumentSegmentedBar<HillCategory>(
+                        segments: HillCategory.values
+                            .map(
+                              (category) => InstrumentSegment(
+                                value: category,
+                                label: category.label,
+                              ),
+                            )
+                            .toList(),
+                        selected: _selectedCategory,
+                        onSelected: (category) => setState(() {
+                          _selectedCategory = category;
+                          _expandedHillId = null;
+                        }),
                       ),
+                      const SizedBox(height: 8),
+                      InstrumentSegmentedBar<SnowWindow>(
+                        dense: true,
+                        segments: SnowWindow.values
+                            .map(
+                              (w) => InstrumentSegment(
+                                value: w,
+                                label: w.label,
+                              ),
+                            )
+                            .toList(),
+                        selected: _window,
+                        onSelected: (w) => setState(() => _window = w),
+                      ),
+                      if (!_showMap) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Live Open-Meteo feeds (UKMO vs ECMWF vs GFS) at Slopes elevation — tap any card for 7-day breakdown.',
+                          style: AppTheme.bodyStyle(
+                            fontSize: 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
               Expanded(
                 child: _showMap
                     ? ScotlandSnowMap(
@@ -168,6 +170,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                         selectedCategory: _selectedCategory,
                         snowForHill: _windowSnow,
                         windowLabel: _window.label,
+                        onLayerChanged: (l) => setState(() => _mapLayer = l),
                       )
                     : RefreshIndicator(
                         onRefresh: () =>
@@ -348,6 +351,23 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                                             color: windColor,
                                                           ),
                                                         ),
+                                                        if (HillForecast.hasWindScourRisk(
+                                                          snowCm: avg,
+                                                          gustMph: _windowPeakGust(
+                                                            fc,
+                                                            activeDays,
+                                                          ),
+                                                        ))
+                                                          TextSpan(
+                                                            text:
+                                                                ' • Wind-Scour Risk',
+                                                            style: TextStyle(
+                                                              color: AppTheme
+                                                                  .amberSemantic(
+                                                                isDark,
+                                                              ),
+                                                            ),
+                                                          ),
                                                       ],
                                                     ),
                                                     maxLines: 1,
@@ -490,6 +510,21 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
     return 'Min Freeze $raw';
   }
 
+  double? _windowPeakGust(
+    HillForecast fc,
+    List<DailyMountainSummary> activeDays,
+  ) {
+    if (activeDays.isEmpty) return fc.slopesCurrent.gustMph;
+    double? maxGust;
+    for (final day in activeDays.take(_windowDayCount)) {
+      final g = day.slopesMaxGustMph;
+      if (g != null && (maxGust == null || g > maxGust)) {
+        maxGust = g;
+      }
+    }
+    return maxGust;
+  }
+
   WindHoldRisk _windowWindRisk(
     HillSummaryItem item,
     HillForecast fc,
@@ -498,13 +533,7 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
     if (activeDays.isEmpty) {
       return item.assessment.windRisk;
     }
-    double? maxGust;
-    for (final day in activeDays.take(_windowDayCount)) {
-      final g = day.slopesMaxGustMph;
-      if (g != null && (maxGust == null || g > maxGust)) {
-        maxGust = g;
-      }
-    }
+    final maxGust = _windowPeakGust(fc, activeDays);
     return SendItCalculator.classifyWindRisk(
       maxGust,
       profile: WindProfile.forHill(item.hill),
@@ -673,7 +702,7 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
           children: [
             Positioned.fill(
               left: 48,
-              right: 158,
+              right: 170,
               child: CustomPaint(
                 painter: DashedScaleGridPainter(
                   scale: scale,
@@ -724,9 +753,9 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
                       SizedBox(
-                        width: 42,
+                        width: 40,
                         child: Text(
                           '${day.averageSnowCm.toStringAsFixed(1)}cm',
                           textAlign: TextAlign.right,
@@ -737,9 +766,9 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
                       SizedBox(
-                        width: 30,
+                        width: 26,
                         child: Center(
                           child: WindDirectionBadge(
                             speedMph: gusts,
@@ -748,9 +777,9 @@ class _ExpandedDailyBreakdown extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
                       SizedBox(
-                        width: 74,
+                        width: 92,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [

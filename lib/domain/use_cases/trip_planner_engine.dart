@@ -468,7 +468,8 @@ class TripPlannerEngine {
         totalSnow < 2.0) {
       verdict = TripVerdict.thawRisk;
     } else if (totalSnow >= 10.0 &&
-        (peakGust == null || peakGust < profile.moderateMph) &&
+        dominantLight != MountainLightState.clagWhiteout &&
+        (peakGust == null || peakGust < 25.0) &&
         (avgFreeze == null || avgFreeze <= midElevM + 150)) {
       verdict = TripVerdict.prime;
     } else if (totalSnow >= 4.0 &&

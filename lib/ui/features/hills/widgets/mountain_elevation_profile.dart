@@ -65,11 +65,11 @@ class MountainElevationProfile extends StatelessWidget {
           final span = (hill.summitElevationM - hill.baseElevationM)
               .clamp(50, 2000)
               .toDouble();
-          final minElev = hill.baseElevationM - span * 0.20;
-          final maxElev = hill.summitElevationM + span * 0.20;
+          final minElev = hill.baseElevationM - span * 0.25;
+          final maxElev = hill.summitElevationM + span * 0.30;
 
           double yForElev(double elev) {
-            final t = ((elev - minElev) / (maxElev - minElev)).clamp(0.08, 0.92);
+            final t = ((elev - minElev) / (maxElev - minElev)).clamp(0.14, 0.84);
             return h * (1.0 - t);
           }
 
@@ -85,17 +85,18 @@ class MountainElevationProfile extends StatelessWidget {
 
           // Enforce >= 22px vertical separation between Freeze & Snow Line labels
           double? freezeLabelTop = freezeY != null
-              ? (freezeY - 15).clamp(4.0, h - 18)
+              ? (freezeY - 15).clamp(6.0, h - 22)
               : null;
           double? snowLabelTop = snowY != null
-              ? (snowY + 3).clamp(4.0, h - 18)
+              ? (snowY + 3).clamp(6.0, h - 20)
               : null;
           if (freezeLabelTop != null &&
               snowLabelTop != null &&
               (snowLabelTop - freezeLabelTop).abs() < 22.0) {
-            freezeLabelTop = (freezeLabelTop - 10).clamp(4.0, h - 40);
-            snowLabelTop = (freezeLabelTop + 22).clamp(26.0, h - 18);
+            freezeLabelTop = (freezeLabelTop - 10).clamp(6.0, h - 42);
+            snowLabelTop = (freezeLabelTop + 22).clamp(28.0, h - 20);
           }
+          final slopesY = yForElev(hill.slopesElevationM.toDouble());
 
           return Stack(
             children: [
@@ -118,11 +119,19 @@ class MountainElevationProfile extends StatelessWidget {
                 Positioned(
                   top: 8,
                   left: 10,
-                  child: _MarkerPill(
-                    label:
-                        'Freeze ${freezingLevelM!.round()}m • ~Snow Line ${estSnowM}m ↑',
-                    color: freezeColor,
-                    isDark: isDark,
+                  right: 120,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: _MarkerPill(
+                        label:
+                            'Freeze ${freezingLevelM!.round()}m • ~Snow Line ${estSnowM}m ↑',
+                        color: freezeColor,
+                        isDark: isDark,
+                      ),
+                    ),
                   ),
                 )
               else if (freezeAboveTop)
@@ -149,11 +158,19 @@ class MountainElevationProfile extends StatelessWidget {
                 Positioned(
                   bottom: 8,
                   right: 10,
-                  child: _MarkerPill(
-                    label:
-                        'Freeze ${freezingLevelM!.round()}m • ~Snow Line ${estSnowM}m ↓',
-                    color: snowLineColor,
-                    isDark: isDark,
+                  left: 120,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: _MarkerPill(
+                        label:
+                            'Freeze ${freezingLevelM!.round()}m • ~Snow Line ${estSnowM}m ↓',
+                        color: snowLineColor,
+                        isDark: isDark,
+                      ),
+                    ),
                   ),
                 )
               else if (freezeBelowBase)
@@ -202,9 +219,9 @@ class MountainElevationProfile extends StatelessWidget {
                     ),
                   ),
                 ),
-              // Top node (top-right, borderless floating label)
+              // Top node (offset above/left of summit node so polyline never crosses text)
               Positioned(
-                top: 10,
+                top: 6,
                 right: 10,
                 child: _NodeFloatingLabel(
                   title: 'Top ${hill.summitElevationM}m',
@@ -212,10 +229,10 @@ class MountainElevationProfile extends StatelessWidget {
                   alignRight: true,
                 ),
               ),
-              // Slopes node (center)
+              // Slopes node (offset cleanly above-left of midpoint)
               Positioned(
-                top: (h * 0.40).clamp(44.0, h - 54),
-                left: constraints.maxWidth * 0.34,
+                top: (slopesY - 46).clamp(38.0, h - 66),
+                left: (constraints.maxWidth * 0.25).clamp(70.0, 150.0),
                 child: _NodeFloatingLabel(
                   title: 'Slopes ${hill.slopesElevationM}m',
                   snap: slopesSnap,
@@ -223,9 +240,9 @@ class MountainElevationProfile extends StatelessWidget {
                   highlight: true,
                 ),
               ),
-              // Base node (bottom-left)
+              // Base node (offset cleanly below base node)
               Positioned(
-                bottom: 8,
+                bottom: 6,
                 left: 10,
                 child: _NodeFloatingLabel(
                   title: 'Base ${hill.baseElevationM}m',
@@ -381,11 +398,11 @@ class _ElevationSlopePainter extends CustomPainter {
     if (size.isEmpty) return;
 
     final span = (summitElevationM - baseElevationM).clamp(50, 2000).toDouble();
-    final minElev = baseElevationM - span * 0.20;
-    final maxElev = summitElevationM + span * 0.20;
+    final minElev = baseElevationM - span * 0.25;
+    final maxElev = summitElevationM + span * 0.30;
 
     double yForElev(double elev) {
-      final t = ((elev - minElev) / (maxElev - minElev)).clamp(0.08, 0.92);
+      final t = ((elev - minElev) / (maxElev - minElev)).clamp(0.14, 0.84);
       return size.height * (1.0 - t);
     }
 

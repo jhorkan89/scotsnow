@@ -254,7 +254,7 @@ void main() {
     }
 
     expect(
-      File('android/app/src/main/res/drawable/ic_stat_scotsnow.png')
+      File('android/app/src/main/res/drawable/ic_stat_scotsnow.xml')
           .existsSync(),
       isTrue,
     );

@@ -34,12 +34,16 @@ class ScotlandSnowMap extends StatefulWidget {
     required this.selectedCategory,
     required this.snowForHill,
     required this.windowLabel,
+    this.onLayerChanged,
+    this.onLaunch3D,
   });
 
   final List<HillSummaryItem> hills;
   final HillCategory selectedCategory;
   final double Function(HillSummaryItem item) snowForHill;
   final String windowLabel;
+  final ValueChanged<SnowMapLayer>? onLayerChanged;
+  final VoidCallback? onLaunch3D;
 
   static const String windyLiveUrl =
       'https://www.windy.com/56.85/-4.15?56.85,-4.15,7';
@@ -51,6 +55,15 @@ class ScotlandSnowMap extends StatefulWidget {
         '&metricRain=mm&metricTemp=%C2%B0C&metricWind=mph'
         '&zoom=7&overlay=$overlay&product=ecmwf&level=surface'
         '&lat=56.85&lon=-4.15';
+  }
+
+  static String windyWrapperHtml(SnowMapLayer layer) {
+    final src = windyEmbedUrl(layer);
+    return '<!doctype html><html><head>'
+        '<meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">'
+        '<style>html, body, iframe { width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; background: #070C12; }</style>'
+        '</head><body><iframe src="$src" frameborder="0" allowfullscreen></iframe></body></html>';
   }
 
   @override
@@ -74,15 +87,15 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
 
   void _ensureWebViewFor(SnowMapLayer layer) {
     if (!_supportsEmbeddedWebView || layer == SnowMapLayer.pins) return;
-    final url = ScotlandSnowMap.windyEmbedUrl(layer);
+    final html = ScotlandSnowMap.windyWrapperHtml(layer);
     if (_webController == null) {
       _webController = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(AppTheme.abyssBg)
-        ..loadRequest(Uri.parse(url));
+        ..loadHtmlString(html, baseUrl: 'https://scotsnow.app/');
       _loadedWebLayer = layer;
     } else if (_loadedWebLayer != layer) {
-      _webController!.loadRequest(Uri.parse(url));
+      _webController!.loadHtmlString(html, baseUrl: 'https://scotsnow.app/');
       _loadedWebLayer = layer;
     }
   }
@@ -98,7 +111,7 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
         ? const LatLng(56.92, -4.15)
         : const LatLng(55.45, -3.15);
     final mapZoom = widget.selectedCategory == HillCategory.scottishBig5
-        ? 7.2
+        ? 7.3
         : 6.2;
 
     if (_layer != SnowMapLayer.pins) {
@@ -114,9 +127,71 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
           border: Border.all(color: border, width: 1),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Stack(
+        child: Column(
           children: [
-            Positioned.fill(
+            // Strict top bar above WebView so it never covers Windy's layer drawer
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface,
+                border: Border(bottom: BorderSide(color: border, width: 1)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InstrumentSegmentedBar<SnowMapLayer>(
+                      dense: true,
+                      segments: SnowMapLayer.values
+                          .map(
+                            (l) => InstrumentSegment(value: l, label: l.label),
+                          )
+                          .toList(),
+                      selected: _layer,
+                      onSelected: (l) {
+                        setState(() => _layer = l);
+                        widget.onLayerChanged?.call(l);
+                      },
+                    ),
+                  ),
+                  if (widget.onLaunch3D != null) ...[
+                    const SizedBox(width: 8),
+                    Material(
+                      color: colors.primary.withValues(alpha: 0.14),
+                      borderRadius:
+                          BorderRadius.circular(AppTheme.controlRadius),
+                      child: InkWell(
+                        onTap: widget.onLaunch3D,
+                        borderRadius:
+                            BorderRadius.circular(AppTheme.controlRadius),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.controlRadius),
+                            border: Border.all(
+                              color: colors.primary.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Text(
+                            '3D Snow',
+                            style: AppTheme.bodyStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            // Unobstructed middle map / WebView
+            Expanded(
               child: _layer == SnowMapLayer.pins
                   ? FlutterMap(
                       key: ValueKey('snow_pins_${widget.selectedCategory.name}'),
@@ -138,14 +213,24 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
                             final slopes = item.forecast?.slopesCurrent;
                             final gust = slopes?.gustMph ?? slopes?.windMph;
                             final dir = slopes?.windDirectionDeg;
-                            final shortName = item.hill.name.split(' ').first;
+                            final shortName = item.hill.id == 'lecht'
+                                ? 'Lecht'
+                                : item.hill.name.split(' ').first;
+                            // De-overlap Cairngorm & The Lecht on 360px screens
+                            final Alignment pinAlign =
+                                switch (item.hill.id) {
+                              'cairngorm' => Alignment.centerRight,
+                              'lecht' => Alignment.centerLeft,
+                              _ => Alignment.center,
+                            };
                             return Marker(
                               point: LatLng(
                                 item.hill.latitude,
                                 item.hill.longitude,
                               ),
-                              width: 118,
-                              height: 54,
+                              width: 108,
+                              height: 52,
+                              alignment: pinAlign,
                               child: GestureDetector(
                                 onTap: () =>
                                     context.push('/hills/${item.hill.id}'),
@@ -179,87 +264,45 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
                           ),
                         )),
             ),
-            // Floating top-left Pins | Contours | Wind pill
-            Positioned(
-              top: 10,
-              left: 10,
-              child: Container(
-                width: 230,
-                decoration: BoxDecoration(
-                  color: (isDark
-                          ? AppTheme.abyssBg
-                          : AppTheme.glacialSurface)
-                      .withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-                child: InstrumentSegmentedBar<SnowMapLayer>(
-                  dense: true,
-                  segments: SnowMapLayer.values
-                      .map(
-                        (l) => InstrumentSegment(value: l, label: l.label),
-                      )
-                      .toList(),
-                  selected: _layer,
-                  onSelected: (l) => setState(() => _layer = l),
-                ),
+            // Strict bottom footer strip below WebView so it never slices Windy controls
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface,
+                border: Border(top: BorderSide(color: border, width: 1)),
               ),
-            ),
-            // Bottom frosted summary strip
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
-                ),
-                decoration: BoxDecoration(
-                  color: (isDark
-                          ? AppTheme.abyssBg
-                          : AppTheme.glacialSurface)
-                      .withValues(alpha: 0.92),
-                  border: Border(top: BorderSide(color: border, width: 1)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _layer == SnowMapLayer.pins
-                            ? 'UKMO / ECMWF / GFS Consensus • Tap pin for detail'
-                            : 'Windy ECMWF ${_layer.label} • Scottish Highlands',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.bodyStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: colors.onSurfaceVariant,
-                        ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _layer == SnowMapLayer.pins
+                          ? 'UKMO / ECMWF / GFS Consensus • Tap pin for detail'
+                          : 'Windy ECMWF ${_layer.label} • Scottish Highlands',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.bodyStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () => ExternalLauncher.openUrl(
-                        context,
-                        ScotlandSnowMap.windyLiveUrl,
-                      ),
-                      child: Text(
-                        'Windy Live ↗',
-                        style: AppTheme.bodyStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: colors.primary,
-                        ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () => ExternalLauncher.openUrl(
+                      context,
+                      ScotlandSnowMap.windyLiveUrl,
+                    ),
+                    child: Text(
+                      'Windy Live ↗',
+                      style: AppTheme.bodyStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: colors.primary,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],

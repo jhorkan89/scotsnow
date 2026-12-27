@@ -393,6 +393,10 @@ class _CoverageTabState extends State<_CoverageTab> {
             ),
           ],
         ),
+        if (live != null && live.effectiveOpsNote.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _OpsNoteBanner(live: live, isDark: isDark),
+        ],
         const SizedBox(height: 12),
 
         // Interactive Trail Map Card
@@ -725,6 +729,11 @@ class _CoverageTabState extends State<_CoverageTab> {
             ),
           ),
         ],
+        const SizedBox(height: 10),
+        _FreshnessCaption(
+          sourceLabel: 'Resort / Open-Meteo',
+          updatedAt: live?.fetchedAt ?? widget.summary.forecast?.fetchedAt,
+        ),
       ],
     );
   }
@@ -917,6 +926,13 @@ class _ForecastModelsTab extends StatelessWidget {
           _buildConditionsStrip(context, hill, surface, light),
           const SizedBox(height: 12),
         ],
+        if (live != null && live.effectiveOpsNote.isNotEmpty) ...[
+          _OpsNoteBanner(
+            live: live,
+            isDark: Theme.of(context).brightness == Brightness.dark,
+          ),
+          const SizedBox(height: 12),
+        ],
         if (outlook != null) ...[
           _BestDayCard(
             outlook: outlook,
@@ -1013,7 +1029,12 @@ class _ForecastModelsTab extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         _SevenDaySnowCard(forecast: fc, hill: hill),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
+        _FreshnessCaption(
+          sourceLabel: 'Resort / Open-Meteo',
+          updatedAt: live?.fetchedAt ?? fc.fetchedAt,
+        ),
+        const SizedBox(height: 6),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
@@ -1177,6 +1198,24 @@ class _SevenDaySnowCardState extends State<_SevenDaySnowCard> {
               ),
             ],
           ),
+          if (HillForecast.hasWindScourRisk(
+            snowCm: fc.consensus7dSnowCm,
+            gustMph: fc.daily
+                .map((d) => d.slopesMaxGustMph ?? 0.0)
+                .fold<double>(0.0, math.max),
+          )) ...[
+            const SizedBox(height: 6),
+            Text(
+              '● Wind-Scour Risk (heavy snow + ≥35 mph gusts)',
+              style: AppTheme.telemetryStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.amberSemantic(
+                  Theme.of(context).brightness == Brightness.dark,
+                ),
+              ),
+            ),
+          ],
           if (_showModelSplit) ...[
             const SizedBox(height: 8),
             const Wrap(
@@ -1479,25 +1518,64 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                 ),
               ),
               const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: InstrumentActionButton(
-                  icon: widget.viewModel.isOffline
-                      ? Icons.signal_wifi_off_rounded
-                      : Icons.open_in_new_rounded,
-                  label: widget.viewModel.isOffline
-                      ? 'Road & Gate Feed • Requires signal'
-                      : (hill.roadAccess.trafficUrl.contains('traffic.gov.scot')
-                          ? 'Traffic Scotland Cameras ↗'
-                          : 'Check Live Road & Gate Feed ↗'),
-                  onPressed: widget.viewModel.isOffline
-                      ? null
-                      : () => ExternalLauncher.openUrl(
-                            context,
-                            hill.roadAccess.trafficUrl,
-                          ),
+              if (hill.id == 'glenshee')
+                Row(
+                  children: [
+                    Expanded(
+                      child: InstrumentActionButton(
+                        icon: widget.viewModel.isOffline
+                            ? Icons.signal_wifi_off_rounded
+                            : Icons.open_in_new_rounded,
+                        label: widget.viewModel.isOffline
+                            ? 'Requires signal'
+                            : 'Traffic Scotland ↗',
+                        onPressed: widget.viewModel.isOffline
+                            ? null
+                            : () => ExternalLauncher.openUrl(
+                                  context,
+                                  hill.roadAccess.trafficUrl,
+                                ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: InstrumentActionButton(
+                        icon: widget.viewModel.isOffline
+                            ? Icons.signal_wifi_off_rounded
+                            : Icons.traffic,
+                        label: widget.viewModel.isOffline
+                            ? 'Requires signal'
+                            : 'A93 Snowroads ↗',
+                        onPressed: widget.viewModel.isOffline
+                            ? null
+                            : () => ExternalLauncher.openUrl(
+                                  context,
+                                  'https://www.ski-glenshee.co.uk/Snowroad-webcams',
+                                ),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                SizedBox(
+                  width: double.infinity,
+                  child: InstrumentActionButton(
+                    icon: widget.viewModel.isOffline
+                        ? Icons.signal_wifi_off_rounded
+                        : Icons.open_in_new_rounded,
+                    label: widget.viewModel.isOffline
+                        ? 'Road & Gate Feed • Requires signal'
+                        : (hill.roadAccess.trafficUrl.contains('traffic.gov.scot')
+                            ? 'Traffic Scotland Cameras ↗'
+                            : 'Check Live Road & Gate Feed ↗'),
+                    onPressed: widget.viewModel.isOffline
+                        ? null
+                        : () => ExternalLauncher.openUrl(
+                              context,
+                              hill.roadAccess.trafficUrl,
+                            ),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -1583,6 +1661,11 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
             ),
           ...List.generate(hill.webcams.length, (camIndex) {
             final cam = hill.webcams[camIndex];
+            if (hill.id == 'glenshee' &&
+                cam.isRoadCam &&
+                cam.imageUrl == null) {
+              return const SizedBox.shrink();
+            }
             final camKey = _camKey(camIndex, cam);
             final snap = _snapshots[camKey];
             final canCompare = snap != null && snap.canCompare;
@@ -3196,6 +3279,114 @@ class _ScottishIntelligenceStrip {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _OpsNoteBanner extends StatelessWidget {
+  const _OpsNoteBanner({required this.live, required this.isDark});
+
+  final ResortLiftStatus live;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = (live.isWindHold || live.staleWarning)
+        ? AppTheme.amberSemantic(isDark)
+        : Theme.of(context).colorScheme.primary;
+    return InstrumentAccentCallout(
+      accentColor: accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                live.isWindHold
+                    ? Icons.air_rounded
+                    : Icons.campaign_outlined,
+                size: 15,
+                color: accent,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  live.isWindHold ? 'Resort Wind Hold Update' : 'Resort Ops Note',
+                  style: AppTheme.displayStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
+                ),
+              ),
+              if (live.baseFacilityOpen && live.baseFacilityNote.isNotEmpty)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.emeraldOpen.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    live.baseFacilityNote,
+                    style: AppTheme.telemetryStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.emeraldSemantic(isDark),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            live.effectiveOpsNote,
+            style: AppTheme.bodyStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FreshnessCaption extends StatelessWidget {
+  const _FreshnessCaption({
+    required this.sourceLabel,
+    required this.updatedAt,
+  });
+
+  final String sourceLabel;
+  final DateTime? updatedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final String ageText;
+    if (updatedAt == null) {
+      ageText = 'Cached';
+    } else {
+      final diff = DateTime.now().difference(updatedAt!.toLocal());
+      if (diff.inMinutes < 1) {
+        ageText = 'Updated just now';
+      } else if (diff.inMinutes < 60) {
+        ageText = 'Updated ${diff.inMinutes}m ago';
+      } else if (diff.inHours < 24) {
+        ageText = 'Updated ${diff.inHours}h ago';
+      } else {
+        ageText = 'Updated ${diff.inDays}d ago';
+      }
+    }
+    return Text(
+      'Source: $sourceLabel • $ageText',
+      textAlign: TextAlign.center,
+      style: AppTheme.telemetryStyle(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w600,
+        color: colors.onSurfaceVariant,
       ),
     );
   }

@@ -57,6 +57,8 @@ class HomeWidgetService {
     required List<SkiHill> hills,
     required HillAlertPrefs Function(String hillId) getPrefs,
     CustomHillAlertRule Function(String hillId)? getCustomRule,
+    int Function(String hillId)? getLiftsOpen,
+    double? Function(String hillId)? getModelSnowDepthCm,
     List<WatchedWeekend> watchedWeekends = const [],
     bool globalAlertsEnabled = true,
     bool quietHoursEnabled = true,
@@ -82,6 +84,8 @@ class HomeWidgetService {
           'minSnow72hCm': custom.minSnow72hCm,
           'maxGustMph': custom.maxGustMph,
           'onlyGoodSurface': custom.onlyGoodSurface,
+          'liftsOpen': getLiftsOpen?.call(hill.id) ?? -1,
+          'modelSnowDepthCm': getModelSnowDepthCm?.call(hill.id) ?? -1.0,
         });
       }
     }
@@ -138,6 +142,8 @@ class HomeWidgetService {
     required List<SkiHill> hills,
     required HillAlertPrefs Function(String hillId) getPrefs,
     CustomHillAlertRule Function(String hillId)? getCustomRule,
+    int Function(String hillId)? getLiftsOpen,
+    double? Function(String hillId)? getModelSnowDepthCm,
     List<WatchedWeekend> watchedWeekends = const [],
     bool globalAlertsEnabled = true,
     bool quietHoursEnabled = true,
@@ -149,6 +155,8 @@ class HomeWidgetService {
         hills: hills,
         getPrefs: getPrefs,
         getCustomRule: getCustomRule,
+        getLiftsOpen: getLiftsOpen,
+        getModelSnowDepthCm: getModelSnowDepthCm,
         watchedWeekends: watchedWeekends,
         globalAlertsEnabled: globalAlertsEnabled,
         quietHoursEnabled: quietHoursEnabled,

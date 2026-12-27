@@ -204,7 +204,7 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                     "?latitude=${lats.joinToString(",")}" +
                     "&longitude=${lons.joinToString(",")}" +
                     "&elevation=${elevs.joinToString(",")}" +
-                    "&hourly=temperature_2m,snowfall,wind_gusts_10m,freezing_level_height" +
+                    "&hourly=temperature_2m,snowfall,wind_gusts_10m,freezing_level_height,snow_depth" +
                     "&models=ukmo_seamless,gfs_seamless" +
                     "&forecast_days=3&wind_speed_unit=mph&timezone=Europe%2FLondon"
 
@@ -251,6 +251,15 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                     ?: hourly.optJSONArray("wind_gusts_10m_gfs_seamless")
                 val frz = hourly.optJSONArray("freezing_level_height_ukmo_seamless")
                     ?: hourly.optJSONArray("freezing_level_height_gfs_seamless")
+                val depths = hourly.optJSONArray("snow_depth_ukmo_seamless")
+                    ?: hourly.optJSONArray("snow_depth_gfs_seamless")
+                val liftsOpen = r.optInt("liftsOpen", -1)
+                val cachedDepthCm = r.optDouble("modelSnowDepthCm", -1.0)
+                val liveDepthCm = if (depths != null && depths.length() > 0 && !depths.isNull(0)) {
+                    depths.optDouble(0, -1.0) * 100.0
+                } else {
+                    cachedDepthCm
+                }
 
                 var snow72 = 0.0
                 if (snow != null) {
@@ -304,7 +313,12 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                     }
                 }
 
-                if (watchWindow && gustNow < 35.0 && frzNow <= summitElev) {
+                val hasViableSnowOrLifts =
+                    liftsOpen > 0 || (liveDepthCm >= 3.0)
+                if (watchWindow &&
+                    gustNow < 35.0 &&
+                    frzNow <= summitElev &&
+                    hasViableSnowOrLifts) {
                     val sentKey = "sent_window_${hillId}_$todayKey"
                     if (!prefs.getBoolean(sentKey, false)) {
                         showNotification(
@@ -362,7 +376,7 @@ class ScotSnowAlertReceiver : BroadcastReceiver() {
                     "?latitude=${lats.joinToString(",")}" +
                     "&longitude=${lons.joinToString(",")}" +
                     "&elevation=${elevs.joinToString(",")}" +
-                    "&hourly=temperature_2m,snowfall,wind_gusts_10m,freezing_level_height" +
+                    "&hourly=temperature_2m,snowfall,wind_gusts_10m,freezing_level_height,snow_depth" +
                     "&models=ukmo_seamless,ecmwf_ifs025,gfs_seamless" +
                     "&forecast_days=14&wind_speed_unit=mph&timezone=Europe%2FLondon"
 

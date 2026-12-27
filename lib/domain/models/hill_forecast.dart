@@ -160,7 +160,7 @@ class RecentSnowTrend {
 enum SnowModelAgreement {
   trace('Light / Trace'),
   agree('Models Agree'),
-  spread('Model Spread');
+  spread('Models Split');
 
   const SnowModelAgreement(this.label);
 
@@ -777,6 +777,14 @@ class HillForecast {
     return values.reduce(math.max) - values.reduce(math.min);
   }
 
+  /// True when significant snowfall (> 10 cm) coincides with strong gusts (>= 35 mph).
+  static bool hasWindScourRisk({
+    required double snowCm,
+    required double? gustMph,
+  }) {
+    return snowCm > 10.0 && gustMph != null && gustMph >= 35.0;
+  }
+
   /// Window-aware 3-state model snowfall agreement (`trace` / `agree` / `spread`).
   SnowModelAgreement snowAgreementFor(
     double Function(ModelSnowTotals) selector,
@@ -787,7 +795,11 @@ class HillForecast {
     if (maxVal < 3.0) return SnowModelAgreement.trace;
     if (models.length < 2) return SnowModelAgreement.agree;
     final minVal = values.reduce(math.min);
-    if (minVal >= 5.0 || (maxVal - minVal) <= maxVal * 0.4) {
+    final spread = maxVal - minVal;
+    if (spread > 8.0 && spread > maxVal * 0.40) {
+      return SnowModelAgreement.spread;
+    }
+    if (minVal >= 5.0 || spread <= maxVal * 0.40) {
       return SnowModelAgreement.agree;
     }
     return SnowModelAgreement.spread;

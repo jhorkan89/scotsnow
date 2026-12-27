@@ -822,6 +822,9 @@ class AppStateViewModel extends ChangeNotifier {
       hills: _hills,
       getPrefs: _preferencesService.getHillAlerts,
       getCustomRule: _preferencesService.getCustomAlertRule,
+      getLiftsOpen: (id) =>
+          liveLiftStatusFor(id)?.liftsOpen ?? _coverageByHill[id]?.liftsOpen ?? -1,
+      getModelSnowDepthCm: (id) => _forecastsByHill[id]?.modelSnowDepthCm,
       watchedWeekends: _watchedWeekends,
       globalAlertsEnabled: globalAlertsEnabled,
       quietHoursEnabled: quietHoursEnabled,
