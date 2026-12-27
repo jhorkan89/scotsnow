@@ -1,40 +1,185 @@
 {
-  "updatedAt": "2026-12-27T12:44:13Z",
+  "updatedAt": "2026-12-27T13:37:59Z",
+  "snowGates": {
+    "A82 Glencoe": "Open",
+    "A82 Tyndrum": "Open",
+    "A68 Soutra Mains Farm": "Open",
+    "A68 Oxton": "Open",
+    "A93 Spittal of Glenshee": "Open",
+    "A93 Braemar at caravan park": "Open",
+    "A939 Cock Bridge": "Open",
+    "A939 Bridge of Leachd - miles South of Tomintoul": "Open",
+    "A9 Helmsdale": "Open",
+    "A9 Newtonmore": "Open",
+    "A9 Dalwhinnie": "Open",
+    "A9 Blair Atholl": "Open",
+    "A899 Catlodge": "Open",
+    "A835 Braemore": "Open",
+    "A835 Aultguish Inn": "Open",
+    "A96 Glens of Foudland": "Open",
+    "A82 Bridge of Orchy": "Open",
+    "A899 Dalwhinnie Distillery": "Open",
+    "A9 Berriedale Braes": "Open"
+  },
   "resorts": {
     "cairngorm": {
-      "liftsOpen": 0,
-      "liftsTotal": 11,
-      "runsOpen": 0,
-      "status": "Closed",
-      "note": ""
+      "liftsOpen": 2,
+      "liftsTotal": 13,
+      "runsOpen": 1,
+      "status": "Partial",
+      "opsNote": "The wind is starting to pick up a bit, especially at the top of the mountain. We have unfortunately had to cancel the remainder of our tubing slide sessions and will not be able to run floodlit snows\u2026",
+      "note": "The wind is starting to pick up a bit, especially at the top of the mountain. We have unfortunately had to cancel the remainder of our tubing slide sessions and will not be able to run floodlit snows\u2026",
+      "fetchedAt": "2026-12-27T13:37:59Z",
+      "baseFacilityOpen": false,
+      "baseFacilityNote": "",
+      "liftStatuses": {
+        "Cairngorm Mountain Railway": "Open",
+        "Snowbadger Magic Carpet 1": "Open",
+        "Snowbadger Magic Carpet 2": "Closed",
+        "Fiacaill Ridge Poma": "Closed",
+        "Daylodge Poma": "Closed",
+        "Sunkid Tow": "Closed",
+        "Coire Cas T-Bar": "Closed",
+        "M1 Poma": "Closed",
+        "Ptarmigan Tow": "Closed",
+        "Ciste T-Bar": "Closed",
+        "Polar Express Trainer Lift": "Closed",
+        "West Wall Poma": "Closed",
+        "Car Park T-Bar": "Closed"
+      },
+      "parsedRowCount": 13,
+      "staleWarning": false,
+      "roadGateStatus": "open",
+      "roadGates": [
+        "A9 Dalwhinnie: Open",
+        "A9 Newtonmore: Open",
+        "A9 Blair Atholl: Open"
+      ]
     },
     "glenshee": {
-      "liftsOpen": 0,
+      "liftsOpen": 2,
       "liftsTotal": 22,
       "runsOpen": 0,
-      "status": "Closed",
-      "note": ""
+      "status": "Partial",
+      "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
+      "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
+      "fetchedAt": "2026-12-27T13:37:59Z",
+      "baseFacilityOpen": false,
+      "baseFacilityNote": "",
+      "liftStatuses": {
+        "Cairnwell Chairlift": "Closed",
+        "Claybokie Poma": "Closed",
+        "Cairnwell T-Bar": "Closed",
+        "Butchart\u2019s Access Poma": "Closed",
+        "Butchart\u2019s T-Bar": "Closed",
+        "Carn Aosda T-Bar": "Closed",
+        "Plastic Slope Poma": "Closed",
+        "Dink Dink Poma": "Open",
+        "Nursery Rope Tow": "Open",
+        "Baddoch Chairlift": "Closed",
+        "Sunnyside Poma 1": "Closed",
+        "Sunnyside Poma 2": "Closed",
+        "Sunnyside Chairlift": "Closed",
+        "Cluny Poma 1": "Closed",
+        "Cluny Poma 2": "Closed",
+        "Tom Dearg Poma": "Closed",
+        "Beag Poma": "Closed",
+        "Meall Odhar Poma": "Closed",
+        "Caenlochan Poma": "Closed",
+        "Coire Fionn Poma 1": "Closed",
+        "Coire Fionn Poma 2": "Closed",
+        "Glas Maol Poma": "Closed"
+      },
+      "parsedRowCount": 22,
+      "staleWarning": false,
+      "roadGateStatus": "open",
+      "roadGates": [
+        "A93 Spittal of Glenshee: Open",
+        "A93 Braemar at caravan park: Open"
+      ]
     },
     "glencoe": {
       "liftsOpen": 0,
       "liftsTotal": 8,
       "runsOpen": 0,
-      "status": "Closed",
-      "note": ""
+      "status": "Wind Hold",
+      "opsNote": "Sunday 27th Dec, chairlift closed today due to high winds.",
+      "note": "Sunday 27th Dec, chairlift closed today due to high winds.",
+      "fetchedAt": "2026-12-27T13:37:59Z",
+      "baseFacilityOpen": false,
+      "baseFacilityNote": "",
+      "liftStatuses": {
+        "Access Chairlift": "Closed",
+        "Cliffhanger Chairlift": "Closed",
+        "Coire Pollach Tow": "Closed",
+        "Main Basin T-Bar": "Closed",
+        "Plateau Poma": "Closed",
+        "Rannoch Button Tow": "Closed",
+        "Rannoch Triple Chair": "Closed",
+        "Wall T-Bar": "Closed"
+      },
+      "parsedRowCount": 8,
+      "staleWarning": false,
+      "roadGateStatus": "open",
+      "roadGates": [
+        "A82 Glencoe: Open",
+        "A82 Tyndrum: Open",
+        "A82 Bridge of Orchy: Open"
+      ]
     },
     "nevis_range": {
       "liftsOpen": 0,
       "liftsTotal": 12,
       "runsOpen": 0,
-      "status": "Closed",
-      "note": ""
+      "status": "Wind Hold",
+      "opsNote": "Sunday 27th December Our Mountain Gondola is CLOSED due to high winds. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
+      "note": "Sunday 27th December Our Mountain Gondola is CLOSED due to high winds. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
+      "fetchedAt": "2026-12-27T13:37:59Z",
+      "baseFacilityOpen": false,
+      "baseFacilityNote": "",
+      "liftStatuses": {
+        "Mountain Gondola": "Closed"
+      },
+      "parsedRowCount": 1,
+      "staleWarning": false,
+      "roadGateStatus": "open",
+      "roadGates": [
+        "A82 Glencoe: Open",
+        "A82 Tyndrum: Open",
+        "A82 Bridge of Orchy: Open"
+      ]
     },
     "lecht": {
-      "liftsOpen": 0,
-      "liftsTotal": 14,
-      "runsOpen": 0,
-      "status": "Closed",
-      "note": ""
+      "liftsOpen": 1,
+      "liftsTotal": 12,
+      "runsOpen": 1,
+      "status": "Partial",
+      "opsNote": "Factory is continuing to produce snow onto our wren beginner slope",
+      "note": "Factory is continuing to produce snow onto our wren beginner slope",
+      "fetchedAt": "2026-12-27T13:37:59Z",
+      "baseFacilityOpen": true,
+      "baseFacilityNote": "Snow-factory beginner slope operating",
+      "liftStatuses": {
+        "Eagle T-Bar": "Closed",
+        "Eaglet / Eagle 2 Poma": "Closed",
+        "Osprey Poma": "Closed",
+        "Grouse Poma": "Closed",
+        "Robin Magic Carpet": "Closed",
+        "Wren Magic Carpet": "Open",
+        "Snowy Owl Triple Chairlift": "Closed",
+        "Penguin Magic Carpet": "Closed",
+        "Kestrel Poma": "Closed",
+        "Falcon T-Bar": "Closed",
+        "Harrier Poma": "Closed",
+        "Buzzard Poma": "Closed"
+      },
+      "parsedRowCount": 12,
+      "staleWarning": false,
+      "roadGateStatus": "open",
+      "roadGates": [
+        "A939 Cock Bridge: Open",
+        "A939 Bridge of Leachd - miles South of Tomintoul: Open"
+      ]
     }
   }
 }
