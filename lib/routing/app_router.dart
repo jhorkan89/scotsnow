@@ -123,8 +123,29 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
 
   late final PageController _pageController;
   late int _currentIndex;
-  bool _isProgrammaticJump = false;
+  int _programmaticJumpToken = 0;
   bool _snowMapExpanded = false;
+
+  static String _routeForTab(int index) {
+    switch (index) {
+      case 1:
+        return '/hills?tab=1';
+      case 2:
+        return '/hills?tab=2';
+      default:
+        return '/hills';
+    }
+  }
+
+  void _syncRouteForTab(int index) {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    final target = _routeForTab(index);
+    final current = router.routeInformationProvider.value.uri.toString();
+    if (current != target) {
+      router.go(target);
+    }
+  }
 
   @override
   void initState() {
@@ -139,8 +160,15 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
     if (widget.initialTab != oldWidget.initialTab &&
         widget.initialTab != _currentIndex) {
       _currentIndex = widget.initialTab;
+      if (_currentIndex != 1) {
+        _snowMapExpanded = false;
+      }
       if (_pageController.hasClients) {
+        final token = ++_programmaticJumpToken;
         _pageController.jumpToPage(widget.initialTab);
+        if (_programmaticJumpToken == token) {
+          _programmaticJumpToken = 0;
+        }
       }
     }
   }
@@ -152,28 +180,42 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
   }
 
   void _onPageChanged(int index) {
+    if (_programmaticJumpToken != 0) return;
     if (_currentIndex != index) {
-      setState(() => _currentIndex = index);
-      if (!_isProgrammaticJump) {
-        HapticFeedback.selectionClick();
-      }
+      setState(() {
+        _currentIndex = index;
+        if (index != 1) {
+          _snowMapExpanded = false;
+        }
+      });
+      HapticFeedback.selectionClick();
+      _syncRouteForTab(index);
     }
   }
 
   Future<void> _onTapTab(int index) async {
     if (index == _currentIndex) return;
     HapticFeedback.selectionClick();
+    final token = ++_programmaticJumpToken;
     setState(() {
       _currentIndex = index;
-      _isProgrammaticJump = true;
+      if (index != 1) {
+        _snowMapExpanded = false;
+      }
     });
-    await _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
-    );
-    if (mounted) {
-      _isProgrammaticJump = false;
+    _syncRouteForTab(index);
+    try {
+      if (_pageController.hasClients) {
+        await _pageController.animateToPage(
+          index,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    } finally {
+      if (mounted && _programmaticJumpToken == token) {
+        _programmaticJumpToken = 0;
+      }
     }
   }
 
@@ -185,8 +227,9 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
+        final isMapFullWidth = _currentIndex == 1 && _snowMapExpanded;
         return DesktopResponsiveFrame(
-          fullWidth: _currentIndex == 1 && _snowMapExpanded,
+          fullWidth: isMapFullWidth,
           child: Scaffold(
           extendBody: false,
           body: Column(
@@ -201,6 +244,9 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
                   removeTop: widget.viewModel.isSimulating,
                   child: PageView(
                     controller: _pageController,
+                    physics: isMapFullWidth
+                        ? const NeverScrollableScrollPhysics()
+                        : null,
                     onPageChanged: _onPageChanged,
                     children: [
                       _KeepAlivePage(
@@ -209,9 +255,11 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
                       _KeepAlivePage(
                         child: SnowTrackerScreen(
                           viewModel: widget.viewModel,
+                          isActiveTab: _currentIndex == 1,
                           onFullWidthMapChanged: (expanded) {
-                            if (_snowMapExpanded != expanded) {
-                              setState(() => _snowMapExpanded = expanded);
+                            final effective = _currentIndex == 1 && expanded;
+                            if (_snowMapExpanded != effective) {
+                              setState(() => _snowMapExpanded = effective);
                             }
                           },
                         ),

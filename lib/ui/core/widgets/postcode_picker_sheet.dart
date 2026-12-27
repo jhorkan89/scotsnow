@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/travel_origin.dart';
@@ -16,9 +15,7 @@ Future<void> showPostcodePickerSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    constraints: kIsWeb
-        ? const BoxConstraints(maxWidth: DesktopResponsiveFrame.standardMaxWidth)
-        : null,
+    constraints: DesktopResponsiveFrame.modalSheetConstraints,
     builder: (sheetCtx) => _PostcodePickerSheet(viewModel: viewModel),
   );
 }

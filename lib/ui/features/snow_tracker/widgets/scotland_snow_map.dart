@@ -258,7 +258,7 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
                                 item.hill.longitude,
                               ),
                               width: 108,
-                              height: 52,
+                              height: 58,
                               alignment: pinAlign,
                               child: GestureDetector(
                                 onTap: () =>

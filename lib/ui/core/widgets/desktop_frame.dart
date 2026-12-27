@@ -17,45 +17,58 @@ class DesktopResponsiveFrame extends StatelessWidget {
   static const double desktopBreakpoint = 640.0;
   static const double standardMaxWidth = 600.0;
 
+  @visibleForTesting
+  static bool debugForceDesktopFrame = false;
+
+  static BoxConstraints? get modalSheetConstraints =>
+      (kIsWeb || debugForceDesktopFrame)
+          ? const BoxConstraints(maxWidth: standardMaxWidth)
+          : null;
+
   final Widget child;
   final bool fullWidth;
   final bool forceDesktopFrame;
 
   @override
   Widget build(BuildContext context) {
-    if ((!kIsWeb && !forceDesktopFrame) || fullWidth) {
+    if (!kIsWeb && !forceDesktopFrame && !debugForceDesktopFrame) {
       return child;
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final outerBg = isDark ? AppTheme.abyssBg : AppTheme.glacialBg;
+    final border =
+        isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < desktopBreakpoint) {
-          return child;
-        }
-
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final outerBg = isDark ? AppTheme.abyssBg : AppTheme.glacialBg;
-        final border =
-            isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
+        final constrain =
+            !fullWidth && constraints.maxWidth >= desktopBreakpoint;
 
         return ColoredBox(
           color: outerBg,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: standardMaxWidth),
+              constraints: BoxConstraints(
+                maxWidth: constrain ? standardMaxWidth : double.infinity,
+              ),
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.symmetric(
-                    vertical: BorderSide(color: border, width: 1),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
-                      blurRadius: 24,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
+                decoration: constrain
+                    ? BoxDecoration(
+                        border: Border.symmetric(
+                          vertical: BorderSide(color: border, width: 1),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.35 : 0.08,
+                            ),
+                            blurRadius: 24,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      )
+                    : const BoxDecoration(),
                 child: ClipRect(child: child),
               ),
             ),

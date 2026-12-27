@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,9 +23,7 @@ Future<void> showTripSheetModal({
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    constraints: kIsWeb
-        ? const BoxConstraints(maxWidth: DesktopResponsiveFrame.standardMaxWidth)
-        : null,
+    constraints: DesktopResponsiveFrame.modalSheetConstraints,
     builder: (_) => _TripSheetModal(
       viewModel: viewModel,
       evaluation: evaluation,

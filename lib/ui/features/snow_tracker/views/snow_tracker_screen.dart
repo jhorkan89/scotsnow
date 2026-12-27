@@ -32,10 +32,12 @@ class SnowTrackerScreen extends StatefulWidget {
   const SnowTrackerScreen({
     super.key,
     required this.viewModel,
+    this.isActiveTab = true,
     this.onFullWidthMapChanged,
   });
 
   final AppStateViewModel viewModel;
+  final bool isActiveTab;
   final ValueChanged<bool>? onFullWidthMapChanged;
 
   /// Filters out elapsed past calendar days (e.g., yesterday after midnight).
@@ -82,6 +84,15 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
   String? _expandedHillId;
 
   @override
+  void didUpdateWidget(covariant SnowTrackerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isActiveTab && !widget.isActiveTab && _showMap) {
+      _showMap = false;
+      _mapLayer = SnowMapLayer.pins;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -114,8 +125,13 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                     ],
                     selected: _showMap,
                     onSelected: (v) {
-                      setState(() => _showMap = v);
-                      widget.onFullWidthMapChanged?.call(v);
+                      setState(() {
+                        _showMap = v;
+                        if (!v) _mapLayer = SnowMapLayer.pins;
+                      });
+                      if (widget.isActiveTab) {
+                        widget.onFullWidthMapChanged?.call(v);
+                      }
                     },
                   ),
                 ),
