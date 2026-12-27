@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.css" />
   <style>
     :root {
-      --hud-bg: rgba(237, 241, 246, 0.90);
-      --hud-surface-hi: rgba(225, 232, 240, 0.94);
+      --hud-bg: rgba(237, 241, 246, 0.91);
+      --hud-surface-hi: rgba(225, 232, 240, 0.95);
       --hud-border: #C0CDD9;
       --hud-ink: #16222E;
       --hud-muted: #4B5C6B;
@@ -16,8 +16,8 @@
       --hud-accent-fg: #FFFFFF;
     }
     body.dark {
-      --hud-bg: rgba(17, 28, 39, 0.90);
-      --hud-surface-hi: rgba(24, 39, 54, 0.94);
+      --hud-bg: rgba(17, 28, 39, 0.91);
+      --hud-surface-hi: rgba(24, 39, 54, 0.95);
       --hud-border: #25384B;
       --hud-ink: #F4F8FB;
       --hud-muted: #96ACBE;
@@ -33,7 +33,6 @@
     }
     #map { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-    /* Non-blocking HUD wrapper: pointer-events: none everywhere except interactive controls */
     .hud-layer {
       position: absolute; inset: 0;
       pointer-events: none;
@@ -45,10 +44,8 @@
       position: absolute;
       top: calc(10px + env(safe-area-inset-top, 0px));
       left: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      max-width: calc(100vw - 72px);
+      display: flex; align-items: center; gap: 6px;
+      max-width: calc(100vw - 118px);
       z-index: 40;
     }
     body.inline-mode .top-left-bar { max-width: calc(100vw - 70px); }
@@ -61,11 +58,9 @@
       border: 1px solid var(--hud-border);
       color: var(--hud-ink);
       border-radius: 8px;
-      height: 36px;
-      padding: 0 10px;
+      height: 36px; padding: 0 10px;
       font-size: 12px; font-weight: 700;
-      cursor: pointer;
-      user-select: none;
+      cursor: pointer; user-select: none;
       box-shadow: 0 2px 8px rgba(0,0,0,0.18);
     }
     .hud-btn.active {
@@ -77,27 +72,20 @@
     body.inline-mode #btn-back { display: none; }
 
     .resort-select-wrap { position: relative; min-width: 0; }
-    #resort-trigger {
-      max-width: 100%;
-      gap: 6px;
-    }
+    #resort-trigger { max-width: 100%; gap: 6px; }
     #resort-trigger-label {
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      max-width: 170px;
+      max-width: 155px;
     }
     #resort-menu {
-      position: absolute;
-      top: 42px; left: 0;
-      min-width: 196px;
+      position: absolute; top: 42px; left: 0; min-width: 196px;
       background: var(--hud-bg);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--hud-border);
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.28);
-      overflow: hidden;
-      display: none;
-      z-index: 45;
+      overflow: hidden; display: none; z-index: 45;
     }
     #resort-menu.open { display: block; }
     .resort-opt {
@@ -105,8 +93,7 @@
       width: 100%; padding: 9px 12px; border: 0;
       background: transparent; color: var(--hud-ink);
       font-size: 12.5px; font-weight: 700; text-align: left;
-      cursor: pointer;
-      border-bottom: 1px solid var(--hud-border);
+      cursor: pointer; border-bottom: 1px solid var(--hud-border);
     }
     .resort-opt:last-child { border-bottom: 0; }
     .resort-opt.selected { color: var(--hud-accent); background: var(--hud-surface-hi); }
@@ -115,13 +102,10 @@
       position: absolute;
       top: calc(10px + env(safe-area-inset-top, 0px));
       right: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      display: flex; flex-direction: column; gap: 6px;
       z-index: 30;
     }
 
-    /* Bottom scrubber & metrics card */
     .bottom-hud {
       position: absolute;
       left: 10px; right: 10px;
@@ -131,58 +115,111 @@
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--hud-border);
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 7px 9px;
       box-shadow: 0 4px 14px rgba(0,0,0,0.20);
       z-index: 30;
+      display: flex; flex-direction: column; gap: 5px;
     }
     body.inline-mode .bottom-hud {
       left: 8px; right: 8px; bottom: 8px;
-      padding: 6px 8px;
+      padding: 5px 8px; gap: 4px;
     }
-    .bottom-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+
+    .row-between {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
     }
-    .model-tabs {
+    .seg-group {
       display: inline-flex;
       background: var(--hud-surface-hi);
       border: 1px solid var(--hud-border);
       border-radius: 6px;
-      padding: 2px;
-      gap: 2px;
+      padding: 2px; gap: 2px;
       flex-shrink: 0;
     }
-    .model-tab {
+    .seg-btn {
       border: 0; background: transparent; color: var(--hud-muted);
-      font-size: 10.5px; font-weight: 800;
-      padding: 3px 7px; border-radius: 4px; cursor: pointer;
+      font-size: 10px; font-weight: 800;
+      padding: 3px 6px; border-radius: 4px; cursor: pointer;
+      white-space: nowrap;
     }
-    .model-tab.active {
+    .seg-btn.active {
       background: var(--hud-accent); color: var(--hud-accent-fg);
     }
+    .seg-group.hidden { display: none; }
+
+    .day-jumps {
+      display: flex; align-items: center; gap: 4px;
+      overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .day-jumps::-webkit-scrollbar { display: none; }
+    .day-pill {
+      border: 1px solid var(--hud-border);
+      background: var(--hud-surface-hi);
+      color: var(--hud-muted);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 10px; font-weight: 800;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .day-pill.active {
+      background: var(--hud-accent);
+      color: var(--hud-accent-fg);
+      border-color: var(--hud-accent);
+    }
+    body.inline-mode .day-jumps { display: none; }
+
+    .scrubber-row {
+      display: flex; align-items: center; gap: 7px;
+    }
+    #btn-play {
+      width: 26px; height: 24px; padding: 0; border-radius: 5px;
+      border: 1px solid var(--hud-border);
+      background: var(--hud-surface-hi);
+      color: var(--hud-ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    #btn-play.playing {
+      background: var(--hud-accent); color: var(--hud-accent-fg);
+      border-color: var(--hud-accent);
+    }
+    #time-slider {
+      flex: 1; accent-color: var(--hud-accent); height: 4px; margin: 0; min-width: 60px;
+    }
+    #time-label {
+      font-size: 10px; font-weight: 800; color: var(--hud-ink);
+      min-width: 62px; text-align: right; white-space: nowrap;
+    }
+
     .metrics-text {
-      font-size: 11px; font-weight: 700; color: var(--hud-ink);
+      font-size: 10.5px; font-weight: 700; color: var(--hud-ink);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       text-align: right;
     }
     .sub-metrics {
-      font-size: 10.5px; font-weight: 600; color: var(--hud-muted);
-      margin-top: 4px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 10px; font-weight: 600; color: var(--hud-muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
     }
-    body.inline-mode .sub-metrics { display: none; }
+    .legend-bar {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 9.5px; font-weight: 700; color: var(--hud-muted);
+      padding-top: 2px; border-top: 1px solid var(--hud-border);
+    }
+    .legend-grad {
+      flex: 1; height: 6px; border-radius: 3px;
+      background: linear-gradient(90deg, rgba(224,247,250,0.75), rgba(56,189,248,0.85), rgba(3,105,161,0.92), rgba(30,27,75,0.95));
+    }
+    .legend-precip {
+      flex: 1; display: flex; align-items: center; gap: 8px;
+    }
+    .swatch {
+      display: inline-block; width: 10px; height: 6px; border-radius: 2px; margin-right: 3px;
+    }
+    body.inline-mode .sub-metrics,
+    body.inline-mode .legend-bar,
+    body.inline-mode .model-row-wrap { display: none; }
 
-    .scrubber-row {
-      display: flex; align-items: center; gap: 8px; margin-top: 5px;
-    }
-    #time-slider {
-      flex: 1; accent-color: var(--hud-accent); height: 4px; margin: 0;
-    }
-    #time-label {
-      font-size: 10.5px; font-weight: 800; color: var(--hud-ink);
-      min-width: 68px; text-align: right;
-    }
-
-    /* 3D Summit Pin stays below Resort Dropdown menu (z-index 15 < 45) */
     .summit-pin {
       background: var(--hud-bg);
       border: 1px solid var(--hud-border);
@@ -196,14 +233,13 @@
     }
     .maplibregl-marker { z-index: 15 !important; }
 
-    /* Keep MapLibre compact attribution cleanly above bottom HUD */
     .maplibregl-ctrl-bottom-right {
-      bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+      bottom: calc(174px + env(safe-area-inset-bottom, 0px)) !important;
       right: 6px !important;
       z-index: 18 !important;
     }
     body.inline-mode .maplibregl-ctrl-bottom-right {
-      bottom: 66px !important;
+      bottom: 84px !important;
     }
     .maplibregl-ctrl-attrib {
       font-size: 9px !important;
@@ -219,7 +255,7 @@
 
   <div class="hud-layer">
     <div class="top-left-bar">
-      <button id="btn-back" class="hud-btn hud-icon-btn interactive" title="Close">←</button>
+      <button id="btn-back" class="hud-btn hud-icon-btn interactive" title="Close" aria-label="Close">←</button>
       <div class="resort-select-wrap interactive">
         <button id="resort-trigger" class="hud-btn">
           <span id="resort-trigger-label">Cairngorm</span>
@@ -245,22 +281,42 @@
     </div>
 
     <div class="bottom-hud interactive">
-      <div class="bottom-row">
-        <div class="model-tabs">
-          <button class="model-tab active" data-model="ukmo">UKMO</button>
-          <button class="model-tab" data-model="ecmwf">ECMWF</button>
-          <button class="model-tab" data-model="gfs">GFS</button>
+      <div class="row-between">
+        <div class="seg-group" id="mode-tabs">
+          <button class="seg-btn active" data-mode="newSnow">New Snow</button>
+          <button class="seg-btn" data-mode="depth">Depth</button>
+          <button class="seg-btn" data-mode="precip">Precip</button>
         </div>
-        <div id="snow-line-label" class="metrics-text">Snow above 800 m</div>
+        <div class="seg-group" id="scope-tabs">
+          <button class="seg-btn" data-scope="24">24h</button>
+          <button class="seg-btn active" data-scope="72">72h</button>
+          <button class="seg-btn" data-scope="168">7d</button>
+        </div>
       </div>
+
+      <div class="day-jumps" id="day-jumps"></div>
+
       <div class="scrubber-row">
+        <button id="btn-play" title="Play / Pause" aria-label="Play or Pause">▶</button>
         <input id="time-slider" type="range" min="0" max="0" value="0" />
         <span id="time-label">Now</span>
       </div>
+
+      <div class="row-between model-row-wrap">
+        <div class="seg-group" id="model-tabs">
+          <button class="seg-btn active" data-model="ukmo">UKMO</button>
+          <button class="seg-btn" data-model="ecmwf">ECMWF</button>
+          <button class="seg-btn" data-model="gfs">GFS</button>
+        </div>
+        <div id="snow-line-label" class="metrics-text">Snow above 800 m</div>
+      </div>
+
       <div class="sub-metrics">
         <span id="precip-pair">Top 0 cm snow • Base 0 mm rain</span>
         <span id="wind-meta">Wind 0 mph</span>
       </div>
+
+      <div class="legend-bar" id="legend-bar"></div>
     </div>
   </div>
 
@@ -268,28 +324,30 @@
     import * as maplibregl from 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.mjs';
 
     const DEFAULT_PAYLOAD = {
-      isDark: false,
-      isInline: true,
-      initialHillId: 'cairngorm',
-      resorts: [
-        {
-          id: 'cairngorm', name: 'Cairngorm', lat: 57.1255, lon: -3.6580,
-          summitLat: 57.1168, summitLon: -3.6435, zoom: 12.6, pitch: 58, bearing: 165,
-          baseElevM: 655, summitElevM: 1245, baseSnowDepthCm: 5,
-          frames: [{ label: 'Now', snowLineM: 820, windMph: 22, windOriginDeg: 245,
-            models: { ukmo: { summitSnowCm: 4, baseRainMm: 1 }, ecmwf: { summitSnowCm: 3, baseRainMm: 1 }, gfs: { summitSnowCm: 5, baseRainMm: 2 } } }]
-        }
-      ]
+      isDark: false, isInline: true, initialHillId: 'cairngorm',
+      resorts: [{
+        id: 'cairngorm', name: 'Cairngorm', lat: 57.1255, lon: -3.6580,
+        summitLat: 57.1168, summitLon: -3.6435, zoom: 12.6, pitch: 58, bearing: 165,
+        baseElevM: 655, summitElevM: 1245, baseSnowDepthCm: 5,
+        labels: ['Now'], dayJumps: [{ label: 'Now', idx: 0 }],
+        snowLineM: [820], windMph: [22], windDir: [245], baseRainMm: [0.5],
+        snowUkmo: [1.5], snowEcmwf: [1.2], snowGfs: [1.8],
+        depthUkmo: [null], depthEcmwf: [5.0], depthGfs: [5.0]
+      }]
     };
 
     const state = {
       payload: DEFAULT_PAYLOAD,
       hillId: 'cairngorm',
       model: 'ukmo',
+      layerMode: 'newSnow', // newSnow | depth | precip
+      scopeHours: 72,       // 24 | 72 | 168
       frameIdx: 0,
       showPistes: true,
       showWindLoading: true,
       weatherHidden: false,
+      playing: false,
+      playTimer: null,
       version: 0
     };
 
@@ -303,18 +361,71 @@
       return state.payload.resorts.find(r => r.id === state.hillId) || state.payload.resorts[0];
     }
 
-    function activeFrame() {
+    function frameCount(r) {
+      return Math.max(1, (r.labels || []).length);
+    }
+
+    function modelSnowArray(r) {
+      if (state.model === 'ecmwf') return r.snowEcmwf || [];
+      if (state.model === 'gfs') return r.snowGfs || [];
+      return r.snowUkmo || [];
+    }
+
+    function modelDepthArray(r) {
+      if (state.model === 'ecmwf') return r.depthEcmwf || [];
+      if (state.model === 'gfs') return r.depthGfs || [];
+      return r.depthUkmo || [];
+    }
+
+    function rollingSum(arr, endIdx, windowHours) {
+      if (!arr || !arr.length || endIdx < 0) return 0;
+      const safeEnd = Math.min(endIdx, arr.length - 1);
+      const start = Math.max(0, safeEnd - windowHours + 1);
+      let s = 0;
+      for (let i = start; i <= safeEnd; i++) {
+        const v = arr[i];
+        if (v > 0) s += v;
+      }
+      return s;
+    }
+
+    function resolvedMetrics() {
       const r = activeResort();
-      const frames = r.frames || [];
-      return frames[Math.min(state.frameIdx, Math.max(0, frames.length - 1))] || {
-        label: 'Now', snowLineM: 900, windMph: 15, windOriginDeg: 240,
-        models: { ukmo: { summitSnowCm: 0, baseRainMm: 0 }, ecmwf: { summitSnowCm: 0, baseRainMm: 0 }, gfs: { summitSnowCm: 0, baseRainMm: 0 } }
+      const idx = Math.min(state.frameIdx, frameCount(r) - 1);
+      const snowArr = modelSnowArray(r);
+      const rainArr = r.baseRainMm || [];
+      const depthArr = modelDepthArray(r);
+
+      const snowLineM = (r.snowLineM && r.snowLineM[idx] != null) ? r.snowLineM[idx] : 900;
+      const windMph = (r.windMph && r.windMph[idx] != null) ? r.windMph[idx] : 15;
+      const windOriginDeg = (r.windDir && r.windDir[idx] != null) ? r.windDir[idx] : 240;
+
+      const winHours = state.scopeHours;
+      const cumSnowCm = rollingSum(snowArr, idx, winHours);
+      const cumRainMm = rollingSum(rainArr, idx, winHours);
+      const hrSnowCm = snowArr[idx] || 0;
+      const hrRainMm = rainArr[idx] || 0;
+
+      let rawDepth = depthArr[idx];
+      if (rawDepth == null) {
+        const e = (r.depthEcmwf || [])[idx];
+        const g = (r.depthGfs || [])[idx];
+        rawDepth = e != null ? e : g;
+      }
+      const isEstimatedDepth = rawDepth == null;
+      const depthCm = isEstimatedDepth
+        ? Math.min(500, Math.max(0, (r.baseSnowDepthCm || 0) + rollingSum(snowArr, idx, 168)))
+        : rawDepth;
+
+      return {
+        r, idx, snowLineM, windMph, windOriginDeg,
+        cumSnowCm, cumRainMm, hrSnowCm, hrRainMm,
+        depthCm, isEstimatedDepth
       };
     }
 
     function angularDiffDeg(a, b) {
-      const d = Math.abs(((a - b) % 360 + 540) % 360 - 180);
-      return d;
+      return Math.abs(((a - b) % 360 + 540) % 360 - 180);
     }
 
     function decodeTerrariumTile(z, x, y, signal) {
@@ -327,7 +438,7 @@
       }
       const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
       return fetch(url, { mode: 'cors', signal })
-        .then(r => { if (!r.ok) throw new Error('DEM HTTP ' + r.status); return r.blob(); })
+        .then(res => { if (!res.ok) throw new Error('DEM HTTP ' + res.status); return res.blob(); })
         .then(blob => createImageBitmap(blob))
         .then(bmp => {
           const w = bmp.width || 256, h = bmp.height || 256;
@@ -370,10 +481,10 @@
 
     function snowRampColor(cm, elevFactor) {
       const eff = cm * elevFactor;
-      if (eff < 0.4) return [224, 247, 250, 75];   // Ice Mist
-      if (eff < 3.5) return [56, 189, 248, 125];   // Glacier Cyan
-      if (eff < 10.0) return [3, 105, 161, 155];   // Deep Highland Teal/Cobalt
-      return [30, 27, 75, 175];                    // Midnight Indigo (heavy dump)
+      if (eff < 0.5) return [224, 247, 250, 75];   // Ice Mist
+      if (eff < 4.0) return [56, 189, 248, 128];   // Glacier Cyan
+      if (eff < 14.0) return [3, 105, 161, 158];   // Deep Highland Teal/Cobalt
+      return [30, 27, 75, 178];                    // Midnight Indigo (heavy dump)
     }
 
     maplibregl.addProtocol('scotsnow-weather', async (params, abortController) => {
@@ -385,13 +496,22 @@
 
       if (!state.weatherHidden) {
         const dem = await decodeTerrariumTile(z, x, y, abortController.signal);
-        const r = activeResort();
-        const f = activeFrame();
-        const m = (f.models && f.models[state.model]) || { summitSnowCm: 0, baseRainMm: 0 };
-        const snowLineM = f.snowLineM != null ? f.snowLineM : 9999;
-        const downwindDeg = ((f.windOriginDeg || 0) + 180) % 360;
-        const windActive = state.showWindLoading && (f.windMph || 0) >= 18 &&
-          ((m.summitSnowCm || 0) > 0.5 || (r.baseSnowDepthCm || 0) >= 3);
+        const m = resolvedMetrics();
+        const r = m.r;
+        const snowLineM = m.snowLineM;
+        const downwindDeg = ((m.windOriginDeg || 0) + 180) % 360;
+
+        const mode = state.layerMode;
+        const activeSnow = mode === 'newSnow' ? m.cumSnowCm
+          : (mode === 'depth' ? m.depthCm : m.hrSnowCm);
+        const activeRain = mode === 'newSnow' ? m.cumRainMm
+          : (mode === 'precip' ? m.hrRainMm : 0);
+
+        const windActive = state.showWindLoading && m.windMph >= 18 &&
+          (activeSnow > 0.5 || m.depthCm >= 3);
+        const showContour = mode === 'precip'
+          ? (snowLineM <= (r.summitElevM || 1250) + 40)
+          : (activeSnow > 0.1 && snowLineM <= (r.summitElevM || 1250) + 40);
         const span = Math.max(180, (r.summitElevM || 1100) - snowLineM);
 
         for (let py = 0; py < dem.h; py++) {
@@ -400,18 +520,30 @@
             const elev = dem.elev[idx];
             const o = idx * 4;
 
-            if (Math.abs(elev - snowLineM) <= 18 && snowLineM <= (r.summitElevM || 1250) + 40) {
-              // Crisp Ice-White snow-line contour ring (#E0F2FE)
-              rgba[o] = 224; rgba[o + 1] = 242; rgba[o + 2] = 254; rgba[o + 3] = 215;
+            if (showContour && Math.abs(elev - snowLineM) <= 6) {
+              // Slim, subtle hairline snow-line contour (#E0F2FE)
+              rgba[o] = 224; rgba[o + 1] = 242; rgba[o + 2] = 254; rgba[o + 3] = 155;
               continue;
             }
 
-            if (elev >= snowLineM && (m.summitSnowCm || 0) > 0.1) {
-              const elevFactor = Math.min(1.25, Math.max(0.2, (elev - snowLineM) / span + 0.25));
-              const c = snowRampColor(m.summitSnowCm || 0, elevFactor);
-              rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = c[3];
-            } else if (elev < snowLineM && (m.baseRainMm || 0) > 0.2) {
-              rgba[o] = 100; rgba[o + 1] = 116; rgba[o + 2] = 139; rgba[o + 3] = 72;
+            if (mode === 'depth') {
+              if (activeSnow > 0.2) {
+                const elevFactor = elev >= snowLineM
+                  ? Math.min(1.25, 0.45 + (elev - snowLineM) / span * 0.8)
+                  : Math.max(0.0, 0.35 - (snowLineM - elev) / 350.0);
+                if (elevFactor > 0.08) {
+                  const c = snowRampColor(activeSnow, elevFactor);
+                  rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = c[3];
+                }
+              }
+            } else {
+              if (elev >= snowLineM && activeSnow > 0.1) {
+                const elevFactor = Math.min(1.25, Math.max(0.22, (elev - snowLineM) / span + 0.25));
+                const c = snowRampColor(activeSnow, elevFactor);
+                rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = c[3];
+              } else if (elev < snowLineM && activeRain > 0.05) {
+                rgba[o] = 100; rgba[o + 1] = 116; rgba[o + 2] = 139; rgba[o + 3] = 74;
+              }
             }
 
             if (windActive && elev >= snowLineM - 60) {
@@ -448,23 +580,77 @@
       const src = map.getSource('scotsnow-weather');
       if (!src) return;
       state.version += 1;
-      src.setTiles([
-        `scotsnow-weather://{z}/{x}/{y}?v=${state.version}`
-      ]);
+      src.setTiles([`scotsnow-weather://{z}/{x}/{y}?v=${state.version}`]);
+    }
+
+    function stopPlayback() {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      state.playing = false;
+      const btn = document.getElementById('btn-play');
+      if (btn) {
+        btn.classList.remove('playing');
+        btn.textContent = '▶';
+      }
+    }
+
+    function startPlayback() {
+      const r = activeResort();
+      const total = frameCount(r);
+      if (total <= 1) return;
+      if (state.frameIdx >= total - 1) state.frameIdx = 0;
+      state.playing = true;
+      const btn = document.getElementById('btn-play');
+      if (btn) {
+        btn.classList.add('playing');
+        btn.textContent = '❚❚';
+      }
+      state.playTimer = setInterval(() => {
+        const curTotal = frameCount(activeResort());
+        if (state.frameIdx >= curTotal - 1) {
+          stopPlayback();
+          return;
+        }
+        state.frameIdx = Math.min(curTotal - 1, state.frameIdx + 3);
+        updateHud();
+        refreshWeatherTiles();
+      }, 650);
+    }
+
+    function updateLegend() {
+      const el = document.getElementById('legend-bar');
+      if (!el) return;
+      if (state.layerMode === 'precip') {
+        el.innerHTML =
+          '<div class="legend-precip">' +
+          '<span><span class="swatch" style="background:#64748B"></span>Rain</span>' +
+          '<span><span class="swatch" style="background:#38BDF8"></span>Snow</span>' +
+          '<span><span class="swatch" style="background:#F59E0B"></span>Wind Drift</span>' +
+          '</div>';
+      } else {
+        const maxLabel = state.layerMode === 'depth' ? '40+ cm' : '30+ cm';
+        el.innerHTML =
+          '<span>0 cm</span><div class="legend-grad"></div><span>' + maxLabel + '</span>';
+      }
     }
 
     function updateHud() {
-      const r = activeResort();
-      const f = activeFrame();
-      const m = (f.models && f.models[state.model]) || { summitSnowCm: 0, baseRainMm: 0 };
+      const m = resolvedMetrics();
+      const r = m.r;
+      const scopeTag = state.scopeHours === 24 ? '24h' : (state.scopeHours === 72 ? '72h' : '7d');
 
       document.getElementById('resort-trigger-label').textContent = r.name;
       const slider = document.getElementById('time-slider');
-      slider.max = Math.max(0, (r.frames || []).length - 1);
+      slider.max = Math.max(0, frameCount(r) - 1);
       slider.value = state.frameIdx;
-      document.getElementById('time-label').textContent = f.label || 'Now';
+      document.getElementById('time-label').textContent = (r.labels && r.labels[m.idx]) || 'Now';
 
-      const sl = f.snowLineM;
+      const scopeGroup = document.getElementById('scope-tabs');
+      scopeGroup.classList.toggle('hidden', state.layerMode !== 'newSnow');
+
+      const sl = m.snowLineM;
       let slText = 'Snow line --';
       if (sl != null) {
         if (sl > (r.summitElevM || 1200)) slText = 'Rain to summit';
@@ -472,20 +658,64 @@
         else slText = `Snow above ${Math.round(sl)} m`;
       }
       document.getElementById('snow-line-label').textContent = slText;
-      document.getElementById('precip-pair').textContent =
-        `Top ${Math.round(m.summitSnowCm || 0)} cm snow • Base ${Math.round(m.baseRainMm || 0)} mm rain`;
-      document.getElementById('wind-meta').textContent =
-        `Wind ${Math.round(f.windMph || 0)} mph`;
+
+      let pinText = '';
+      if (state.layerMode === 'newSnow') {
+        pinText = `Summit ${Math.round(m.cumSnowCm)} cm (${scopeTag})`;
+        document.getElementById('precip-pair').textContent =
+          `Top ${Math.round(m.cumSnowCm)} cm snow • Base ${Math.round(m.cumRainMm)} mm rain`;
+      } else if (state.layerMode === 'depth') {
+        const est = m.isEstimatedDepth ? ' Est.' : '';
+        pinText = `Depth ${Math.round(m.depthCm)} cm${est}`;
+        document.getElementById('precip-pair').textContent =
+          `Snow depth ${Math.round(m.depthCm)} cm${est} • Snow line ${Math.round(sl)} m`;
+      } else {
+        pinText = `${m.hrSnowCm.toFixed(1)} cm/h`;
+        document.getElementById('precip-pair').textContent =
+          `Hourly ${m.hrSnowCm.toFixed(1)} cm/h snow • ${m.hrRainMm.toFixed(1)} mm/h rain`;
+      }
+
+      document.getElementById('wind-meta').textContent = `Wind ${Math.round(m.windMph)} mph`;
 
       if (summitMarker) {
-        const el = summitMarker.getElement();
-        el.textContent = `Summit ${Math.round(m.summitSnowCm || 0)} cm`;
+        summitMarker.getElement().textContent = pinText;
         summitMarker.setLngLat([r.summitLon || r.lon, r.summitLat || r.lat]);
       }
+
+      // Highlight active Day-Jump pill closest to current frameIdx
+      const jumps = r.dayJumps || [];
+      let activeJumpIdx = -1;
+      let bestDist = 9999;
+      jumps.forEach((j, ji) => {
+        const d = Math.abs(j.idx - m.idx);
+        if (d < bestDist) { bestDist = d; activeJumpIdx = ji; }
+      });
+      document.querySelectorAll('.day-pill').forEach((p, pi) => {
+        p.classList.toggle('active', pi === activeJumpIdx);
+      });
 
       document.querySelectorAll('.resort-opt').forEach(btn => {
         btn.classList.toggle('selected', btn.dataset.id === r.id);
       });
+      updateLegend();
+    }
+
+    function populateDayJumps() {
+      const container = document.getElementById('day-jumps');
+      container.innerHTML = '';
+      const r = activeResort();
+      for (const j of (r.dayJumps || [])) {
+        const btn = document.createElement('button');
+        btn.className = 'day-pill';
+        btn.textContent = j.label;
+        btn.addEventListener('click', () => {
+          stopPlayback();
+          state.frameIdx = j.idx;
+          updateHud();
+          refreshWeatherTiles();
+        });
+        container.appendChild(btn);
+      }
     }
 
     function populateResortMenu() {
@@ -498,17 +728,16 @@
         btn.innerHTML = `<span>${r.name}</span><span>${r.summitElevM} m</span>`;
         btn.addEventListener('click', () => {
           menu.classList.remove('open');
+          stopPlayback();
           state.hillId = r.id;
           state.frameIdx = 0;
+          populateDayJumps();
           updateHud();
           refreshWeatherTiles();
           if (map) {
             map.flyTo({
-              center: [r.lon, r.lat],
-              zoom: r.zoom || 12.6,
-              pitch: r.pitch || 58,
-              bearing: r.bearing || 165,
-              duration: 950
+              center: [r.lon, r.lat], zoom: r.zoom || 12.6,
+              pitch: r.pitch || 58, bearing: r.bearing || 165, duration: 950
             });
           }
         });
@@ -520,47 +749,42 @@
       const r = activeResort();
       map = new maplibregl.Map({
         container: 'map',
-        center: [r.lon, r.lat],
-        zoom: r.zoom || 12.6,
-        pitch: r.pitch || 58,
-        bearing: r.bearing || 165,
-        maxPitch: 75,
-        attributionControl: false,
+        center: [r.lon, r.lat], zoom: r.zoom || 12.6,
+        pitch: r.pitch || 58, bearing: r.bearing || 165,
+        maxPitch: 75, attributionControl: false,
         style: {
           version: 8,
           sources: {
             'terrain-dem': {
               type: 'raster-dem',
               tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-              encoding: 'terrarium',
-              tileSize: 256,
-              maxzoom: 14
+              encoding: 'terrarium', tileSize: 256, maxzoom: 14
             },
             'esri-imagery': {
               type: 'raster',
               tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-              tileSize: 256,
-              maxzoom: 17,
-              attribution: 'Esri World Imagery'
+              tileSize: 256, maxzoom: 17, attribution: 'Esri World Imagery'
             },
             'scotsnow-weather': {
               type: 'raster',
               tiles: ['scotsnow-weather://{z}/{x}/{y}?v=0'],
-              tileSize: 256,
-              minzoom: 9,
-              maxzoom: 14
+              tileSize: 256, minzoom: 9, maxzoom: 14
             },
             'opensnowmap-pistes': {
               type: 'raster',
               tiles: ['https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png'],
-              tileSize: 256,
-              maxzoom: 17,
+              tileSize: 256, maxzoom: 17,
               attribution: '© OpenStreetMap contributors / OpenSnowMap.org'
             }
           },
           layers: [
             { id: 'esri-imagery-layer', type: 'raster', source: 'esri-imagery' },
-            { id: 'scotsnow-weather-layer', type: 'raster', source: 'scotsnow-weather', paint: { 'raster-opacity': 0.9 } },
+            {
+              id: 'scotsnow-weather-layer',
+              type: 'raster',
+              source: 'scotsnow-weather',
+              paint: { 'raster-opacity': 0.9, 'raster-fade-duration': 0 }
+            },
             { id: 'opensnowmap-pistes', type: 'raster', source: 'opensnowmap-pistes' }
           ]
         }
@@ -580,45 +804,41 @@
     }
 
     window.ScotSnow3D = {
+      pause: stopPlayback,
       setPayload(payload) {
         if (!payload || !payload.resorts || !payload.resorts.length) return;
+        stopPlayback();
         state.payload = payload;
         state.hillId = payload.initialHillId || payload.resorts[0].id;
         state.frameIdx = 0;
         document.body.classList.toggle('dark', !!payload.isDark);
         document.body.classList.toggle('inline-mode', !!payload.isInline);
         populateResortMenu();
+        populateDayJumps();
         updateHud();
         if (!map) {
           initMap();
         } else {
           const r = activeResort();
           map.jumpTo({
-            center: [r.lon, r.lat],
-            zoom: r.zoom || 12.6,
-            pitch: r.pitch || 58,
-            bearing: r.bearing || 165
+            center: [r.lon, r.lat], zoom: r.zoom || 12.6,
+            pitch: r.pitch || 58, bearing: r.bearing || 165
           });
           refreshWeatherTiles();
         }
       }
     };
 
-    // Controls wiring
     document.getElementById('btn-back').addEventListener('click', () => {
+      stopPlayback();
       if (window.ScotSnowBridge) window.ScotSnowBridge.postMessage('close');
     });
 
     const trigger = document.getElementById('resort-trigger');
     const menu = document.getElementById('resort-menu');
-    trigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      menu.classList.toggle('open');
-    });
+    trigger.addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('open'); });
     document.addEventListener('pointerdown', (e) => {
-      if (!menu.contains(e.target) && !trigger.contains(e.target)) {
-        menu.classList.remove('open');
-      }
+      if (!menu.contains(e.target) && !trigger.contains(e.target)) menu.classList.remove('open');
     });
 
     document.getElementById('btn-pistes').addEventListener('click', (e) => {
@@ -639,11 +859,8 @@
       const r = activeResort();
       if (map) {
         map.flyTo({
-          center: [r.lon, r.lat],
-          zoom: r.zoom || 12.6,
-          pitch: r.pitch || 58,
-          bearing: r.bearing || 165,
-          duration: 700
+          center: [r.lon, r.lat], zoom: r.zoom || 12.6,
+          pitch: r.pitch || 58, bearing: r.bearing || 165, duration: 700
         });
       }
     });
@@ -654,23 +871,57 @@
       refreshWeatherTiles();
     });
 
-    document.querySelectorAll('.model-tab').forEach(btn => {
+    document.querySelectorAll('#mode-tabs .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.model = btn.dataset.model;
-        document.querySelectorAll('.model-tab').forEach(b => b.classList.toggle('active', b === btn));
+        stopPlayback();
+        state.layerMode = btn.dataset.mode;
+        document.querySelectorAll('#mode-tabs .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
         updateHud();
         refreshWeatherTiles();
       });
     });
 
-    document.getElementById('time-slider').addEventListener('input', (e) => {
+    document.querySelectorAll('#scope-tabs .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopPlayback();
+        state.scopeHours = parseInt(btn.dataset.scope, 10) || 72;
+        document.querySelectorAll('#scope-tabs .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        updateHud();
+        refreshWeatherTiles();
+      });
+    });
+
+    document.querySelectorAll('#model-tabs .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopPlayback();
+        state.model = btn.dataset.model;
+        document.querySelectorAll('#model-tabs .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        updateHud();
+        refreshWeatherTiles();
+      });
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      if (state.playing) stopPlayback(); else startPlayback();
+    });
+
+    const slider = document.getElementById('time-slider');
+    slider.addEventListener('pointerdown', stopPlayback);
+    slider.addEventListener('input', (e) => {
+      stopPlayback();
       state.frameIdx = parseInt(e.target.value, 10) || 0;
       updateHud();
       clearTimeout(scrubTimer);
-      scrubTimer = setTimeout(refreshWeatherTiles, 50);
+      scrubTimer = setTimeout(refreshWeatherTiles, 45);
     });
 
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopPlayback();
+    });
+    window.addEventListener('pagehide', stopPlayback);
+
     populateResortMenu();
+    populateDayJumps();
     updateHud();
     initMap();
   </script>

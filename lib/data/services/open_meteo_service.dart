@@ -1239,6 +1239,19 @@ HourlyForecastPoint _buildHourlyPoint(
   final rainMm = _doubleAt(headline['rain_ukmo_seamless'], idx) ??
       _doubleAt(headline['rain_ecmwf_ifs025'], idx) ??
       _doubleAt(headline['rain_gfs_seamless'], idx);
+  final baseRainMm = _doubleAt(baseHourly['rain_ukmo_seamless'], idx) ??
+      _doubleAt(baseHourly['rain_ecmwf_ifs025'], idx) ??
+      _doubleAt(baseHourly['rain_gfs_seamless'], idx) ??
+      rainMm;
+
+  final uDepthM = _doubleAt(headline['snow_depth_ukmo_seamless'], idx);
+  final eDepthM = _doubleAt(headline['snow_depth_ecmwf_ifs025'], idx);
+  final gDepthM = _doubleAt(headline['snow_depth_gfs_seamless'], idx);
+  final uDepthCm = uDepthM != null ? uDepthM * 100.0 : null;
+  final eDepthCm = eDepthM != null ? eDepthM * 100.0 : null;
+  final gDepthCm = gDepthM != null ? gDepthM * 100.0 : null;
+  final snowDepthCm = eDepthCm ?? gDepthCm ?? uDepthCm;
+
   final code = (_doubleAt(headline['weather_code_ukmo_seamless'], idx) ??
           _doubleAt(headline['weather_code_ecmwf_ifs025'], idx) ??
           _doubleAt(headline['weather_code_gfs_seamless'], idx) ??
@@ -1283,6 +1296,11 @@ HourlyForecastPoint _buildHourlyPoint(
     visibilityM: visibilityM,
     cloudCoverLowPct: cloudLowPct,
     rainMm: rainMm,
+    baseRainMm: baseRainMm,
+    snowDepthCm: snowDepthCm,
+    ukmoSnowDepthCm: uDepthCm,
+    ecmwfSnowDepthCm: eDepthCm,
+    gfsSnowDepthCm: gDepthCm,
     cloudCoverPct: cloudPct,
     directRadiationWm2: directRad,
     diffuseRadiationWm2: diffuseRad,

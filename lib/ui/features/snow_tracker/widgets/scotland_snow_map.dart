@@ -13,6 +13,7 @@ import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/wind_direction_badge.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 enum SnowMapLayer {
@@ -66,6 +67,27 @@ class ScotlandSnowMap extends StatefulWidget {
         '</head><body><iframe src="$src" frameborder="0" allowfullscreen></iframe></body></html>';
   }
 
+  /// Permits only Windy embed origins & local wrapper resources inside the
+  /// embedded WebView; external links (e.g. OpenStreetMap attribution) open externally.
+  static bool shouldAllowWindyNavigation(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme == 'about' || scheme == 'data') return true;
+    if (scheme != 'http' && scheme != 'https') return false;
+    final host = uri.host.toLowerCase();
+    if (host == 'scotsnow.app' || host == 'embed.windy.com') return true;
+    const allowedWindySubdomains = {
+      'tiles.windy.com',
+      'ims.windy.com',
+      'node.windy.com',
+      'static.windy.com',
+      'assets.windy.com',
+      'content.windy.com',
+    };
+    if (allowedWindySubdomains.contains(host)) return true;
+    if (host == 'windy.com' && uri.path.startsWith('/embed')) return true;
+    return false;
+  }
+
   @override
   State<ScotlandSnowMap> createState() => _ScotlandSnowMapState();
 }
@@ -92,6 +114,20 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
       _webController = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(AppTheme.abyssBg)
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onNavigationRequest: (request) {
+              final uri = Uri.tryParse(request.url);
+              if (uri != null && ScotlandSnowMap.shouldAllowWindyNavigation(uri)) {
+                return NavigationDecision.navigate;
+              }
+              if (uri != null) {
+                launchUrl(uri, mode: LaunchMode.externalApplication).ignore();
+              }
+              return NavigationDecision.prevent;
+            },
+          ),
+        )
         ..loadHtmlString(html, baseUrl: 'https://scotsnow.app/');
       _loadedWebLayer = layer;
     } else if (_loadedWebLayer != layer) {

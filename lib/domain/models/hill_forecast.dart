@@ -436,6 +436,11 @@ class HourlyForecastPoint {
     this.midGustMph,
     this.midWindMph,
     this.midWindDirectionDeg,
+    this.snowDepthCm,
+    this.ukmoSnowDepthCm,
+    this.ecmwfSnowDepthCm,
+    this.gfsSnowDepthCm,
+    this.baseRainMm,
   });
 
   final DateTime time;
@@ -468,6 +473,11 @@ class HourlyForecastPoint {
   final double? midGustMph;
   final double? midWindMph;
   final double? midWindDirectionDeg;
+  final double? snowDepthCm;
+  final double? ukmoSnowDepthCm;
+  final double? ecmwfSnowDepthCm;
+  final double? gfsSnowDepthCm;
+  final double? baseRainMm;
 
   double? get slopesTempC => midTempC ?? summitTempC ?? baseTempC;
   double? get slopesFeelsLikeC => midFeelsLikeC;
