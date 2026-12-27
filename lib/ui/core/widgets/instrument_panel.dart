@@ -152,7 +152,7 @@ class InstrumentHairlineStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurfaceHigh;
+    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface;
     final border =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
 
@@ -161,6 +161,7 @@ class InstrumentHairlineStrip extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: border, width: 1),
+        boxShadow: AppTheme.cardShadows(isDark),
       ),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
@@ -263,7 +264,7 @@ class InstrumentAccentCallout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurfaceHigh;
+    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface;
     final border =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
 
@@ -272,6 +273,7 @@ class InstrumentAccentCallout extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: border, width: 1),
+        boxShadow: AppTheme.cardShadows(isDark),
       ),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
@@ -322,7 +324,7 @@ class InstrumentLinkGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurfaceHigh;
+    final bg = isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface;
     final border =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
 
@@ -331,6 +333,7 @@ class InstrumentLinkGroup extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: border, width: 1),
+        boxShadow: AppTheme.cardShadows(isDark),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -475,6 +478,69 @@ class InstrumentActionButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// High-contrast tinted pill badge for wrapped status/warning tags (never clipped).
+class AlpinePillBadge extends StatelessWidget {
+  const AlpinePillBadge({
+    super.key,
+    required this.label,
+    required this.color,
+    this.icon,
+    this.showDot = false,
+    this.compact = false,
+  });
+
+  final String label;
+  final Color color;
+  final IconData? icon;
+  final bool showDot;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 8,
+        vertical: compact ? 2.5 : 3.5,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.16 : 0.10),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+        border: Border.all(
+          color: color.withValues(alpha: isDark ? 0.44 : 0.28),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showDot) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 5),
+          ] else if (icon != null) ...[
+            Icon(icon, size: compact ? 11.5 : 12.5, color: color),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            softWrap: false,
+            style: AppTheme.telemetryStyle(
+              fontSize: compact ? 10.5 : 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.1,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }

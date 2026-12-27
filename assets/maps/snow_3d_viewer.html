@@ -7,22 +7,24 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.css" />
   <style>
     :root {
-      --hud-bg: rgba(237, 241, 246, 0.91);
-      --hud-surface-hi: rgba(225, 232, 240, 0.95);
-      --hud-border: #C0CDD9;
-      --hud-ink: #16222E;
-      --hud-muted: #4B5C6B;
-      --hud-accent: #0E6E7C;
+      --hud-bg: rgba(255, 255, 255, 0.93);
+      --hud-surface-hi: #EDF3F7;
+      --hud-border: #DDE6ED;
+      --hud-ink: #0F1D26;
+      --hud-muted: #546876;
+      --hud-accent: #0D5C63;
       --hud-accent-fg: #FFFFFF;
+      --hud-shadow: 0 3px 12px rgba(15, 35, 52, 0.14);
     }
     body.dark {
-      --hud-bg: rgba(17, 28, 39, 0.91);
-      --hud-surface-hi: rgba(24, 39, 54, 0.95);
+      --hud-bg: rgba(17, 28, 39, 0.92);
+      --hud-surface-hi: rgba(24, 39, 54, 0.96);
       --hud-border: #25384B;
       --hud-ink: #F4F8FB;
       --hud-muted: #96ACBE;
       --hud-accent: #58D5E8;
       --hud-accent-fg: #070C12;
+      --hud-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -45,10 +47,13 @@
       top: calc(10px + env(safe-area-inset-top, 0px));
       left: 10px;
       display: flex; align-items: center; gap: 6px;
-      max-width: calc(100vw - 118px);
+      max-width: calc(100vw - 114px);
       z-index: 40;
     }
-    body.inline-mode .top-left-bar { max-width: calc(100vw - 70px); }
+    body.inline-mode .top-left-bar {
+      top: 8px; left: 8px;
+      max-width: calc(100vw - 68px);
+    }
 
     .hud-btn {
       display: inline-flex; align-items: center; justify-content: center;
@@ -61,7 +66,7 @@
       height: 36px; padding: 0 10px;
       font-size: 12px; font-weight: 700;
       cursor: pointer; user-select: none;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+      box-shadow: var(--hud-shadow);
     }
     .hud-btn.active {
       background: var(--hud-accent);
@@ -69,6 +74,8 @@
       border-color: var(--hud-accent);
     }
     .hud-icon-btn { width: 36px; height: 36px; padding: 0; }
+    body.inline-mode .hud-btn { height: 32px; font-size: 11px; }
+    body.inline-mode .hud-icon-btn { width: 30px; height: 30px; }
     body.inline-mode #btn-back { display: none; }
 
     .resort-select-wrap { position: relative; min-width: 0; }
@@ -85,8 +92,9 @@
       border: 1px solid var(--hud-border);
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.28);
-      overflow: hidden; display: none; z-index: 45;
+      overflow: hidden; display: none; z-index: 50;
     }
+    body.inline-mode #resort-menu { top: 38px; min-width: 184px; }
     #resort-menu.open { display: block; }
     .resort-opt {
       display: flex; align-items: center; justify-content: space-between;
@@ -105,6 +113,9 @@
       display: flex; flex-direction: column; gap: 6px;
       z-index: 30;
     }
+    body.inline-mode .top-right-stack {
+      top: 8px; right: 8px; gap: 4px;
+    }
 
     .bottom-hud {
       position: absolute;
@@ -116,7 +127,7 @@
       border: 1px solid var(--hud-border);
       border-radius: 10px;
       padding: 7px 9px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.20);
+      box-shadow: var(--hud-shadow);
       z-index: 30;
       display: flex; flex-direction: column; gap: 5px;
     }
@@ -220,6 +231,7 @@
     body.inline-mode .legend-bar,
     body.inline-mode .model-row-wrap { display: none; }
 
+    .tabular { font-variant-numeric: tabular-nums; }
     .summit-pin {
       background: var(--hud-bg);
       border: 1px solid var(--hud-border);
@@ -227,19 +239,110 @@
       border-radius: 6px;
       padding: 3px 7px;
       font-size: 10.5px; font-weight: 800;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.24);
+      font-variant-numeric: tabular-nums;
+      box-shadow: var(--hud-shadow);
       white-space: nowrap;
       pointer-events: none;
     }
     .maplibregl-marker { z-index: 15 !important; }
 
+    .inspector-beacon {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 2px solid #0EA5E9;
+      background: rgba(14, 165, 233, 0.22);
+      position: relative;
+      pointer-events: none;
+      z-index: 16 !important;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.85);
+    }
+    .inspector-beacon::after {
+      content: '';
+      position: absolute; inset: -6px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(14, 165, 233, 0.75);
+      animation: beaconPulse 1.6s ease-out infinite;
+    }
+    @keyframes beaconPulse {
+      0% { transform: scale(0.75); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    .point-inspector {
+      position: absolute;
+      left: 10px; right: 10px;
+      bottom: calc(180px + env(safe-area-inset-bottom, 0px));
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      box-shadow: var(--hud-shadow);
+      z-index: 35;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .point-inspector.open { display: flex; }
+    body.inline-mode .point-inspector {
+      left: 8px; right: 46px; bottom: 76px;
+      padding: 6px 8px; gap: 3px;
+    }
+    .pi-head {
+      display: flex; align-items: center; gap: 6px;
+      min-width: 0;
+    }
+    .pi-tag {
+      font-size: 9px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.4px; color: var(--hud-muted);
+      background: var(--hud-surface-hi);
+      border: 1px solid var(--hud-border);
+      border-radius: 4px; padding: 1px 5px; flex-shrink: 0;
+    }
+    .pi-topo {
+      font-size: 11px; font-weight: 800; color: var(--hud-ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      flex: 1;
+    }
+    .pi-badge {
+      font-size: 9.5px; font-weight: 800;
+      padding: 2px 6px; border-radius: 5px; flex-shrink: 0;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .pi-badge.lee { background: rgba(245,158,11,0.18); color: #B45309; border-color: rgba(245,158,11,0.45); }
+    body.dark .pi-badge.lee { color: #FBBF24; }
+    .pi-badge.scour { background: rgba(220,38,38,0.14); color: #DC2626; border-color: rgba(220,38,38,0.4); }
+    body.dark .pi-badge.scour { color: #F87171; }
+    .pi-badge.dry { background: rgba(14,165,233,0.14); color: #0369A1; border-color: rgba(14,165,233,0.38); }
+    body.dark .pi-badge.dry { color: #38BDF8; }
+    .pi-badge.wet { background: rgba(217,119,6,0.14); color: #B45309; border-color: rgba(217,119,6,0.38); }
+    body.dark .pi-badge.wet { color: #FBBF24; }
+    .pi-badge.cold { background: rgba(84,104,118,0.14); color: var(--hud-muted); border-color: var(--hud-border); }
+    .pi-close {
+      border: 0; background: transparent; color: var(--hud-muted);
+      font-size: 16px; line-height: 1; font-weight: 800;
+      padding: 0 2px; cursor: pointer; flex-shrink: 0;
+    }
+    .pi-metrics {
+      font-size: 11px; font-weight: 700; color: var(--hud-ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
     .maplibregl-ctrl-bottom-right {
-      bottom: calc(174px + env(safe-area-inset-bottom, 0px)) !important;
+      bottom: calc(180px + env(safe-area-inset-bottom, 0px)) !important;
       right: 6px !important;
       z-index: 18 !important;
     }
+    body.has-inspector .maplibregl-ctrl-bottom-right {
+      bottom: calc(262px + env(safe-area-inset-bottom, 0px)) !important;
+    }
     body.inline-mode .maplibregl-ctrl-bottom-right {
-      bottom: 84px !important;
+      bottom: 76px !important;
+    }
+    body.inline-mode.has-inspector .maplibregl-ctrl-bottom-right {
+      bottom: 136px !important;
     }
     .maplibregl-ctrl-attrib {
       font-size: 9px !important;
@@ -278,6 +381,16 @@
       <button id="btn-hide-wx" class="hud-btn hud-icon-btn interactive" title="Hide/Show Weather" aria-label="Hide or Show Weather">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
       </button>
+    </div>
+
+    <div id="point-inspector" class="point-inspector interactive">
+      <div class="pi-head">
+        <span class="pi-tag">Terrain Est.</span>
+        <span id="pi-topo" class="pi-topo">-- m • --° • --</span>
+        <span id="pi-badge" class="pi-badge cold">--</span>
+        <button id="pi-close" class="pi-close" title="Close" aria-label="Close Point Inspector">×</button>
+      </div>
+      <div id="pi-metrics" class="pi-metrics">--°C • -- cm • -- mph</div>
     </div>
 
     <div class="bottom-hud interactive">
@@ -328,9 +441,9 @@
       resorts: [{
         id: 'cairngorm', name: 'Cairngorm', lat: 57.1255, lon: -3.6580,
         summitLat: 57.1168, summitLon: -3.6435, zoom: 12.6, pitch: 58, bearing: 165,
-        baseElevM: 655, summitElevM: 1245, baseSnowDepthCm: 5,
-        labels: ['Now'], dayJumps: [{ label: 'Now', idx: 0 }],
-        snowLineM: [820], windMph: [22], windDir: [245], baseRainMm: [0.5],
+        baseElevM: 655, slopesElevM: 920, summitElevM: 1245, baseSnowDepthCm: 5,
+        labels: ['Now'], dayJumps: [{ label: 'Now', idx: 0 }], frameDayIdx: [0],
+        freezingLevelM: [1020], snowLineM: [820], windMph: [22], windDir: [245], baseRainMm: [0.5],
         snowUkmo: [1.5], snowEcmwf: [1.2], snowGfs: [1.8],
         depthUkmo: [null], depthEcmwf: [5.0], depthGfs: [5.0]
       }]
@@ -348,6 +461,7 @@
       weatherHidden: false,
       playing: false,
       playTimer: null,
+      inspectedPoint: null, // { lng, lat, elevM, slopeDeg, aspectDeg }
       version: 0
     };
 
@@ -355,7 +469,10 @@
     const DEM_CACHE_MAX = 80;
     let map = null;
     let summitMarker = null;
+    let inspectorMarker = null;
     let scrubTimer = null;
+    let pointerDownPos = null;
+    let pointerMultiTouch = false;
 
     function activeResort() {
       return state.payload.resorts.find(r => r.id === state.hillId) || state.payload.resorts[0];
@@ -396,7 +513,12 @@
       const rainArr = r.baseRainMm || [];
       const depthArr = modelDepthArray(r);
 
-      const snowLineM = (r.snowLineM && r.snowLineM[idx] != null) ? r.snowLineM[idx] : 900;
+      const freezingLevelM = (r.freezingLevelM && r.freezingLevelM[idx] != null)
+        ? r.freezingLevelM[idx]
+        : ((r.snowLineM && r.snowLineM[idx] != null) ? r.snowLineM[idx] + 200 : 1000);
+      const snowLineM = (r.snowLineM && r.snowLineM[idx] != null)
+        ? r.snowLineM[idx]
+        : Math.max(0, freezingLevelM - 200);
       const windMph = (r.windMph && r.windMph[idx] != null) ? r.windMph[idx] : 15;
       const windOriginDeg = (r.windDir && r.windDir[idx] != null) ? r.windDir[idx] : 240;
 
@@ -412,20 +534,44 @@
         const g = (r.depthGfs || [])[idx];
         rawDepth = e != null ? e : g;
       }
-      const isEstimatedDepth = rawDepth == null;
-      const depthCm = isEstimatedDepth
+      const isFallbackDepth = rawDepth == null;
+      const depthCm = isFallbackDepth
         ? Math.min(500, Math.max(0, (r.baseSnowDepthCm || 0) + rollingSum(snowArr, idx, 168)))
         : rawDepth;
+      const isGridEstDepth = isFallbackDepth || depthCm <= 5.0;
 
       return {
-        r, idx, snowLineM, windMph, windOriginDeg,
+        r, idx, freezingLevelM, snowLineM, windMph, windOriginDeg,
         cumSnowCm, cumRainMm, hrSnowCm, hrRainMm,
-        depthCm, isEstimatedDepth
+        depthCm, isFallbackDepth, isGridEstDepth
       };
     }
 
     function angularDiffDeg(a, b) {
       return Math.abs(((a - b) % 360 + 540) % 360 - 180);
+    }
+
+    // Anchored at 1.0x at slopesElevM and capped at 1.10x at summitElevM.
+    function orographicMultiplier(elev, r) {
+      const base = Math.max(150, r.baseElevM || 500);
+      const slopes = Math.max(base + 80, r.slopesElevM || Math.round((base + (r.summitElevM || 1100)) / 2));
+      const summit = Math.max(slopes + 80, r.summitElevM || 1100);
+      if (elev <= base) {
+        const f = Math.max(0, Math.min(1, elev / base));
+        return 0.15 + 0.40 * f;
+      }
+      if (elev <= slopes) {
+        const f = Math.max(0, Math.min(1, (elev - base) / (slopes - base)));
+        return 0.55 + 0.45 * f;
+      }
+      const f = Math.max(0, Math.min(1, (elev - slopes) / (summit - slopes)));
+      return 1.00 + 0.10 * f;
+    }
+
+    function aspectToCompass8(deg) {
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
+      return dirs[idx];
     }
 
     function decodeTerrariumTile(z, x, y, signal) {
@@ -479,12 +625,19 @@
         });
     }
 
-    function snowRampColor(cm, elevFactor) {
+    function snowRampColor(cm, elevFactor, isDepthMode) {
       const eff = cm * elevFactor;
-      if (eff < 0.5) return [224, 247, 250, 75];   // Ice Mist
-      if (eff < 4.0) return [56, 189, 248, 128];   // Glacier Cyan
-      if (eff < 14.0) return [3, 105, 161, 158];   // Deep Highland Teal/Cobalt
-      return [30, 27, 75, 178];                    // Midnight Indigo (heavy dump)
+      if (isDepthMode) {
+        if (eff < 2.5) return null;
+        if (eff < 6.0) return [224, 247, 250, 56];   // Subtle Ice Mist
+        if (eff < 15.0) return [56, 189, 248, 112];  // Glacier Cyan
+        if (eff < 35.0) return [3, 105, 161, 148];   // Deep Highland Cobalt
+        return [30, 27, 75, 174];                    // Midnight Indigo
+      }
+      if (eff < 0.5) return [224, 247, 250, 68];     // Ice Mist
+      if (eff < 4.0) return [56, 189, 248, 124];     // Glacier Cyan
+      if (eff < 14.0) return [3, 105, 161, 156];     // Deep Highland Cobalt
+      return [30, 27, 75, 178];                      // Midnight Indigo
     }
 
     maplibregl.addProtocol('scotsnow-weather', async (params, abortController) => {
@@ -512,7 +665,6 @@
         const showContour = mode === 'precip'
           ? (snowLineM <= (r.summitElevM || 1250) + 40)
           : (activeSnow > 0.1 && snowLineM <= (r.summitElevM || 1250) + 40);
-        const span = Math.max(180, (r.summitElevM || 1100) - snowLineM);
 
         for (let py = 0; py < dem.h; py++) {
           for (let px = 0; px < dem.w; px++) {
@@ -521,26 +673,26 @@
             const o = idx * 4;
 
             if (showContour && Math.abs(elev - snowLineM) <= 6) {
-              // Slim, subtle hairline snow-line contour (#E0F2FE)
               rgba[o] = 224; rgba[o + 1] = 242; rgba[o + 2] = 254; rgba[o + 3] = 155;
               continue;
             }
 
+            const oro = orographicMultiplier(elev, r);
             if (mode === 'depth') {
               if (activeSnow > 0.2) {
-                const elevFactor = elev >= snowLineM
-                  ? Math.min(1.25, 0.45 + (elev - snowLineM) / span * 0.8)
-                  : Math.max(0.0, 0.35 - (snowLineM - elev) / 350.0);
-                if (elevFactor > 0.08) {
-                  const c = snowRampColor(activeSnow, elevFactor);
+                const slFade = elev >= snowLineM ? 1.0 : Math.max(0.0, 1.0 - (snowLineM - elev) / 250.0);
+                const c = snowRampColor(activeSnow, oro * slFade, true);
+                if (c) {
                   rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = c[3];
                 }
               }
             } else {
               if (elev >= snowLineM && activeSnow > 0.1) {
-                const elevFactor = Math.min(1.25, Math.max(0.22, (elev - snowLineM) / span + 0.25));
-                const c = snowRampColor(activeSnow, elevFactor);
-                rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = c[3];
+                const slRamp = Math.min(1.0, Math.max(0.35, (elev - snowLineM) / 80.0));
+                const c = snowRampColor(activeSnow, oro * slRamp, false);
+                if (c) {
+                  rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = c[3];
+                }
               } else if (elev < snowLineM && activeRain > 0.05) {
                 rgba[o] = 100; rgba[o + 1] = 116; rgba[o + 2] = 139; rgba[o + 3] = 74;
               }
@@ -636,6 +788,119 @@
       }
     }
 
+    function sampleDemCache(lng, lat) {
+      const sinLat = Math.sin(lat * Math.PI / 180);
+      const fracX = (lng + 180) / 360;
+      const fracY = 0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI);
+      for (let z = 14; z >= 9; z--) {
+        const n = Math.pow(2, z);
+        const gx = fracX * n;
+        const gy = fracY * n;
+        const tx = Math.floor(gx);
+        const ty = Math.floor(gy);
+        const entry = demCache.get(`${z}/${tx}/${ty}`);
+        if (entry) {
+          const px = Math.min(entry.w - 1, Math.max(0, Math.floor((gx - tx) * entry.w)));
+          const py = Math.min(entry.h - 1, Math.max(0, Math.floor((gy - ty) * entry.h)));
+          const idx = py * entry.w + px;
+          return {
+            elevM: entry.elev[idx],
+            slopeDeg: entry.slopeDeg[idx],
+            aspectDeg: entry.aspectDeg[idx]
+          };
+        }
+      }
+      return null;
+    }
+
+    function clearInspector() {
+      state.inspectedPoint = null;
+      document.body.classList.remove('has-inspector');
+      const card = document.getElementById('point-inspector');
+      if (card) card.classList.remove('open');
+      if (inspectorMarker) {
+        inspectorMarker.remove();
+        inspectorMarker = null;
+      }
+    }
+
+    function updatePointInspector() {
+      const p = state.inspectedPoint;
+      const card = document.getElementById('point-inspector');
+      if (!p || !card) {
+        document.body.classList.remove('has-inspector');
+        if (card) card.classList.remove('open');
+        return;
+      }
+      const m = resolvedMetrics();
+      const r = m.r;
+      const elev = Math.round(p.elevM);
+      const slope = Math.round(p.slopeDeg);
+      const compass = aspectToCompass8(p.aspectDeg);
+
+      // User Tweak 1: derive Local Temp from actual 0°C freezingLevelM
+      const localTempC = (m.freezingLevelM - p.elevM) * 0.0065;
+      const oro = orographicMultiplier(p.elevM, r);
+
+      const baseSnow = state.layerMode === 'newSnow' ? m.cumSnowCm
+        : (state.layerMode === 'depth' ? m.depthCm : m.hrSnowCm);
+      let estSnow = 0;
+      if (state.layerMode === 'depth') {
+        const slFade = p.elevM >= m.snowLineM ? 1.0 : Math.max(0.0, 1.0 - (m.snowLineM - p.elevM) / 250.0);
+        estSnow = baseSnow * oro * slFade;
+      } else if (p.elevM >= m.snowLineM) {
+        const slRamp = Math.min(1.0, Math.max(0.35, (p.elevM - m.snowLineM) / 80.0));
+        estSnow = baseSnow * oro * slRamp;
+      }
+
+      const effDepth = m.depthCm * oro * (p.elevM >= m.snowLineM ? 1.0 : Math.max(0.0, 1.0 - (m.snowLineM - p.elevM) / 250.0));
+      const span = Math.max(100, (r.summitElevM || 1100) - (r.baseElevM || 500));
+      const t = Math.max(-0.2, Math.min(1.15, (p.elevM - (r.baseElevM || 500)) / span));
+      let windMult = Math.max(0.45, Math.min(1.35, 0.55 + 0.70 * t));
+      if (angularDiffDeg(p.aspectDeg, m.windOriginDeg) <= 65 && t >= 0.5) {
+        windMult = Math.min(1.40, windMult * 1.10);
+      }
+      const estWind = Math.round(m.windMph * windMult);
+      const windCompass = aspectToCompass8(m.windOriginDeg);
+
+      const downwind = (m.windOriginDeg + 180) % 360;
+      let badgeText = 'Cold & Dry';
+      let badgeClass = 'cold';
+      if (p.slopeDeg >= 15 && p.slopeDeg <= 40 &&
+          angularDiffDeg(p.aspectDeg, downwind) <= 55 &&
+          estWind >= 18 && (estSnow > 0.5 || effDepth >= 3.0) &&
+          p.elevM >= m.snowLineM - 60) {
+        badgeText = 'AMBER: Lee-Loading';
+        badgeClass = 'lee';
+      } else if ((angularDiffDeg(p.aspectDeg, m.windOriginDeg) <= 65 ||
+                  p.elevM >= (r.summitElevM || 1100) - 120) && estWind >= 35) {
+        badgeText = 'Wind-Scoured Ridge';
+        badgeClass = 'scour';
+      } else if (localTempC > 0.5) {
+        badgeText = 'Wet / Thaw Zone';
+        badgeClass = 'wet';
+      } else if (localTempC <= -0.5 && (estSnow >= 0.5 || effDepth >= 2.5)) {
+        badgeText = 'Dry Powder';
+        badgeClass = 'dry';
+      }
+
+      document.getElementById('pi-topo').textContent = `${elev} m • ${slope}° • ${compass}`;
+      const badgeEl = document.getElementById('pi-badge');
+      badgeEl.textContent = badgeText;
+      badgeEl.className = `pi-badge ${badgeClass}`;
+
+      const snowLabel = state.layerMode === 'precip'
+        ? (p.elevM >= m.snowLineM ? `${estSnow.toFixed(1)} cm/h` : `${m.hrRainMm.toFixed(1)} mm/h rain`)
+        : (state.layerMode === 'depth'
+            ? `${Math.round(estSnow)} cm depth${m.isGridEstDepth ? ' (Grid Est.)' : ''}`
+            : `${estSnow.toFixed(1)} cm snow`);
+      document.getElementById('pi-metrics').textContent =
+        `${localTempC >= 0 ? '+' : ''}${localTempC.toFixed(1)}°C • ${snowLabel} • ${estWind} mph ${windCompass}`;
+
+      card.classList.add('open');
+      document.body.classList.add('has-inspector');
+    }
+
     function updateHud() {
       const m = resolvedMetrics();
       const r = m.r;
@@ -665,7 +930,7 @@
         document.getElementById('precip-pair').textContent =
           `Top ${Math.round(m.cumSnowCm)} cm snow • Base ${Math.round(m.cumRainMm)} mm rain`;
       } else if (state.layerMode === 'depth') {
-        const est = m.isEstimatedDepth ? ' Est.' : '';
+        const est = m.isFallbackDepth ? ' Est.' : (m.isGridEstDepth ? ' Grid Est.' : '');
         pinText = `Depth ${Math.round(m.depthCm)} cm${est}`;
         document.getElementById('precip-pair').textContent =
           `Snow depth ${Math.round(m.depthCm)} cm${est} • Snow line ${Math.round(sl)} m`;
@@ -682,14 +947,18 @@
         summitMarker.setLngLat([r.summitLon || r.lon, r.summitLat || r.lat]);
       }
 
-      // Highlight active Day-Jump pill closest to current frameIdx
+      // Highlight active Day-Jump pill via exact calendar day index (supports 8-day rollover)
       const jumps = r.dayJumps || [];
-      let activeJumpIdx = -1;
-      let bestDist = 9999;
-      jumps.forEach((j, ji) => {
-        const d = Math.abs(j.idx - m.idx);
-        if (d < bestDist) { bestDist = d; activeJumpIdx = ji; }
-      });
+      let activeJumpIdx = (r.frameDayIdx && r.frameDayIdx[m.idx] != null)
+        ? r.frameDayIdx[m.idx]
+        : -1;
+      if (activeJumpIdx < 0) {
+        let bestDist = 9999;
+        jumps.forEach((j, ji) => {
+          const d = Math.abs(j.idx - m.idx);
+          if (d < bestDist) { bestDist = d; activeJumpIdx = ji; }
+        });
+      }
       document.querySelectorAll('.day-pill').forEach((p, pi) => {
         p.classList.toggle('active', pi === activeJumpIdx);
       });
@@ -698,6 +967,7 @@
         btn.classList.toggle('selected', btn.dataset.id === r.id);
       });
       updateLegend();
+      updatePointInspector();
     }
 
     function populateDayJumps() {
@@ -729,6 +999,7 @@
         btn.addEventListener('click', () => {
           menu.classList.remove('open');
           stopPlayback();
+          clearInspector();
           state.hillId = r.id;
           state.frameIdx = 0;
           populateDayJumps();
@@ -801,7 +1072,52 @@
       summitMarker = new maplibregl.Marker({ element: pinEl, anchor: 'bottom' })
         .setLngLat([r.summitLon || r.lon, r.summitLat || r.lat])
         .addTo(map);
+
+      const mapEl = document.getElementById('map');
+      mapEl.addEventListener('pointerdown', (e) => {
+        pointerMultiTouch = !e.isPrimary;
+        if (e.isPrimary) pointerDownPos = { x: e.clientX, y: e.clientY };
+      }, { passive: true });
+
+      map.on('click', (e) => {
+        const menuEl = document.getElementById('resort-menu');
+        if (menuEl && menuEl.classList.contains('open')) {
+          menuEl.classList.remove('open');
+          return;
+        }
+        if (pointerMultiTouch) return;
+        if (pointerDownPos && e.point) {
+          const dx = e.originalEvent ? (e.originalEvent.clientX - pointerDownPos.x) : 0;
+          const dy = e.originalEvent ? (e.originalEvent.clientY - pointerDownPos.y) : 0;
+          if (Math.hypot(dx, dy) >= 8) return;
+        }
+        const { lng, lat } = e.lngLat;
+        const sampled = sampleDemCache(lng, lat);
+        const rCur = activeResort();
+        const elevM = sampled
+          ? sampled.elevM
+          : (map.queryTerrainElevation([lng, lat], { exaggerated: false }) ?? (rCur.slopesElevM || 800));
+        state.inspectedPoint = {
+          lng,
+          lat,
+          elevM,
+          slopeDeg: sampled ? sampled.slopeDeg : 0,
+          aspectDeg: sampled ? sampled.aspectDeg : 0
+        };
+        if (!inspectorMarker) {
+          const beacon = document.createElement('div');
+          beacon.className = 'inspector-beacon';
+          inspectorMarker = new maplibregl.Marker({ element: beacon, anchor: 'center' })
+            .setLngLat([lng, lat])
+            .addTo(map);
+        } else {
+          inspectorMarker.setLngLat([lng, lat]);
+        }
+        updatePointInspector();
+      });
     }
+
+    document.getElementById('pi-close').addEventListener('click', clearInspector);
 
     window.ScotSnow3D = {
       pause: stopPlayback,

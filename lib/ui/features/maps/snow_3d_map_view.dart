@@ -51,8 +51,9 @@ class Snow3DTimelineMath {
     return (depthCm: est, isEstimated: true);
   }
 
-  /// Groups hourly [times] by local calendar day (max 7) and selects each day's
-  /// midday (`12:00`, or closest-to-12:00, breaking ties toward peak snow) index.
+  /// Groups hourly [times] by local calendar day (supporting 7–8+ calendar days
+  /// when a 168h window rolls across 8 dates) and selects each day's midday
+  /// (`12:00`, or closest-to-12:00, breaking ties toward peak snow) index.
   static List<({String label, String dateIso, int frameIndex})>
       buildDayJumpTargets(
     List<DateTime> times, {
@@ -67,14 +68,16 @@ class Snow3DTimelineMath {
       final iso =
           '${local.year.toString().padLeft(4, '0')}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
       if (!byDay.containsKey(iso)) {
-        if (dayOrder.length >= 7) continue;
         dayOrder.add(iso);
         byDay[iso] = [];
       }
       byDay[iso]!.add(i);
     }
 
-    final targets = <({String label, String dateIso, int frameIndex})>[];
+    final rawTargets =
+        <({String baseLabel, int dayNum, String dateIso, int frameIndex})>[];
+    final weekdayCounts = <String, int>{};
+
     for (final iso in dayOrder) {
       final indices = byDay[iso]!;
       var bestIdx = indices.first;
@@ -94,13 +97,209 @@ class Snow3DTimelineMath {
         }
       }
       final dt = times[bestIdx].toLocal();
-      targets.add((
-        label: DateFormat('EEE').format(dt),
+      final baseLabel = DateFormat('EEE').format(dt);
+      weekdayCounts[baseLabel] = (weekdayCounts[baseLabel] ?? 0) + 1;
+      rawTargets.add((
+        baseLabel: baseLabel,
+        dayNum: dt.day,
         dateIso: iso,
         frameIndex: bestIdx,
       ));
     }
-    return targets;
+
+    return rawTargets
+        .map(
+          (t) => (
+            label: (weekdayCounts[t.baseLabel] ?? 0) > 1
+                ? '${t.baseLabel} ${t.dayNum}'
+                : t.baseLabel,
+            dateIso: t.dateIso,
+            frameIndex: t.frameIndex,
+          ),
+        )
+        .toList();
+  }
+
+  /// Resolves the exact day-jump pill index for [frameIdx] by matching its local
+  /// calendar date against [targets], ensuring Day 8 highlights pill index 7.
+  static int activeDayJumpIndex(
+    List<DateTime> times,
+    int frameIdx,
+    List<({String label, String dateIso, int frameIndex})> targets,
+  ) {
+    if (times.isEmpty || targets.isEmpty) return 0;
+    final safeIdx = frameIdx.clamp(0, times.length - 1);
+    final local = times[safeIdx].toLocal();
+    final iso =
+        '${local.year.toString().padLeft(4, '0')}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
+    final exact = targets.indexWhere((t) => t.dateIso == iso);
+    if (exact >= 0) return exact;
+    var bestIdx = 0;
+    var bestDist = 1 << 30;
+    for (var i = 0; i < targets.length; i++) {
+      final d = (targets[i].frameIndex - safeIdx).abs();
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+}
+
+enum PointInspectorCondition {
+  leeLoading('AMBER: Lee-Loading', true),
+  windScouredRidge('Wind-Scoured Ridge', false),
+  dryPowder('Dry Powder', false),
+  wetThawZone('Wet / Thaw Zone', false),
+  coldDry('Cold & Dry', false);
+
+  const PointInspectorCondition(this.label, this.isAmberHighlight);
+  final String label;
+  final bool isAmberHighlight;
+}
+
+/// Pure terrain-point math mirrored 1:1 in `assets/maps/snow_3d_viewer.html`.
+class Snow3DPointInspectorMath {
+  const Snow3DPointInspectorMath._();
+
+  static const double minVisualDepthCm = 2.5;
+
+  /// Environmental lapse rate (`0.65°C / 100 m`) anchored to actual 0°C
+  /// [freezingLevelM] (or `snowLineM + 200` if only snow line is provided).
+  static double localTempC({
+    required double elevationM,
+    double? freezingLevelM,
+    double? snowLineM,
+  }) {
+    final effectiveFreezeM = freezingLevelM ?? ((snowLineM ?? 900.0) + 200.0);
+    return (effectiveFreezeM - elevationM) * 0.0065;
+  }
+
+  /// Orographic snow scaling anchored at `1.0×` at [slopesElevM] and capped
+  /// at `1.10×` at [summitElevM], keeping valley floors (`0.15–0.55×`) lighter.
+  static double orographicMultiplier({
+    required double elevationM,
+    required int baseElevM,
+    required int slopesElevM,
+    required int summitElevM,
+  }) {
+    final base = math.max(150, baseElevM).toDouble();
+    final slopes = math.max(base + 80.0, slopesElevM.toDouble());
+    final summit = math.max(slopes + 80.0, summitElevM.toDouble());
+    if (elevationM <= base) {
+      final frac = (elevationM / base).clamp(0.0, 1.0);
+      return 0.15 + 0.40 * frac;
+    }
+    if (elevationM <= slopes) {
+      final frac = ((elevationM - base) / (slopes - base)).clamp(0.0, 1.0);
+      return 0.55 + 0.45 * frac;
+    }
+    final frac = ((elevationM - slopes) / (summit - slopes)).clamp(0.0, 1.0);
+    return 1.00 + 0.10 * frac;
+  }
+
+  static double estimatePointSnowCm({
+    required double resortSnowCm,
+    required double elevationM,
+    required double snowLineM,
+    required int baseElevM,
+    required int slopesElevM,
+    required int summitElevM,
+    required bool isDepthMode,
+  }) {
+    if (resortSnowCm <= 0) return 0.0;
+    final oro = orographicMultiplier(
+      elevationM: elevationM,
+      baseElevM: baseElevM,
+      slopesElevM: slopesElevM,
+      summitElevM: summitElevM,
+    );
+    if (isDepthMode) {
+      final slFade = elevationM >= snowLineM
+          ? 1.0
+          : math.max(0.0, 1.0 - (snowLineM - elevationM) / 250.0);
+      return resortSnowCm * oro * slFade;
+    }
+    if (elevationM < snowLineM) return 0.0;
+    final slRamp = ((elevationM - snowLineM) / 80.0).clamp(0.35, 1.0);
+    return resortSnowCm * oro * slRamp;
+  }
+
+  static bool isDepthVisible(double effectiveDepthCm) =>
+      effectiveDepthCm >= minVisualDepthCm;
+
+  static bool isGridEstimatedDepth({
+    required bool isFallbackEstimated,
+    required double rawDepthCm,
+  }) =>
+      isFallbackEstimated || rawDepthCm <= 5.0;
+
+  static double angularDiffDeg(double a, double b) =>
+      (((a - b) % 360.0 + 540.0) % 360.0 - 180.0).abs();
+
+  static String aspectToCompass8(double aspectDeg) {
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    final idx = (((aspectDeg % 360.0) + 360.0) % 360.0 / 45.0).round() % 8;
+    return dirs[idx];
+  }
+
+  static double estimatePointWindMph({
+    required double resortWindMph,
+    required double elevationM,
+    required double aspectDeg,
+    required double windOriginDeg,
+    required int baseElevM,
+    required int summitElevM,
+  }) {
+    final span = math.max(100, summitElevM - baseElevM).toDouble();
+    final t = ((elevationM - baseElevM) / span).clamp(-0.2, 1.15);
+    var mult = (0.55 + 0.70 * t).clamp(0.45, 1.35);
+    if (angularDiffDeg(aspectDeg, windOriginDeg) <= 65.0 && t >= 0.5) {
+      mult = math.min(1.40, mult * 1.10);
+    }
+    return resortWindMph * mult;
+  }
+
+  static PointInspectorCondition classifyCondition({
+    required double elevationM,
+    required double slopeDeg,
+    required double aspectDeg,
+    required double windOriginDeg,
+    required double estWindMph,
+    required double localTempC,
+    required double snowLineM,
+    required int summitElevM,
+    required double estSnowCm,
+    required double effectiveDepthCm,
+  }) {
+    final downwindDeg = (windOriginDeg + 180.0) % 360.0;
+    final hasLooseOrFallingSnow = estSnowCm > 0.5 || effectiveDepthCm >= 3.0;
+    if (slopeDeg >= 15.0 &&
+        slopeDeg <= 40.0 &&
+        angularDiffDeg(aspectDeg, downwindDeg) <= 55.0 &&
+        estWindMph >= 18.0 &&
+        hasLooseOrFallingSnow &&
+        elevationM >= snowLineM - 60.0) {
+      return PointInspectorCondition.leeLoading;
+    }
+
+    final isWindward = angularDiffDeg(aspectDeg, windOriginDeg) <= 65.0;
+    final isUpperRidge = elevationM >= summitElevM - 120.0;
+    if ((isWindward || isUpperRidge) && estWindMph >= 35.0) {
+      return PointInspectorCondition.windScouredRidge;
+    }
+
+    if (localTempC > 0.5) {
+      return PointInspectorCondition.wetThawZone;
+    }
+
+    if (localTempC <= -0.5 &&
+        (estSnowCm >= 0.5 || effectiveDepthCm >= minVisualDepthCm)) {
+      return PointInspectorCondition.dryPowder;
+    }
+
+    return PointInspectorCondition.coldDry;
   }
 }
 
@@ -174,6 +373,7 @@ class Snow3DMapView extends StatefulWidget {
       final meta = _summitCoords[hill.id];
 
       final labels = <String>[];
+      final freezingLevelM = <int>[];
       final snowLineM = <int>[];
       final windMph = <int>[];
       final windDir = <int>[];
@@ -195,9 +395,10 @@ class Snow3DMapView extends StatefulWidget {
           labels.add(
             i == 0 ? 'Now' : DateFormat('EEE HH:mm').format(pt.time.toLocal()),
           );
-          snowLineM.add(
-            (pt.freezingLevelM ?? fc.currentFreezingLevelM ?? 900.0).round(),
-          );
+          final freeze =
+              (pt.freezingLevelM ?? fc.currentFreezingLevelM ?? 900.0).round();
+          freezingLevelM.add(freeze);
+          snowLineM.add((freeze - 200).clamp(0, 4000));
           windMph.add(
             (pt.midGustMph ?? pt.summitGustMph ?? fc.slopesCurrent.gustMph ?? 15.0)
                 .round(),
@@ -225,7 +426,9 @@ class Snow3DMapView extends StatefulWidget {
         }
       } else {
         labels.add('Now');
-        snowLineM.add((fc?.currentFreezingLevelM ?? 900.0).round());
+        final freeze = (fc?.currentFreezingLevelM ?? 900.0).round();
+        freezingLevelM.add(freeze);
+        snowLineM.add((freeze - 200).clamp(0, 4000));
         windMph.add((fc?.slopesCurrent.gustMph ?? 15.0).round());
         windDir.add((fc?.slopesCurrent.windDirectionDeg ?? 240.0).round());
         baseRainMm.add(0.0);
@@ -237,12 +440,19 @@ class Snow3DMapView extends StatefulWidget {
         depthGfs.add(fc?.modelSnowDepthCm);
       }
 
-      final dayJumps = Snow3DTimelineMath.buildDayJumpTargets(
+      final dayJumpTargets = Snow3DTimelineMath.buildDayJumpTargets(
         times,
         hourlySnow: consensusSnow,
-      )
+      );
+      final dayJumps = dayJumpTargets
           .map((d) => {'label': d.label, 'idx': d.frameIndex})
           .toList();
+      final frameDayIdx = List<int>.generate(
+        labels.length,
+        (i) => times.isEmpty
+            ? 0
+            : Snow3DTimelineMath.activeDayJumpIndex(times, i, dayJumpTargets),
+      );
 
       resortsJson.add({
         'id': hill.id,
@@ -258,10 +468,13 @@ class Snow3DMapView extends StatefulWidget {
         'pitch': 58,
         'bearing': meta?.bearing ?? 165.0,
         'baseElevM': hill.baseElevationM,
+        'slopesElevM': hill.slopesElevationM,
         'summitElevM': hill.summitElevationM,
         'baseSnowDepthCm': _round1(fc?.modelSnowDepthCm ?? 0.0),
         'labels': labels,
         'dayJumps': dayJumps,
+        'frameDayIdx': frameDayIdx,
+        'freezingLevelM': freezingLevelM,
         'snowLineM': snowLineM,
         'windMph': windMph,
         'windDir': windDir,

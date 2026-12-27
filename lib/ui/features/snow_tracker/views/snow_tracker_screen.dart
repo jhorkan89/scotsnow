@@ -285,11 +285,12 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                         ukmo: totals.ukmo,
                                         ecmwf: totals.ecmwf,
                                         gfs: totals.gfs,
+                                        consensusCm: avg,
                                         scale: scale,
                                         isDark: isDark,
                                       ),
                                       if (fc != null) ...[
-                                        const SizedBox(height: 8),
+                                        const SizedBox(height: 10),
                                         Builder(
                                           builder: (context) {
                                             final agreement =
@@ -321,68 +322,48 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                                               SnowModelAgreement.trace =>
                                                 Icons.remove_circle_outline_rounded,
                                             };
-                                            return Row(
+                                            final hasScour =
+                                                HillForecast.hasWindScourRisk(
+                                              snowCm: avg,
+                                              gustMph: _windowPeakGust(
+                                                fc,
+                                                activeDays,
+                                              ),
+                                            );
+                                            return Wrap(
+                                              spacing: 6,
+                                              runSpacing: 6,
                                               children: [
-                                                Icon(
-                                                  agreeIcon,
-                                                  size: 13.5,
+                                                AlpinePillBadge(
+                                                  label: agreement.label,
                                                   color: agreeColor,
+                                                  icon: agreeIcon,
+                                                  compact: true,
                                                 ),
-                                                const SizedBox(width: 4),
-                                                Expanded(
-                                                  child: Text.rich(
-                                                    TextSpan(
-                                                      style: AppTheme.bodyStyle(
-                                                        fontSize: 11.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                      children: [
-                                                        TextSpan(
-                                                          text: agreement.label,
-                                                          style: TextStyle(
-                                                            color: agreeColor,
-                                                          ),
-                                                        ),
-                                                        TextSpan(
-                                                          text:
-                                                              ' • $freezeLabel • ',
-                                                          style: TextStyle(
-                                                            color: colors
-                                                                .onSurfaceVariant,
-                                                          ),
-                                                        ),
-                                                        TextSpan(
-                                                          text:
-                                                              windRisk.shortLabel,
-                                                          style: TextStyle(
-                                                            color: windColor,
-                                                          ),
-                                                        ),
-                                                        if (HillForecast.hasWindScourRisk(
-                                                          snowCm: avg,
-                                                          gustMph: _windowPeakGust(
-                                                            fc,
-                                                            activeDays,
-                                                          ),
-                                                        ))
-                                                          TextSpan(
-                                                            text:
-                                                                ' • Wind-Scour Risk',
-                                                            style: TextStyle(
-                                                              color: AppTheme
-                                                                  .amberSemantic(
-                                                                isDark,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                      ],
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
+                                                AlpinePillBadge(
+                                                  label: freezeLabel,
+                                                  color: AppTheme.heavySnowColor(
+                                                    isDark,
                                                   ),
+                                                  icon: Icons.ac_unit_rounded,
+                                                  compact: true,
                                                 ),
+                                                AlpinePillBadge(
+                                                  label: windRisk.shortLabel,
+                                                  color: windColor,
+                                                  showDot: true,
+                                                  compact: true,
+                                                ),
+                                                if (hasScour)
+                                                  AlpinePillBadge(
+                                                    label: 'Wind-Scour Risk',
+                                                    color:
+                                                        AppTheme.amberSemantic(
+                                                      isDark,
+                                                    ),
+                                                    icon: Icons.air_rounded,
+                                                    compact: true,
+                                                  ),
                                               ],
                                             );
                                           },
@@ -571,6 +552,7 @@ class _ScaledComparisonGroup extends StatelessWidget {
     required this.ukmo,
     required this.ecmwf,
     required this.gfs,
+    required this.consensusCm,
     required this.scale,
     required this.isDark,
   });
@@ -578,6 +560,7 @@ class _ScaledComparisonGroup extends StatelessWidget {
   final double ukmo;
   final double ecmwf;
   final double gfs;
+  final double consensusCm;
   final SnowScaleSpec scale;
   final bool isDark;
 
@@ -587,6 +570,9 @@ class _ScaledComparisonGroup extends StatelessWidget {
         .colorScheme
         .outlineVariant
         .withValues(alpha: isDark ? 0.45 : 0.65);
+    final trackColor = isDark
+        ? AppTheme.alpineSurfaceHigh
+        : AppTheme.glacialSurfaceHigh;
 
     return Column(
       children: [
@@ -599,6 +585,8 @@ class _ScaledComparisonGroup extends StatelessWidget {
                 painter: DashedScaleGridPainter(
                   scale: scale,
                   lineColor: gridColor,
+                  consensusCm: consensusCm,
+                  consensusColor: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
@@ -609,20 +597,23 @@ class _ScaledComparisonGroup extends StatelessWidget {
                   valueCm: ukmo,
                   ceilingCm: scale.ceilingCm,
                   color: AppTheme.heavySnowColor(isDark),
+                  trackColor: trackColor,
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 _ModelRow(
                   label: 'ECMWF',
                   valueCm: ecmwf,
                   ceilingCm: scale.ceilingCm,
                   color: AppTheme.powderViolet,
+                  trackColor: trackColor,
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 _ModelRow(
                   label: 'GFS',
                   valueCm: gfs,
                   ceilingCm: scale.ceilingCm,
                   color: AppTheme.emeraldSemantic(isDark),
+                  trackColor: trackColor,
                 ),
               ],
             ),
@@ -938,12 +929,14 @@ class _ModelRow extends StatelessWidget {
     required this.valueCm,
     required this.ceilingCm,
     required this.color,
+    required this.trackColor,
   });
 
   final String label;
   final double valueCm;
   final double ceilingCm;
   final Color color;
+  final Color trackColor;
 
   @override
   Widget build(BuildContext context) {
@@ -964,7 +957,8 @@ class _ModelRow extends StatelessWidget {
             valueCm: valueCm,
             ceilingCm: ceilingCm,
             color: color,
-            height: 6.5,
+            height: 8.0,
+            trackColor: trackColor,
           ),
         ),
         SizedBox(

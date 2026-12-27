@@ -35,15 +35,19 @@ class SnowScaleSpec {
   }
 }
 
-/// Paints subtle vertical dashed scale gridlines behind a stack of snowfall bars.
+/// Paints subtle vertical dashed scale gridlines plus an optional consensus marker.
 class DashedScaleGridPainter extends CustomPainter {
   const DashedScaleGridPainter({
     required this.scale,
     required this.lineColor,
+    this.consensusCm,
+    this.consensusColor,
   });
 
   final SnowScaleSpec scale;
   final Color lineColor;
+  final double? consensusCm;
+  final Color? consensusColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -65,12 +69,28 @@ class DashedScaleGridPainter extends CustomPainter {
         y += 6.0;
       }
     }
+
+    if (consensusCm != null && consensusCm! > 0 && consensusColor != null) {
+      final frac = (consensusCm! / scale.ceilingCm).clamp(0.0, 1.0);
+      final x = (frac * size.width).clamp(1.0, size.width - 1.0);
+      final markerPaint = Paint()
+        ..color = consensusColor!
+        ..strokeWidth = 1.6;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), markerPaint);
+      canvas.drawCircle(
+        Offset(x, 1.5),
+        2.5,
+        Paint()..color = consensusColor!,
+      );
+    }
   }
 
   @override
   bool shouldRepaint(covariant DashedScaleGridPainter oldDelegate) {
     return oldDelegate.scale.ceilingCm != scale.ceilingCm ||
-        oldDelegate.lineColor != lineColor;
+        oldDelegate.lineColor != lineColor ||
+        oldDelegate.consensusCm != consensusCm ||
+        oldDelegate.consensusColor != consensusColor;
   }
 }
 
@@ -102,7 +122,7 @@ class ScaleTickAxisRow extends StatelessWidget {
   }
 }
 
-/// Trackless rounded bar aligned to a scaled dashed grid (no heavy grey track).
+/// Trackless rounded bar aligned to a scaled dashed grid (or optional soft frost race track).
 class TracklessSnowBar extends StatelessWidget {
   const TracklessSnowBar({
     super.key,
@@ -110,12 +130,14 @@ class TracklessSnowBar extends StatelessWidget {
     required this.ceilingCm,
     required this.color,
     this.height = 5.0,
+    this.trackColor,
   });
 
   final double valueCm;
   final double ceilingCm;
   final Color color;
   final double height;
+  final Color? trackColor;
 
   @override
   Widget build(BuildContext context) {
@@ -124,19 +146,25 @@ class TracklessSnowBar extends StatelessWidget {
         : (valueCm / ceilingCm).clamp(0.0, 1.0);
     return LayoutBuilder(
       builder: (context, constraints) {
-        return SizedBox(
+        return Container(
           height: height,
           width: constraints.maxWidth,
+          decoration: trackColor != null
+              ? BoxDecoration(
+                  color: trackColor,
+                  borderRadius: BorderRadius.circular(4),
+                )
+              : null,
           child: Align(
             alignment: Alignment.centerLeft,
             child: frac <= 0.0
                 ? const SizedBox.shrink()
                 : Container(
                     height: height,
-                    width: math.max(2.5, constraints.maxWidth * frac),
+                    width: math.max(3.0, constraints.maxWidth * frac),
                     decoration: BoxDecoration(
                       color: color,
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
           ),
