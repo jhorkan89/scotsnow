@@ -33,6 +33,7 @@ import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 import 'package:scotsnow/ui/core/widgets/wind_direction_badge.dart';
 import 'package:scotsnow/ui/features/hills/widgets/hourly_trend_chart.dart';
 import 'package:scotsnow/ui/features/hills/widgets/mountain_elevation_profile.dart';
+import 'package:scotsnow/ui/features/maps/snow_3d_map_view.dart';
 
 enum LiftDotState { open, windHold, closed, verifyOfficial, unknown }
 
@@ -230,6 +231,7 @@ class _CoverageTab extends StatefulWidget {
 
 class _CoverageTabState extends State<_CoverageTab> {
   bool _showPisteLayer = true;
+  bool _show3DMap = false;
 
   Widget _liftTypeSvg(LiftType type, Color color) {
     return SvgPicture.asset(
@@ -410,78 +412,139 @@ class _CoverageTabState extends State<_CoverageTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: 230,
-                child: Stack(
-                  children: [
-                    FlutterMap(
-                      key: ValueKey('map_${hill.id}_$_showPisteLayer'),
-                      options: MapOptions(
-                        initialCenter:
-                            LatLng(hill.mapCenterLat, hill.mapCenterLon),
-                        initialZoom: hill.mapPreviewZoom,
-                      ),
-                      children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'uk.co.scotsnow.app',
-                          tileProvider:
-                              OfflineMapPackService.createCachedTileProvider(),
+              if (hill.category == HillCategory.scottishBig5) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 170,
+                        child: InstrumentSegmentedBar<bool>(
+                          dense: true,
+                          segments: const [
+                            InstrumentSegment(value: false, label: '2D Piste'),
+                            InstrumentSegment(value: true, label: '3D Snow'),
+                          ],
+                          selected: _show3DMap,
+                          onSelected: (v) => setState(() => _show3DMap = v),
                         ),
-                        if (_showPisteLayer)
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () {
+                          if (_show3DMap) {
+                            showFullscreenSnow3DMap(
+                              context,
+                              viewModel: widget.viewModel,
+                              initialHillId: hill.id,
+                            );
+                          } else {
+                            _openFullscreenMap(context, hill);
+                          }
+                        },
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 30),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(Icons.fullscreen_rounded, size: 16),
+                        label: const Text(
+                          'Fullscreen',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, thickness: 1, color: border),
+              ],
+              if (_show3DMap && hill.category == HillCategory.scottishBig5)
+                SizedBox(
+                  height: 270,
+                  child: Snow3DMapView(
+                    viewModel: widget.viewModel,
+                    initialHillId: hill.id,
+                    isFullscreen: false,
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 230,
+                  child: Stack(
+                    children: [
+                      FlutterMap(
+                        key: ValueKey('map_${hill.id}_$_showPisteLayer'),
+                        options: MapOptions(
+                          initialCenter:
+                              LatLng(hill.mapCenterLat, hill.mapCenterLon),
+                          initialZoom: hill.mapPreviewZoom,
+                        ),
+                        children: [
                           TileLayer(
                             urlTemplate:
-                                'https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',
+                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                             userAgentPackageName: 'uk.co.scotsnow.app',
                             tileProvider:
                                 OfflineMapPackService.createCachedTileProvider(),
                           ),
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: LatLng(
-                                hill.mapCenterLat,
-                                hill.mapCenterLon,
-                              ),
-                              width: 36,
-                              height: 36,
-                              child: const Icon(
-                                Icons.location_on,
-                                color: AppTheme.crimsonAlert,
-                                size: 32,
-                              ),
+                          if (_showPisteLayer)
+                            TileLayer(
+                              urlTemplate:
+                                  'https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'uk.co.scotsnow.app',
+                              tileProvider:
+                                  OfflineMapPackService.createCachedTileProvider(),
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Positioned(
-                      top: 10,
-                      right: 10,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _MapOverlayButton(
-                            icon: Icons.layers_outlined,
-                            label: 'Layers',
-                            active: _showPisteLayer,
-                            onTap: () => setState(
-                              () => _showPisteLayer = !_showPisteLayer,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          _MapOverlayButton(
-                            icon: Icons.fullscreen_rounded,
-                            label: 'Fullscreen',
-                            onTap: () => _openFullscreenMap(context, hill),
+                          MarkerLayer(
+                            markers: [
+                              Marker(
+                                point: LatLng(
+                                  hill.mapCenterLat,
+                                  hill.mapCenterLon,
+                                ),
+                                width: 36,
+                                height: 36,
+                                child: const Icon(
+                                  Icons.location_on,
+                                  color: AppTheme.crimsonAlert,
+                                  size: 32,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _MapOverlayButton(
+                              icon: Icons.layers_outlined,
+                              label: 'Layers',
+                              active: _showPisteLayer,
+                              onTap: () => setState(
+                                () => _showPisteLayer = !_showPisteLayer,
+                              ),
+                            ),
+                            if (hill.category != HillCategory.scottishBig5) ...[
+                              const SizedBox(width: 6),
+                              _MapOverlayButton(
+                                icon: Icons.fullscreen_rounded,
+                                label: 'Fullscreen',
+                                onTap: () => _openFullscreenMap(context, hill),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               Divider(height: 1, thickness: 1, color: border),
               Padding(
                 padding: const EdgeInsets.symmetric(

@@ -15,6 +15,7 @@ import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/resort_logo_avatar.dart';
 import 'package:scotsnow/ui/core/widgets/scaled_snow_bars.dart';
 import 'package:scotsnow/ui/core/widgets/wind_direction_badge.dart';
+import 'package:scotsnow/ui/features/maps/snow_3d_map_view.dart';
 import 'package:scotsnow/ui/features/snow_tracker/widgets/scotland_snow_map.dart';
 
 enum SnowWindow {
@@ -171,6 +172,13 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                         snowForHill: _windowSnow,
                         windowLabel: _window.label,
                         onLayerChanged: (l) => setState(() => _mapLayer = l),
+                        onLaunch3D: () => showFullscreenSnow3DMap(
+                          context,
+                          viewModel: widget.viewModel,
+                          initialHillId: hills.isNotEmpty
+                              ? hills.first.hill.id
+                              : 'cairngorm',
+                        ),
                       )
                     : RefreshIndicator(
                         onRefresh: () =>

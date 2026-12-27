@@ -122,3 +122,38 @@ class WindDirectionHelper {
     return ((meanRad * 180.0 / math.pi) % 360.0 + 360.0) % 360.0;
   }
 }
+
+/// Pure lee-slope wind-loading drift math matching the 3D terrain shader.
+class LeeSlopeDriftMath {
+  const LeeSlopeDriftMath._();
+
+  /// Downwind travel direction `(windOrigin + 180) % 360`.
+  static double downwindDegrees(double windOriginDeg) {
+    return WindDirectionHelper.travelDegreesFromOrigin(windOriginDeg);
+  }
+
+  /// Shortest angular difference in degrees `[0, 180]`.
+  static double angularDifferenceDeg(double aDeg, double bDeg) {
+    return (((aDeg - bDeg) % 360.0 + 540.0) % 360.0 - 180.0).abs();
+  }
+
+  /// Downslope aspect bearing `[0, 360)` from elevation gradients `dzdx`, `dzdy`.
+  static double downslopeAspectDeg(double dzdx, double dzdy) {
+    return (math.atan2(-dzdx, dzdy) * 180.0 / math.pi + 360.0) % 360.0;
+  }
+
+  /// True when a slope (`15°–40°`) faces within `±55°` of the downwind vector
+  /// while `windMph >= 18` and snow is present.
+  static bool isLeeLoaded({
+    required double slopeDeg,
+    required double aspectDeg,
+    required double windOriginDeg,
+    required double windMph,
+    required bool hasSnow,
+  }) {
+    if (!hasSnow || windMph < 18.0) return false;
+    if (slopeDeg < 15.0 || slopeDeg > 40.0) return false;
+    final downwind = downwindDegrees(windOriginDeg);
+    return angularDifferenceDeg(aspectDeg, downwind) <= 55.0;
+  }
+}
