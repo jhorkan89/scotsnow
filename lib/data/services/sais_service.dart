@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+
+import 'web_proxy_helper.dart';
 
 /// Official SAIS (Scottish Avalanche Information Service) hazard tiers.
 enum SaisHazardLevel {
@@ -68,11 +71,13 @@ class SaisService {
     try {
       final response = await _client
           .get(
-            Uri.parse(homepageUrl),
-            headers: const {
-              'User-Agent':
-                  'ScotSnow/1.6.3 (https://github.com/jhorkan89/scotsnow)',
-            },
+            Uri.parse(WebProxyHelper.resolveUrl(homepageUrl)),
+            headers: kIsWeb
+                ? null
+                : const {
+                    'User-Agent':
+                        'ScotSnow/1.6.3 (https://github.com/jhorkan89/scotsnow)',
+                  },
           )
           .timeout(const Duration(seconds: 8));
 

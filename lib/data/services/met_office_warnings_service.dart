@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+
+import 'web_proxy_helper.dart';
 
 /// Met Office Severe Weather Warning severity levels.
 enum MetOfficeSeverity {
@@ -87,11 +90,13 @@ class MetOfficeWarningsService {
     try {
       final response = await _client
           .get(
-            Uri.parse(feedUrl),
-            headers: const {
-              'User-Agent':
-                  'ScotSnow/2.0.0 (https://github.com/jhorkan89/scotsnow)',
-            },
+            Uri.parse(WebProxyHelper.resolveUrl(feedUrl)),
+            headers: kIsWeb
+                ? null
+                : const {
+                    'User-Agent':
+                        'ScotSnow/2.0.0 (https://github.com/jhorkan89/scotsnow)',
+                  },
           )
           .timeout(const Duration(seconds: 6));
 

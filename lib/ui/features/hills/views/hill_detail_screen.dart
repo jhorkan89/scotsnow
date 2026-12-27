@@ -15,6 +15,7 @@ import 'package:scotsnow/data/services/met_office_warnings_service.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
 import 'package:scotsnow/data/services/sais_service.dart';
+import 'package:scotsnow/data/services/web_proxy_helper.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/domain/use_cases/custom_alert_evaluator.dart';
@@ -1522,7 +1523,7 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
       final resp = await http
           .get(
             Uri.parse(_cacheBustedUrl(imageUrl)),
-            headers: _webcamHeaders,
+            headers: kIsWeb ? null : _webcamHeaders,
           )
           .timeout(const Duration(seconds: 8));
       if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
@@ -1550,7 +1551,10 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
     for (final cam in widget.summary.hill.webcams) {
       if (cam.imageUrl == null) continue;
       PaintingBinding.instance.imageCache.evict(
-        NetworkImage(_cacheBustedUrl(cam.imageUrl!), headers: _webcamHeaders),
+        NetworkImage(
+          _cacheBustedUrl(cam.imageUrl!),
+          headers: kIsWeb ? null : _webcamHeaders,
+        ),
       );
     }
     setState(() {
@@ -1563,12 +1567,13 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
 
   String _cacheBustedUrl(String rawUrl) {
     final uri = Uri.parse(rawUrl);
-    return uri.replace(
+    final busted = uri.replace(
       queryParameters: {
         ...uri.queryParameters,
         't': '$_refreshNonce',
       },
     ).toString();
+    return WebProxyHelper.resolveUrl(busted);
   }
 
   Widget _buildOpenCamRow(BuildContext context, WebcamFeed cam) {
@@ -1904,7 +1909,7 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                                 Image.network(
                                   _cacheBustedUrl(cam.imageUrl!),
                                   key: ValueKey('${cam.imageUrl}_$_refreshNonce'),
-                                  headers: _webcamHeaders,
+                                  headers: kIsWeb ? null : _webcamHeaders,
                                   fit: BoxFit.cover,
                                     frameBuilder: (
                                       context,
@@ -2106,12 +2111,13 @@ class _WebcamLightboxDialogState extends State<_WebcamLightboxDialog> {
 
   String get _imageUrl {
     final uri = Uri.parse(widget.cam.imageUrl!);
-    return uri.replace(
+    final busted = uri.replace(
       queryParameters: {
         ...uri.queryParameters,
         't': '$_nonce',
       },
     ).toString();
+    return WebProxyHelper.resolveUrl(busted);
   }
 
   @override
@@ -2154,10 +2160,12 @@ class _WebcamLightboxDialogState extends State<_WebcamLightboxDialog> {
                       PaintingBinding.instance.imageCache.evict(
                         NetworkImage(
                           _imageUrl,
-                          headers: const {
-                            'User-Agent':
-                                'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-                          },
+                          headers: kIsWeb
+                              ? null
+                              : const {
+                                  'User-Agent':
+                                      'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+                                },
                         ),
                       );
                       setState(() {
@@ -2182,10 +2190,12 @@ class _WebcamLightboxDialogState extends State<_WebcamLightboxDialog> {
                 child: Center(
                   child: Image.network(
                     _imageUrl,
-                    headers: const {
-                      'User-Agent':
-                          'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-                    },
+                    headers: kIsWeb
+                        ? null
+                        : const {
+                            'User-Agent':
+                                'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+                          },
                     fit: BoxFit.contain,
                   ),
                 ),
