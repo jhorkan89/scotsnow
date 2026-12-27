@@ -49,14 +49,20 @@ class AtmosphericGlassCard extends StatelessWidget {
       );
     }
 
-    return Material(
-      color: surfaceColor,
-      shape: RoundedRectangleBorder(
+    return DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        side: BorderSide(color: borderColor, width: 1),
+        boxShadow: AppTheme.cardShadows(isDark),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: content,
+      child: Material(
+        color: surfaceColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(borderRadius),
+          side: BorderSide(color: borderColor, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: content,
+      ),
     );
   }
 }
