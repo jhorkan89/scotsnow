@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/services/web_proxy_helper.dart';
 import '../../../domain/models/ski_hill.dart';
 import '../theme/app_theme.dart';
 
@@ -69,7 +70,7 @@ class ResortLogoAvatar extends StatelessWidget {
       child: Container(
         color: Colors.white,
         child: Image.network(
-          hill.logoUrl,
+          WebProxyHelper.resolveUrl(hill.logoUrl),
           width: size,
           height: size,
           fit: BoxFit.contain,

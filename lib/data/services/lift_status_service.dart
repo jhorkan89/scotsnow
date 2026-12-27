@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../../domain/models/hill_coverage.dart';
 import 'local_cache_service.dart';
+import 'web_proxy_helper.dart';
 
 /// Live lift & piste count summary for a single Scottish resort.
 class ResortLiftStatus {
@@ -235,8 +237,8 @@ class LiftStatusService {
     try {
       final response = await _client
           .get(
-            Uri.parse(rawFeedUrl),
-            headers: const {'User-Agent': 'ScotSnow/1.6.4'},
+            Uri.parse(WebProxyHelper.resolveUrl(rawFeedUrl)),
+            headers: kIsWeb ? null : const {'User-Agent': 'ScotSnow/1.6.4'},
           )
           .timeout(const Duration(seconds: 6));
 

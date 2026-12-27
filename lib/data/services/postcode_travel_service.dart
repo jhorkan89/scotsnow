@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../../domain/models/ski_hill.dart';
@@ -68,7 +69,7 @@ class OsrmRoutingProvider implements RoutingProvider {
 
     final response = await _client.get(
       uri,
-      headers: const {'User-Agent': 'ScotSnow/1.3 (uk.co.scotsnow.app)'},
+      headers: kIsWeb ? null : const {'User-Agent': 'ScotSnow/1.3 (uk.co.scotsnow.app)'},
     ).timeout(_timeout);
 
     if (response.statusCode != 200) {
@@ -207,7 +208,7 @@ class PostcodeTravelService {
     try {
       final response = await _client.get(
         uri,
-        headers: const {'User-Agent': 'ScotSnow/1.6 (uk.co.scotsnow.app)'},
+        headers: kIsWeb ? null : const {'User-Agent': 'ScotSnow/1.6 (uk.co.scotsnow.app)'},
       ).timeout(_timeout);
 
       if (response.statusCode == 200) {

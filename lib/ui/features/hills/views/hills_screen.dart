@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,7 +72,8 @@ class HillsScreen extends StatelessWidget {
               ],
             ),
             actions: [
-              PopupMenuButton<_HillsUtilityAction>(
+              if (!kIsWeb)
+                PopupMenuButton<_HillsUtilityAction>(
                 tooltip: 'Offline & Widget Tools',
                 icon: Icon(
                   packSavedAt != null

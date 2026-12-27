@@ -29,9 +29,16 @@ enum SnowWindow {
 
 /// Tab 2: Dedicated Multi-Model Snow Forecast Hub + Hybrid Scotland Snow Map.
 class SnowTrackerScreen extends StatefulWidget {
-  const SnowTrackerScreen({super.key, required this.viewModel});
+  const SnowTrackerScreen({
+    super.key,
+    required this.viewModel,
+    this.isActiveTab = true,
+    this.onMapModeChanged,
+  });
 
   final AppStateViewModel viewModel;
+  final bool isActiveTab;
+  final ValueChanged<bool>? onMapModeChanged;
 
   /// Filters out elapsed past calendar days (e.g., yesterday after midnight).
   static List<DailyMountainSummary> filterActiveDaily(
@@ -77,6 +84,15 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
   String? _expandedHillId;
 
   @override
+  void didUpdateWidget(covariant SnowTrackerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isActiveTab && !widget.isActiveTab && _showMap) {
+      _showMap = false;
+      _mapLayer = SnowMapLayer.pins;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -108,7 +124,15 @@ class _SnowTrackerScreenState extends State<SnowTrackerScreen> {
                       InstrumentSegment(value: true, label: 'Map'),
                     ],
                     selected: _showMap,
-                    onSelected: (v) => setState(() => _showMap = v),
+                    onSelected: (v) {
+                      setState(() {
+                        _showMap = v;
+                        if (!v) _mapLayer = SnowMapLayer.pins;
+                      });
+                      if (widget.isActiveTab) {
+                        widget.onMapModeChanged?.call(v);
+                      }
+                    },
                   ),
                 ),
               ),

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -7,9 +6,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/core/platform/platform_env.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/features/maps/snow_3d_web_frame.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// Pure timeline math shared/mirrored by the 3D Snow Map viewer.
@@ -508,16 +509,9 @@ class _Snow3DMapViewState extends State<Snow3DMapView>
     with WidgetsBindingObserver {
   WebViewController? _controller;
   bool _pageReady = false;
+  final ValueNotifier<int> _webPauseSignal = ValueNotifier<int>(0);
 
-  bool get _supportsWebView {
-    if (kIsWeb) return false;
-    try {
-      if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
-      return Platform.isAndroid || Platform.isIOS;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _supportsWebView => !kIsWeb && isNativeMobileWebViewSupported;
 
   @override
   void initState() {
@@ -532,6 +526,7 @@ class _Snow3DMapViewState extends State<Snow3DMapView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pausePlayback();
+    _webPauseSignal.dispose();
     super.dispose();
   }
 
@@ -545,6 +540,10 @@ class _Snow3DMapViewState extends State<Snow3DMapView>
   }
 
   void _pausePlayback() {
+    if (kIsWeb) {
+      _webPauseSignal.value++;
+      return;
+    }
     if (!_pageReady || _controller == null) return;
     _controller!.runJavaScript(
       'window.ScotSnow3D && window.ScotSnow3D.pause && window.ScotSnow3D.pause();',
@@ -595,6 +594,21 @@ class _Snow3DMapViewState extends State<Snow3DMapView>
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final payload = Snow3DMapView.buildBridgePayload(
+        widget.viewModel,
+        widget.initialHillId,
+        isDark: isDark,
+        isInline: !widget.isFullscreen,
+      );
+      return Snow3DWebFrame(
+        payloadJson: jsonEncode(payload),
+        onClose: widget.onClose,
+        pauseNotifier: _webPauseSignal,
+      );
+    }
+
     if (!_supportsWebView) {
       final colors = Theme.of(context).colorScheme;
       return Container(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -314,41 +315,52 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                     color: colors.primary,
                   ),
                 ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Push Notifications'),
-                  value: vm.globalAlertsEnabled,
-                  onChanged: vm.setGlobalAlertsEnabled,
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Quiet Hours (22:00–07:00)'),
-                  value: vm.quietHoursEnabled,
-                  onChanged: vm.setQuietHoursEnabled,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Default Snow Threshold: >= ${vm.defaultMinSnowCm} cm • Max Gusts: <= ${vm.defaultMaxGustMph} mph',
-                  style: AppTheme.bodyStyle(
-                    fontSize: 11.5,
-                    color: colors.onSurfaceVariant,
+                if (kIsWeb) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Background push notifications and quiet-hours schedules are available on the Android app.',
+                    style: AppTheme.bodyStyle(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  children: CustomHillAlertRule.snowThresholdOptions
-                      .map(
-                        (cm) => ChoiceChip(
-                          label: Text('${cm}cm'),
-                          selected: vm.defaultMinSnowCm == cm,
-                          onSelected: (_) => vm.setDefaultMinSnowCm(cm),
-                        ),
-                      )
-                      .toList(),
-                ),
+                ] else ...[
+                  SwitchListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Push Notifications'),
+                    value: vm.globalAlertsEnabled,
+                    onChanged: vm.setGlobalAlertsEnabled,
+                  ),
+                  SwitchListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Quiet Hours (22:00–07:00)'),
+                    value: vm.quietHoursEnabled,
+                    onChanged: vm.setQuietHoursEnabled,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Default Snow Threshold: >= ${vm.defaultMinSnowCm} cm • Max Gusts: <= ${vm.defaultMaxGustMph} mph',
+                    style: AppTheme.bodyStyle(
+                      fontSize: 11.5,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    children: CustomHillAlertRule.snowThresholdOptions
+                        .map(
+                          (cm) => ChoiceChip(
+                            label: Text('${cm}cm'),
+                            selected: vm.defaultMinSnowCm == cm,
+                            onSelected: (_) => vm.setDefaultMinSnowCm(cm),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
 
                 const Divider(height: 26),
 

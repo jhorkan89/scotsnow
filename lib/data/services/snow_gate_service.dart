@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../../domain/models/hill_coverage.dart';
+import 'web_proxy_helper.dart';
 
 /// Live Traffic Scotland snow-gate parser matching strictly against
 /// Traffic Scotland's settlement gate names (never pass names like "Cairnwell").
@@ -24,8 +26,8 @@ class TrafficScotlandSnowGateService {
   Future<Map<String, String>> fetchAll() async {
     final resp = await _client
         .get(
-          Uri.parse(snowGatesUrl),
-          headers: const {'User-Agent': 'ScotSnow/1.6.4'},
+          Uri.parse(WebProxyHelper.resolveUrl(snowGatesUrl)),
+          headers: kIsWeb ? null : const {'User-Agent': 'ScotSnow/1.6.4'},
         )
         .timeout(const Duration(seconds: 7));
     if (resp.statusCode != 200 || resp.body.trim().isEmpty) {

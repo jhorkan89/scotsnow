@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -9,12 +8,14 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/core/platform/platform_env.dart';
 import 'package:scotsnow/data/catalog/resort_inventory_catalog.dart';
 import 'package:scotsnow/data/services/lift_status_service.dart';
 import 'package:scotsnow/data/services/met_office_warnings_service.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
 import 'package:scotsnow/data/services/sais_service.dart';
+import 'package:scotsnow/data/services/web_proxy_helper.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/domain/use_cases/custom_alert_evaluator.dart';
@@ -558,7 +559,9 @@ class _CoverageTabState extends State<_CoverageTab> {
                   children: [
                     Expanded(
                       child: Text(
-                        'OpenSnowMap Trail Preview (Cached Offline)',
+                        kIsWeb
+                            ? 'OpenSnowMap Trail Preview'
+                            : 'OpenSnowMap Trail Preview (Cached Offline)',
                         style: AppTheme.bodyStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -1500,7 +1503,7 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
       }
     }
 
-    final inTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+    final inTest = isFlutterTestEnv;
     if (inTest || widget.viewModel.isOffline) return;
 
     await Future.wait([
@@ -1520,7 +1523,7 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
       final resp = await http
           .get(
             Uri.parse(_cacheBustedUrl(imageUrl)),
-            headers: _webcamHeaders,
+            headers: kIsWeb ? null : _webcamHeaders,
           )
           .timeout(const Duration(seconds: 8));
       if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
@@ -1548,7 +1551,10 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
     for (final cam in widget.summary.hill.webcams) {
       if (cam.imageUrl == null) continue;
       PaintingBinding.instance.imageCache.evict(
-        NetworkImage(_cacheBustedUrl(cam.imageUrl!), headers: _webcamHeaders),
+        NetworkImage(
+          _cacheBustedUrl(cam.imageUrl!),
+          headers: kIsWeb ? null : _webcamHeaders,
+        ),
       );
     }
     setState(() {
@@ -1561,12 +1567,13 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
 
   String _cacheBustedUrl(String rawUrl) {
     final uri = Uri.parse(rawUrl);
-    return uri.replace(
+    final busted = uri.replace(
       queryParameters: {
         ...uri.queryParameters,
         't': '$_refreshNonce',
       },
     ).toString();
+    return WebProxyHelper.resolveUrl(busted);
   }
 
   Widget _buildOpenCamRow(BuildContext context, WebcamFeed cam) {
@@ -1794,6 +1801,19 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                     ),
                 ],
               ),
+            )
+          else if (kIsWeb && hasStillCam)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                widget.viewModel.localCacheService.lastWebcamQuotaRejected
+                    ? 'Live web view — browser storage limit reached for Yesterday vs. Today snapshots.'
+                    : 'Live web view — Yesterday vs. Today unlocks once two days of snapshots are saved in this browser.',
+                style: AppTheme.bodyStyle(
+                  fontSize: 11.5,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
             ),
           ...List.generate(hill.webcams.length, (camIndex) {
             final cam = hill.webcams[camIndex];
@@ -1889,7 +1909,7 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                                 Image.network(
                                   _cacheBustedUrl(cam.imageUrl!),
                                   key: ValueKey('${cam.imageUrl}_$_refreshNonce'),
-                                  headers: _webcamHeaders,
+                                  headers: kIsWeb ? null : _webcamHeaders,
                                   fit: BoxFit.cover,
                                     frameBuilder: (
                                       context,
@@ -2091,12 +2111,13 @@ class _WebcamLightboxDialogState extends State<_WebcamLightboxDialog> {
 
   String get _imageUrl {
     final uri = Uri.parse(widget.cam.imageUrl!);
-    return uri.replace(
+    final busted = uri.replace(
       queryParameters: {
         ...uri.queryParameters,
         't': '$_nonce',
       },
     ).toString();
+    return WebProxyHelper.resolveUrl(busted);
   }
 
   @override
@@ -2139,10 +2160,12 @@ class _WebcamLightboxDialogState extends State<_WebcamLightboxDialog> {
                       PaintingBinding.instance.imageCache.evict(
                         NetworkImage(
                           _imageUrl,
-                          headers: const {
-                            'User-Agent':
-                                'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-                          },
+                          headers: kIsWeb
+                              ? null
+                              : const {
+                                  'User-Agent':
+                                      'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+                                },
                         ),
                       );
                       setState(() {
@@ -2167,10 +2190,12 @@ class _WebcamLightboxDialogState extends State<_WebcamLightboxDialog> {
                 child: Center(
                   child: Image.network(
                     _imageUrl,
-                    headers: const {
-                      'User-Agent':
-                          'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-                    },
+                    headers: kIsWeb
+                        ? null
+                        : const {
+                            'User-Agent':
+                                'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+                          },
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -2440,7 +2465,44 @@ class _SocialsAlertsTab extends StatelessWidget {
         const SizedBox(height: 16),
 
         // 5. Push & Custom Alerts
-        AtmosphericGlassCard(
+        if (kIsWeb)
+          AtmosphericGlassCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mountain & Powder Push Alerts',
+                  style: AppTheme.displayStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.phone_android_rounded,
+                      size: 18,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Background mountain alerts, custom snow triggers, and push notifications are available on the Android app.',
+                        style: AppTheme.bodyStyle(
+                          fontSize: 12.5,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          )
+        else
+          AtmosphericGlassCard(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

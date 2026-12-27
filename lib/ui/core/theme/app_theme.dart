@@ -1,8 +1,8 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/platform/platform_env.dart';
 
 /// ScotSnow v1.4.0 Design System:
 /// - Dark Mode: "Atmospheric Glass" (deep nocturnal slate, condition glows, 1px specular rims)
@@ -94,14 +94,7 @@ class AppTheme {
     'sans-serif',
   ];
 
-  static bool get _isFlutterTest {
-    if (kIsWeb) return false;
-    try {
-      return Platform.environment.containsKey('FLUTTER_TEST');
-    } catch (_) {
-      return false;
-    }
-  }
+  static bool get _isFlutterTest => !kIsWeb && isFlutterTestEnv;
 
   /// Disables live HTTP font fetching in widget/unit tests so offline test
   /// runners never hit the network or throw unhandled font-loader futures.

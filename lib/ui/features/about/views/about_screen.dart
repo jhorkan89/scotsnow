@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/utils/external_launcher.dart';
@@ -124,50 +125,81 @@ class _AboutScreenState extends State<AboutScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FilledButton.tonalIcon(
-                        onPressed: () async {
-                          final ok = await widget.viewModel.pinHomeWidget();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                ok
-                                    ? 'Home screen widget prompt opened.'
-                                    : 'Long-press your home screen → Widgets → ScotSnow to add it.',
+                    if (kIsWeb)
+                      AtmosphericGlassCard(
+                        glowColor: AppTheme.frostSlate,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.phone_android_rounded,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Home-screen widgets, offline map packs, and background push alerts are available on the Android app.',
+                                style: AppTheme.bodyStyle(
+                                  fontSize: 12.5,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ),
                             ),
-                          );
-                        },
-                        icon: const Icon(Icons.widgets_outlined, size: 17),
-                        label: const Text('Add Home Screen Widget'),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    AtmosphericGlassCard(
-                      glowColor: AppTheme.frostSlate,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Quiet Hours (22:00–07:00)',
-                          style: AppTheme.displayStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          ],
                         ),
-                        subtitle: Text(
-                          'Suppress custom snow alert notifications overnight.',
-                          style: AppTheme.bodyStyle(
-                            fontSize: 12,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                      )
+                    else ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () async {
+                            final ok = await widget.viewModel.pinHomeWidget();
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'Home screen widget prompt opened.'
+                                      : 'Long-press your home screen → Widgets → ScotSnow to add it.',
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.widgets_outlined, size: 17),
+                          label: const Text('Add Home Screen Widget'),
                         ),
-                        value: widget.viewModel.quietHoursEnabled,
-                        onChanged: widget.viewModel.setQuietHoursEnabled,
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                      AtmosphericGlassCard(
+                        glowColor: AppTheme.frostSlate,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'Quiet Hours (22:00–07:00)',
+                            style: AppTheme.displayStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Suppress custom snow alert notifications overnight.',
+                            style: AppTheme.bodyStyle(
+                              fontSize: 12,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          value: widget.viewModel.quietHoursEnabled,
+                          onChanged: widget.viewModel.setQuietHoursEnabled,
+                        ),
+                      ),
+                    ],
                     if (showQaCard) ...[
                       const SizedBox(height: 14),
                       AtmosphericGlassCard(

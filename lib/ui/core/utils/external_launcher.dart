@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,6 +10,22 @@ class ExternalLauncher {
   static Future<void> openUrl(BuildContext context, String rawUrl) async {
     final uri = Uri.tryParse(rawUrl);
     if (uri == null) return;
+
+    if (kIsWeb) {
+      try {
+        final launched = await launchUrl(
+          uri,
+          webOnlyWindowName: '_blank',
+        );
+        if (launched) return;
+      } catch (_) {}
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open $rawUrl')),
+        );
+      }
+      return;
+    }
 
     try {
       final launchedExternal = await launchUrl(
@@ -87,6 +104,22 @@ class ExternalLauncher {
     required Uri fallback,
     required String label,
   }) async {
+    if (kIsWeb) {
+      try {
+        final launched = await launchUrl(
+          fallback,
+          webOnlyWindowName: '_blank',
+        );
+        if (launched) return;
+      } catch (_) {}
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open $label')),
+        );
+      }
+      return;
+    }
+
     try {
       final launched = await launchUrl(
         primary,

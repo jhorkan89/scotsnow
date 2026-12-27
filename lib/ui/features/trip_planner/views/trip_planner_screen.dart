@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/use_cases/trip_planner_engine.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
@@ -122,7 +123,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                 : windows.thisWeekend;
         }
 
-        final forecastsByHill = <String, dynamic>{};
+        final forecastsByHill = <String, HillForecast>{};
         for (final h in vm.allHills) {
           final summary = vm.getHillSummary(h.id);
           if (summary?.forecast != null) {
@@ -132,7 +133,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
 
         final evaluations = TripPlannerEngine.evaluateAll(
           hills: vm.allHills,
-          forecastsByHill: forecastsByHill.cast(),
+          forecastsByHill: forecastsByHill,
           window: activeWindow,
           routeForHill: vm.routeEstimateFor,
         );

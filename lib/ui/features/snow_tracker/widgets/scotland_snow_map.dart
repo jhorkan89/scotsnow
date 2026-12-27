@@ -1,11 +1,10 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/core/platform/platform_env.dart';
 import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
@@ -13,6 +12,7 @@ import 'package:scotsnow/ui/core/utils/external_launcher.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
 import 'package:scotsnow/ui/core/widgets/wind_direction_badge.dart';
+import 'package:scotsnow/ui/features/snow_tracker/widgets/windy_web_frame.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -97,15 +97,8 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
   WebViewController? _webController;
   SnowMapLayer? _loadedWebLayer;
 
-  bool get _supportsEmbeddedWebView {
-    if (kIsWeb) return false;
-    try {
-      if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
-      return Platform.isAndroid || Platform.isIOS;
-    } catch (_) {
-      return false;
-    }
-  }
+  bool get _supportsEmbeddedWebView =>
+      !kIsWeb && isNativeMobileWebViewSupported;
 
   void _ensureWebViewFor(SnowMapLayer layer) {
     if (!_supportsEmbeddedWebView || layer == SnowMapLayer.pins) return;
@@ -265,7 +258,7 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
                                 item.hill.longitude,
                               ),
                               width: 108,
-                              height: 52,
+                              height: 58,
                               alignment: pinAlign,
                               child: GestureDetector(
                                 onTap: () =>
@@ -282,23 +275,27 @@ class _ScotlandSnowMapState extends State<ScotlandSnowMap> {
                         ),
                       ],
                     )
-                  : (_supportsEmbeddedWebView && _webController != null
-                      ? WebViewWidget(
-                          controller: _webController!,
-                          gestureRecognizers: <Factory<
-                              OneSequenceGestureRecognizer>>{
-                            Factory<OneSequenceGestureRecognizer>(
-                              () => EagerGestureRecognizer(),
-                            ),
-                          },
+                  : (kIsWeb
+                      ? WindyWebFrame(
+                          embedUrl: ScotlandSnowMap.windyEmbedUrl(_layer),
                         )
-                      : _WindyFallbackView(
-                          layer: _layer,
-                          onOpenWindy: () => ExternalLauncher.openUrl(
-                            context,
-                            ScotlandSnowMap.windyLiveUrl,
-                          ),
-                        )),
+                      : (_supportsEmbeddedWebView && _webController != null
+                          ? WebViewWidget(
+                              controller: _webController!,
+                              gestureRecognizers: <Factory<
+                                  OneSequenceGestureRecognizer>>{
+                                Factory<OneSequenceGestureRecognizer>(
+                                  () => EagerGestureRecognizer(),
+                                ),
+                              },
+                            )
+                          : _WindyFallbackView(
+                              layer: _layer,
+                              onOpenWindy: () => ExternalLauncher.openUrl(
+                                context,
+                                ScotlandSnowMap.windyLiveUrl,
+                              ),
+                            ))),
             ),
             // Strict bottom footer strip below WebView so it never slices Windy controls
             Container(
