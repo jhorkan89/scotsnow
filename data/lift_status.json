@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27T14:29:45Z",
+  "updatedAt": "2026-12-27T15:07:20Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "The wind is starting to pick up a bit, especially at the top of the mountain. We have unfortunately had to cancel the remainder of our tubing slide sessions and will not be able to run floodlit snows\u2026",
       "note": "The wind is starting to pick up a bit, especially at the top of the mountain. We have unfortunately had to cancel the remainder of our tubing slide sessions and will not be able to run floodlit snows\u2026",
-      "fetchedAt": "2026-12-27T14:29:45Z",
+      "fetchedAt": "2026-12-27T15:07:20Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
       "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
-      "fetchedAt": "2026-12-27T14:29:45Z",
+      "fetchedAt": "2026-12-27T15:07:20Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -119,7 +119,7 @@
         "Wall T-Bar": "Closed"
       },
       "parsedRowCount": 8,
-      "staleWarning": false,
+      "staleWarning": true,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -141,7 +141,7 @@
         "Mountain Gondola": "Closed"
       },
       "parsedRowCount": 1,
-      "staleWarning": false,
+      "staleWarning": true,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -156,7 +156,7 @@
       "status": "Partial",
       "opsNote": "Factory is continuing to produce snow onto our wren beginner slope",
       "note": "Factory is continuing to produce snow onto our wren beginner slope",
-      "fetchedAt": "2026-12-27T14:29:45Z",
+      "fetchedAt": "2026-12-27T15:07:20Z",
       "baseFacilityOpen": true,
       "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
