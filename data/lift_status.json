@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T09:55:21Z",
+  "updatedAt": "2026-12-28T10:50:10Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "The Beginners Area is now open from 9AM! We are at capacity for Lift Passes today but will plan to run our Floodlit Session later this afternoon if the winds are suitable. The Mountain Railway is ver\u2026",
       "note": "The Beginners Area is now open from 9AM! We are at capacity for Lift Passes today but will plan to run our Floodlit Session later this afternoon if the winds are suitable. The Mountain Railway is ver\u2026",
-      "fetchedAt": "2026-12-28T09:55:21Z",
+      "fetchedAt": "2026-12-28T10:50:10Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
       "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
-      "fetchedAt": "2026-12-28T09:55:21Z",
+      "fetchedAt": "2026-12-28T10:50:10Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -99,17 +99,17 @@
       ]
     },
     "glencoe": {
-      "liftsOpen": 1,
+      "liftsOpen": 0,
       "liftsTotal": 8,
       "runsOpen": 0,
-      "status": "Partial",
-      "opsNote": "Monday 28th Dec. Chairlift scheduled to open 9am. Weather expected to affect uplift, update will be provided at 9am. Cafe open from 8am as usual.",
-      "note": "Monday 28th Dec. Chairlift scheduled to open 9am. Weather expected to affect uplift, update will be provided at 9am. Cafe open from 8am as usual.",
-      "fetchedAt": "2026-12-28T07:16:23Z",
+      "status": "Wind Hold",
+      "opsNote": "Monday 28th Dec. Chairlift closed all day due to high winds. Cafe open from 8am as usual. If you have purchased a ticket online, you are welcome to come another day, or contact us for a refund.",
+      "note": "Monday 28th Dec. Chairlift closed all day due to high winds. Cafe open from 8am as usual. If you have purchased a ticket online, you are welcome to come another day, or contact us for a refund.",
+      "fetchedAt": "2026-12-28T10:50:10Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
-        "Access Chairlift": "Open",
+        "Access Chairlift": "Closed",
         "Cliffhanger Chairlift": "Closed",
         "Coire Pollach Tow": "Closed",
         "Main Basin T-Bar": "Closed",
@@ -119,7 +119,7 @@
         "Wall T-Bar": "Closed"
       },
       "parsedRowCount": 8,
-      "staleWarning": true,
+      "staleWarning": false,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -134,7 +134,7 @@
       "status": "Partial",
       "opsNote": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
       "note": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "fetchedAt": "2026-12-28T09:55:21Z",
+      "fetchedAt": "2026-12-28T10:50:10Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -156,7 +156,7 @@
       "status": "Partial",
       "opsNote": "Factory is continuing to produce snow onto the Wren beginners slope",
       "note": "Factory is continuing to produce snow onto the Wren beginners slope",
-      "fetchedAt": "2026-12-28T09:55:21Z",
+      "fetchedAt": "2026-12-28T10:50:10Z",
       "baseFacilityOpen": true,
       "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
