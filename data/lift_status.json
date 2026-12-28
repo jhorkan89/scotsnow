@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T11:44:50Z",
+  "updatedAt": "2026-12-28T12:52:17Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "The Beginners Area is now open from 9AM! We are at capacity for Lift Passes today but will plan to run our Floodlit Session later this afternoon if the winds are suitable. The Mountain Railway is ver\u2026",
       "note": "The Beginners Area is now open from 9AM! We are at capacity for Lift Passes today but will plan to run our Floodlit Session later this afternoon if the winds are suitable. The Mountain Railway is ver\u2026",
-      "fetchedAt": "2026-12-28T11:44:50Z",
+      "fetchedAt": "2026-12-28T12:52:17Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
       "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
-      "fetchedAt": "2026-12-28T11:44:50Z",
+      "fetchedAt": "2026-12-28T12:52:17Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -105,7 +105,7 @@
       "status": "Wind Hold",
       "opsNote": "Monday 28th Dec. Chairlift closed all day due to high winds. Cafe open from 8am as usual. If you have purchased a ticket online, you are welcome to come another day, or contact us for a refund.",
       "note": "Monday 28th Dec. Chairlift closed all day due to high winds. Cafe open from 8am as usual. If you have purchased a ticket online, you are welcome to come another day, or contact us for a refund.",
-      "fetchedAt": "2026-12-28T11:44:50Z",
+      "fetchedAt": "2026-12-28T12:52:17Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -134,7 +134,7 @@
       "status": "Partial",
       "opsNote": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
       "note": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "fetchedAt": "2026-12-28T11:44:50Z",
+      "fetchedAt": "2026-12-28T12:52:17Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -156,7 +156,7 @@
       "status": "Partial",
       "opsNote": "Factory is continuing to produce snow onto the Wren beginners slope",
       "note": "Factory is continuing to produce snow onto the Wren beginners slope",
-      "fetchedAt": "2026-12-28T11:44:50Z",
+      "fetchedAt": "2026-12-28T12:52:17Z",
       "baseFacilityOpen": true,
       "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
