@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T15:46:07Z",
+  "updatedAt": "2026-12-28T16:47:25Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "What a busy day it has been and there's still more fun to come! We are open for Floodlit Snowsports from 3:30PM to 5:00PM. Come on up for a slide under the lights!",
       "note": "What a busy day it has been and there's still more fun to come! We are open for Floodlit Snowsports from 3:30PM to 5:00PM. Come on up for a slide under the lights!",
-      "fetchedAt": "2026-12-28T15:46:07Z",
+      "fetchedAt": "2026-12-28T16:47:25Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
       "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
-      "fetchedAt": "2026-12-28T15:46:07Z",
+      "fetchedAt": "2026-12-28T16:47:25Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -105,7 +105,7 @@
       "status": "Wind Hold",
       "opsNote": "Monday 28th Dec. Chairlift closed all day due to high winds. Cafe open from 8am as usual. If you have purchased a ticket online, you are welcome to come another day, or contact us for a refund.",
       "note": "Monday 28th Dec. Chairlift closed all day due to high winds. Cafe open from 8am as usual. If you have purchased a ticket online, you are welcome to come another day, or contact us for a refund.",
-      "fetchedAt": "2026-12-28T15:46:07Z",
+      "fetchedAt": "2026-12-28T16:47:25Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -128,17 +128,17 @@
       ]
     },
     "nevis_range": {
-      "liftsOpen": 1,
+      "liftsOpen": 0,
       "liftsTotal": 12,
       "runsOpen": 0,
-      "status": "Partial",
+      "status": "Closed",
       "opsNote": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
       "note": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "fetchedAt": "2026-12-28T15:46:07Z",
+      "fetchedAt": "2026-12-28T16:47:25Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
-        "Mountain Gondola": "Open"
+        "Mountain Gondola": "Closed"
       },
       "parsedRowCount": 1,
       "staleWarning": false,
@@ -150,22 +150,22 @@
       ]
     },
     "lecht": {
-      "liftsOpen": 1,
+      "liftsOpen": 0,
       "liftsTotal": 12,
-      "runsOpen": 1,
-      "status": "Partial",
+      "runsOpen": 0,
+      "status": "Wind Hold",
       "opsNote": "Factory is continuing to produce snow onto the Wren beginners slope",
       "note": "Factory is continuing to produce snow onto the Wren beginners slope",
-      "fetchedAt": "2026-12-28T15:46:07Z",
-      "baseFacilityOpen": true,
-      "baseFacilityNote": "Snow-factory beginner slope operating",
+      "fetchedAt": "2026-12-28T16:47:25Z",
+      "baseFacilityOpen": false,
+      "baseFacilityNote": "",
       "liftStatuses": {
         "Eagle T-Bar": "Closed",
         "Eaglet / Eagle 2 Poma": "Closed",
         "Osprey Poma": "Closed",
         "Grouse Poma": "Closed",
         "Robin Magic Carpet": "Closed",
-        "Wren Magic Carpet": "Open",
+        "Wren Magic Carpet": "Wind Hold",
         "Snowy Owl Triple Chairlift": "Closed",
         "Penguin Magic Carpet": "Closed",
         "Kestrel Poma": "Closed",
