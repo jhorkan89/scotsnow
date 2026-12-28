@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T08:43:30Z",
+  "updatedAt": "2026-12-28T09:55:21Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -27,9 +27,9 @@
       "liftsTotal": 13,
       "runsOpen": 1,
       "status": "Partial",
-      "opsNote": "Today the wind is forecast to pick up a bit, especially higher up the mountain. Please come prepared for the conditions as there will be snow showers and considerable windchill at the Top Station. Lo\u2026",
-      "note": "Today the wind is forecast to pick up a bit, especially higher up the mountain. Please come prepared for the conditions as there will be snow showers and considerable windchill at the Top Station. Lo\u2026",
-      "fetchedAt": "2026-12-28T08:43:30Z",
+      "opsNote": "The Beginners Area is now open from 9AM! We are at capacity for Lift Passes today but will plan to run our Floodlit Session later this afternoon if the winds are suitable. The Mountain Railway is ver\u2026",
+      "note": "The Beginners Area is now open from 9AM! We are at capacity for Lift Passes today but will plan to run our Floodlit Session later this afternoon if the winds are suitable. The Mountain Railway is ver\u2026",
+      "fetchedAt": "2026-12-28T09:55:21Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
       "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
-      "fetchedAt": "2026-12-28T08:43:30Z",
+      "fetchedAt": "2026-12-28T09:55:21Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -128,20 +128,20 @@
       ]
     },
     "nevis_range": {
-      "liftsOpen": 0,
+      "liftsOpen": 1,
       "liftsTotal": 12,
       "runsOpen": 0,
-      "status": "Closed",
-      "opsNote": "Monday 28th December Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "note": "Monday 28th December Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "fetchedAt": "2026-12-28T07:16:23Z",
+      "status": "Partial",
+      "opsNote": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
+      "note": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
+      "fetchedAt": "2026-12-28T09:55:21Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
-        "Mountain Gondola": "Closed"
+        "Mountain Gondola": "Open"
       },
       "parsedRowCount": 1,
-      "staleWarning": true,
+      "staleWarning": false,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -150,22 +150,22 @@
       ]
     },
     "lecht": {
-      "liftsOpen": 0,
+      "liftsOpen": 1,
       "liftsTotal": 12,
-      "runsOpen": 0,
-      "status": "Closed",
+      "runsOpen": 1,
+      "status": "Partial",
       "opsNote": "Factory is continuing to produce snow onto the Wren beginners slope",
       "note": "Factory is continuing to produce snow onto the Wren beginners slope",
-      "fetchedAt": "2026-12-28T08:43:30Z",
-      "baseFacilityOpen": false,
-      "baseFacilityNote": "",
+      "fetchedAt": "2026-12-28T09:55:21Z",
+      "baseFacilityOpen": true,
+      "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
         "Eagle T-Bar": "Closed",
         "Eaglet / Eagle 2 Poma": "Closed",
         "Osprey Poma": "Closed",
         "Grouse Poma": "Closed",
         "Robin Magic Carpet": "Closed",
-        "Wren Magic Carpet": "Closed",
+        "Wren Magic Carpet": "Open",
         "Snowy Owl Triple Chairlift": "Closed",
         "Penguin Magic Carpet": "Closed",
         "Kestrel Poma": "Closed",
