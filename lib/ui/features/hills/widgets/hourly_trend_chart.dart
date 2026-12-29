@@ -31,12 +31,14 @@ class HourlyTrendChartCard extends StatefulWidget {
     this.hours7d = const [],
     this.hill,
     this.forecast,
+    this.useCombinedDesktopChart,
   });
 
   final List<HourlyForecastPoint> hours;
   final List<HourlyForecastPoint> hours7d;
   final SkiHill? hill;
   final HillForecast? forecast;
+  final bool? useCombinedDesktopChart;
 
   /// Snaps temperature Y-axis bounds to clean integer multiples so `0.0°`
   /// ALWAYS lands on an exact Y-axis tick and aligns with the dashed `0°` line.
@@ -75,6 +77,9 @@ class HourlyTrendChartCard extends StatefulWidget {
 class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
   HourlyTrendMetric _metric = HourlyTrendMetric.temp;
   bool _show7Days = false;
+  bool _showTemp = true;
+  bool _showGusts = true;
+  bool _showFreeze = true;
   final ValueNotifier<int?> _scrubIndex = ValueNotifier<int?>(null);
 
   List<HourlyForecastPoint> get _activeSeries =>
@@ -86,11 +91,11 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
     super.dispose();
   }
 
-  void _updateScrub(double localX, double width) {
+  void _updateScrub(double localX, double width, {required bool isDesktop}) {
     final series = _activeSeries;
     if (series.isEmpty || width <= 0) return;
-    const leftGutter = 40.0;
-    const rightPad = 12.0;
+    final leftGutter = isDesktop ? 44.0 : 40.0;
+    final rightPad = isDesktop ? 46.0 : 12.0;
     final chartW = math.max(1.0, width - leftGutter - rightPad);
     final ratio = ((localX - leftGutter) / chartW).clamp(0.0, 1.0);
     final idx = (ratio * (series.length - 1)).round();
@@ -104,13 +109,23 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
     final series = _activeSeries;
     if (series.isEmpty) return const SizedBox.shrink();
 
+    final isDesktop = widget.useCombinedDesktopChart ??
+        MediaQuery.sizeOf(context).width >= 900.0;
     final colors = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = switch (_metric) {
-      HourlyTrendMetric.temp => AppTheme.heavySnowColor(isDark),
-      HourlyTrendMetric.freeze => AppTheme.powderViolet,
-      HourlyTrendMetric.gusts => AppTheme.amberSemantic(isDark),
-    };
+    final tempColor = AppTheme.heavySnowColor(isDark);
+    final gustColor = AppTheme.amberSemantic(isDark);
+    const freezeColor = AppTheme.powderViolet;
+    final accent = isDesktop
+        ? tempColor
+        : switch (_metric) {
+            HourlyTrendMetric.temp => tempColor,
+            HourlyTrendMetric.freeze => freezeColor,
+            HourlyTrendMetric.gusts => gustColor,
+          };
+
+    final chartHeight =
+        isDesktop ? 240.0 : (_metric == HourlyTrendMetric.gusts ? 190.0 : 178.0);
 
     return AtmosphericGlassCard(
       glowColor: accent,
@@ -131,7 +146,7 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
               ),
               if (widget.hours7d.isNotEmpty)
                 SizedBox(
-                  width: 148,
+                  width: isDesktop ? 140 : 148,
                   child: InstrumentSegmentedBar<bool>(
                     dense: true,
                     segments: const [
@@ -150,14 +165,45 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
             ],
           ),
           const SizedBox(height: 10),
-          InstrumentSegmentedBar<HourlyTrendMetric>(
-            dense: true,
-            segments: HourlyTrendMetric.values
-                .map((m) => InstrumentSegment(value: m, label: m.label))
-                .toList(),
-            selected: _metric,
-            onSelected: (m) => setState(() => _metric = m),
-          ),
+          if (isDesktop)
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _SeriesLegendToggle(
+                  key: const ValueKey('legend_toggle_temp'),
+                  label: 'Temp °C (L)',
+                  color: tempColor,
+                  active: _showTemp,
+                  onTap: () => setState(() => _showTemp = !_showTemp),
+                ),
+                _SeriesLegendToggle(
+                  key: const ValueKey('legend_toggle_gusts'),
+                  label: 'Gusts mph (R)',
+                  color: gustColor,
+                  active: _showGusts,
+                  onTap: () => setState(() => _showGusts = !_showGusts),
+                ),
+                _SeriesLegendToggle(
+                  key: const ValueKey('legend_toggle_freeze'),
+                  label: 'Freeze m',
+                  color: freezeColor,
+                  active: _showFreeze,
+                  dashed: true,
+                  onTap: () => setState(() => _showFreeze = !_showFreeze),
+                ),
+              ],
+            )
+          else
+            InstrumentSegmentedBar<HourlyTrendMetric>(
+              key: const ValueKey('hourly_mobile_metric_bar'),
+              dense: true,
+              segments: HourlyTrendMetric.values
+                  .map((m) => InstrumentSegment(value: m, label: m.label))
+                  .toList(),
+              selected: _metric,
+              onSelected: (m) => setState(() => _metric = m),
+            ),
           const SizedBox(height: 10),
           ValueListenableBuilder<int?>(
             valueListenable: _scrubIndex,
@@ -190,7 +236,7 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
             },
           ),
           const SizedBox(height: 10),
-          if (_metric == HourlyTrendMetric.gusts &&
+          if ((isDesktop ? _showGusts : _metric == HourlyTrendMetric.gusts) &&
               widget.hill != null &&
               widget.forecast != null) ...[
             Builder(
@@ -206,7 +252,7 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
                       Icon(
                         Icons.explore_outlined,
                         size: 14,
-                        color: AppTheme.amberSemantic(isDark),
+                        color: gustColor,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -230,14 +276,26 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
             builder: (context, constraints) {
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapDown: (d) =>
-                    _updateScrub(d.localPosition.dx, constraints.maxWidth),
-                onHorizontalDragStart: (d) =>
-                    _updateScrub(d.localPosition.dx, constraints.maxWidth),
-                onHorizontalDragUpdate: (d) =>
-                    _updateScrub(d.localPosition.dx, constraints.maxWidth),
+                onTapDown: (d) => _updateScrub(
+                  d.localPosition.dx,
+                  constraints.maxWidth,
+                  isDesktop: isDesktop,
+                ),
+                onHorizontalDragStart: (d) => _updateScrub(
+                  d.localPosition.dx,
+                  constraints.maxWidth,
+                  isDesktop: isDesktop,
+                ),
+                onHorizontalDragUpdate: (d) => _updateScrub(
+                  d.localPosition.dx,
+                  constraints.maxWidth,
+                  isDesktop: isDesktop,
+                ),
                 child: Container(
-                  height: _metric == HourlyTrendMetric.gusts ? 190 : 178,
+                  key: isDesktop
+                      ? const ValueKey('hourly_combined_desktop_chart')
+                      : null,
+                  height: chartHeight,
                   decoration: BoxDecoration(
                     color: isDark
                         ? const Color(0xFF0C161F)
@@ -253,18 +311,33 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
                       return CustomPaint(
                         size: Size(
                           constraints.maxWidth,
-                          _metric == HourlyTrendMetric.gusts ? 190 : 178,
+                          chartHeight,
                         ),
-                        painter: _HourlyTrendPainter(
-                          hours: series,
-                          metric: _metric,
-                          accent: accent,
-                          activeIndex: activeIndex,
-                          isDark: isDark,
-                          show7Days: _show7Days,
-                          hill: widget.hill,
-                          labelColor: colors.onSurfaceVariant,
-                        ),
+                        painter: isDesktop
+                            ? _CombinedDesktopTrendPainter(
+                                hours: series,
+                                showTemp: _showTemp,
+                                showGusts: _showGusts,
+                                showFreeze: _showFreeze,
+                                tempColor: tempColor,
+                                gustColor: gustColor,
+                                freezeColor: freezeColor,
+                                activeIndex: activeIndex,
+                                isDark: isDark,
+                                show7Days: _show7Days,
+                                hill: widget.hill,
+                                labelColor: colors.onSurfaceVariant,
+                              )
+                            : _HourlyTrendPainter(
+                                hours: series,
+                                metric: _metric,
+                                accent: accent,
+                                activeIndex: activeIndex,
+                                isDark: isDark,
+                                show7Days: _show7Days,
+                                hill: widget.hill,
+                                labelColor: colors.onSurfaceVariant,
+                              ),
                       );
                     },
                   ),
@@ -276,6 +349,618 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
       ),
     );
   }
+}
+
+class _SeriesLegendToggle extends StatelessWidget {
+  const _SeriesLegendToggle({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.active,
+    required this.onTap,
+    this.dashed = false,
+  });
+
+  final String label;
+  final Color color;
+  final bool active;
+  final VoidCallback onTap;
+  final bool dashed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveColor = active ? color : colors.onSurfaceVariant;
+
+    return Material(
+      color: active
+          ? color.withValues(alpha: isDark ? 0.14 : 0.10)
+          : colors.surfaceContainerHighest.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+            border: Border.all(
+              color: active
+                  ? color.withValues(alpha: 0.55)
+                  : colors.outlineVariant,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dashed)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(width: 5, height: 2, color: effectiveColor),
+                    const SizedBox(width: 2),
+                    Container(width: 5, height: 2, color: effectiveColor),
+                  ],
+                )
+              else
+                Container(
+                  width: 12,
+                  height: 2.5,
+                  decoration: BoxDecoration(
+                    color: effectiveColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: AppTheme.telemetryStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: active ? colors.onSurface : colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CombinedDesktopTrendPainter extends CustomPainter {
+  const _CombinedDesktopTrendPainter({
+    required this.hours,
+    required this.showTemp,
+    required this.showGusts,
+    required this.showFreeze,
+    required this.tempColor,
+    required this.gustColor,
+    required this.freezeColor,
+    required this.activeIndex,
+    required this.isDark,
+    required this.show7Days,
+    required this.hill,
+    required this.labelColor,
+  });
+
+  final List<HourlyForecastPoint> hours;
+  final bool showTemp;
+  final bool showGusts;
+  final bool showFreeze;
+  final Color tempColor;
+  final Color gustColor;
+  final Color freezeColor;
+  final int? activeIndex;
+  final bool isDark;
+  final bool show7Days;
+  final SkiHill? hill;
+  final Color labelColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (hours.length < 2 || size.isEmpty) return;
+
+    const leftGutter = 44.0;
+    const rightPad = 46.0;
+    const topPad = 26.0;
+    const bottomAxisH = 22.0;
+    final chartW = size.width - leftGutter - rightPad;
+    final chartH = size.height - topPad - bottomAxisH;
+    if (chartW <= 0 || chartH <= 0) return;
+
+    // 1. Top WMO weather icons.
+    if (show7Days) {
+      var lastDay = -1;
+      for (var i = 0; i < hours.length; i++) {
+        final t = hours[i].time;
+        if (t.day != lastDay && t.hour >= 11 && t.hour <= 14) {
+          lastDay = t.day;
+          final x = leftGutter + (i / (hours.length - 1)) * chartW;
+          _paintWeatherIcon(
+            canvas,
+            hours[i].weatherCode,
+            Offset(x - 6, 4),
+            isDark: isDark,
+            labelColor: labelColor,
+          );
+        }
+      }
+    } else {
+      for (var i = 0; i < hours.length; i += 3) {
+        final x = leftGutter + (i / (hours.length - 1)) * chartW;
+        _paintWeatherIcon(
+          canvas,
+          hours[i].weatherCode,
+          Offset(x - 6, 4),
+          isDark: isDark,
+          labelColor: labelColor,
+        );
+      }
+    }
+
+    // 2. Daytime 09:00-16:00 shading in 7-Day mode.
+    if (show7Days) {
+      final shadePaint = Paint()
+        ..color = (isDark ? Colors.white : Colors.black).withValues(alpha: 0.04);
+      final stepW = chartW / (hours.length - 1);
+      for (var i = 0; i < hours.length; i++) {
+        final h = hours[i].time.hour;
+        if (h >= 9 && h <= 16) {
+          final x = leftGutter + i * stepW;
+          canvas.drawRect(
+            Rect.fromLTWH(x - stepW * 0.5, topPad, stepW, chartH),
+            shadePaint,
+          );
+        }
+      }
+    }
+
+    // 3. Left Y-axis: Temp °C bounds.
+    final tempValues = hours.map((h) => h.slopesTempC).whereType<double>().toList();
+    final tempBounds = HourlyTrendChartCard.computeTempAxisBounds(tempValues);
+    final tempSpan = math.max(1.0, tempBounds.maxV - tempBounds.minV);
+    double yForTemp(double v) {
+      final norm = ((v - tempBounds.minV) / tempSpan).clamp(0.0, 1.0);
+      return topPad + (1.0 - norm) * chartH;
+    }
+
+    // 4. Right Y-axis: Gusts mph bounds.
+    final gustValues = hours.map((h) => h.slopesGustMph).whereType<double>().toList();
+    final windHoldMph = (hill?.windHoldMph ?? 45).toDouble();
+    final rawMaxGust = gustValues.isEmpty ? 30.0 : gustValues.reduce(math.max);
+    final maxGustCeil = (((math.max(rawMaxGust, windHoldMph + 8.0)) / 10.0).ceil() * 10)
+        .toDouble();
+    const minGust = 0.0;
+    final gustTicks = [
+      for (var i = 0; i <= 3; i++) minGust + (maxGustCeil - minGust) * (i / 3.0),
+    ];
+    double yForGust(double v) {
+      final norm = ((v - minGust) / math.max(1.0, maxGustCeil - minGust))
+          .clamp(0.0, 1.0);
+      return topPad + (1.0 - norm) * chartH;
+    }
+
+    // 5. Freeze level bounds (muted band & dashed line).
+    final freezeValues =
+        hours.map((h) => h.freezingLevelM).whereType<double>().toList();
+    var minFreeze = freezeValues.isEmpty ? 400.0 : freezeValues.reduce(math.min);
+    var maxFreeze = freezeValues.isEmpty ? 1200.0 : freezeValues.reduce(math.max);
+    if (hill != null) {
+      minFreeze = math.min(minFreeze, hill!.baseElevationM.toDouble() - 100);
+      maxFreeze = math.max(maxFreeze, hill!.summitElevationM.toDouble() + 100);
+    }
+    final freezeSpan = math.max(1.0, maxFreeze - minFreeze);
+    double yForFreeze(double v) {
+      final norm = ((v - minFreeze) / freezeSpan).clamp(0.0, 1.0);
+      return topPad + (1.0 - norm) * chartH;
+    }
+
+    // 6. Horizontal gridlines & Left Temp labels.
+    final gridPaint = Paint()
+      ..color = labelColor.withValues(alpha: 0.16)
+      ..strokeWidth = 0.8;
+    for (final t in tempBounds.ticks) {
+      final y = yForTemp(t);
+      canvas.drawLine(
+        Offset(leftGutter, y),
+        Offset(size.width - rightPad, y),
+        gridPaint,
+      );
+      _paintText(
+        canvas,
+        '${t.round()}°',
+        Offset(4, y - 6),
+        width: leftGutter - 10,
+        align: TextAlign.right,
+        color: showTemp ? tempColor.withValues(alpha: 0.9) : labelColor,
+      );
+    }
+
+    // Right Gust labels.
+    for (final g in gustTicks) {
+      final y = yForGust(g);
+      _paintText(
+        canvas,
+        '${g.round()} mph',
+        Offset(size.width - rightPad + 4, y - 6),
+        width: rightPad - 8,
+        align: TextAlign.left,
+        color: showGusts ? gustColor.withValues(alpha: 0.9) : labelColor,
+      );
+    }
+
+    // 7. Critical reference lines: 0°C & Wind Hold.
+    if (showTemp) {
+      _paintDashedHorizontal(
+        canvas,
+        leftGutter,
+        size.width - rightPad,
+        yForTemp(0.0),
+        tempColor.withValues(alpha: 0.60),
+      );
+    }
+    if (showGusts) {
+      final holdY = yForGust(windHoldMph);
+      final holdColor = AppTheme.crimsonSemantic(isDark);
+      _paintDashedHorizontal(
+        canvas,
+        leftGutter,
+        size.width - rightPad,
+        holdY,
+        holdColor.withValues(alpha: 0.72),
+      );
+      final holdTp = TextPainter(
+        text: TextSpan(
+          text: '${windHoldMph.round()} mph Hold',
+          style: TextStyle(
+            fontSize: 9.0,
+            fontWeight: FontWeight.w800,
+            color: holdColor,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      holdTp.paint(
+        canvas,
+        Offset(
+          size.width - rightPad - holdTp.width - 4,
+          (holdY - 12).clamp(topPad + 2, topPad + chartH - 12),
+        ),
+      );
+    }
+
+    // 8. Baseline hourly snowfall bars.
+    final maxSnow = math.max(
+      2.0,
+      hours.map((h) => h.snowfallCm).fold<double>(0.0, math.max),
+    );
+    final barW = math.max(1.5, (chartW / hours.length) * 0.48);
+    final snowPaint = Paint()
+      ..color = tempColor.withValues(alpha: isDark ? 0.24 : 0.18);
+    for (var i = 0; i < hours.length; i++) {
+      final cm = hours[i].snowfallCm;
+      if (cm <= 0) continue;
+      final x = leftGutter + (i / (hours.length - 1)) * chartW - barW / 2;
+      final h = (cm / maxSnow).clamp(0.05, 1.0) * (chartH * 0.35);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, topPad + chartH - h, barW, h),
+          const Radius.circular(2),
+        ),
+        snowPaint,
+      );
+    }
+
+    // 9. Freeze level muted band & dashed line.
+    final freezePoints = <Offset?>[];
+    if (showFreeze && freezeValues.isNotEmpty) {
+      final freezePath = Path();
+      final freezeArea = Path();
+      Offset? firstF;
+      Offset? lastF;
+      for (var i = 0; i < hours.length; i++) {
+        final f = hours[i].freezingLevelM;
+        if (f == null) {
+          freezePoints.add(null);
+          continue;
+        }
+        final x = leftGutter + (i / (hours.length - 1)) * chartW;
+        final pt = Offset(x, yForFreeze(f));
+        freezePoints.add(pt);
+        if (firstF == null) {
+          firstF = pt;
+          freezePath.moveTo(pt.dx, pt.dy);
+          freezeArea.moveTo(pt.dx, topPad + chartH);
+          freezeArea.lineTo(pt.dx, pt.dy);
+        } else {
+          freezePath.lineTo(pt.dx, pt.dy);
+          freezeArea.lineTo(pt.dx, pt.dy);
+        }
+        lastF = pt;
+      }
+      if (lastF != null) {
+        freezeArea.lineTo(lastF.dx, topPad + chartH);
+        freezeArea.close();
+        canvas.drawPath(
+          freezeArea,
+          Paint()..color = freezeColor.withValues(alpha: isDark ? 0.08 : 0.06),
+        );
+      }
+      _paintDashedPath(
+        canvas,
+        freezePath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.7
+          ..strokeCap = StrokeCap.round
+          ..color = freezeColor.withValues(alpha: isDark ? 0.80 : 0.72),
+      );
+    }
+
+    // 10. Gusts line (amber).
+    final gustPoints = <Offset?>[];
+    if (showGusts && gustValues.isNotEmpty) {
+      final gustPath = Path();
+      var started = false;
+      for (var i = 0; i < hours.length; i++) {
+        final g = hours[i].slopesGustMph;
+        if (g == null) {
+          gustPoints.add(null);
+          continue;
+        }
+        final x = leftGutter + (i / (hours.length - 1)) * chartW;
+        final pt = Offset(x, yForGust(g));
+        gustPoints.add(pt);
+        if (!started) {
+          gustPath.moveTo(pt.dx, pt.dy);
+          started = true;
+        } else {
+          gustPath.lineTo(pt.dx, pt.dy);
+        }
+      }
+      canvas.drawPath(
+        gustPath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = gustColor,
+      );
+    }
+
+    // 11. Temp line + subtle gradient fill (cyan/teal).
+    final tempPoints = <Offset?>[];
+    if (showTemp && tempValues.isNotEmpty) {
+      final tempPath = Path();
+      final tempArea = Path();
+      Offset? firstT;
+      Offset? lastT;
+      for (var i = 0; i < hours.length; i++) {
+        final t = hours[i].slopesTempC;
+        if (t == null) {
+          tempPoints.add(null);
+          continue;
+        }
+        final x = leftGutter + (i / (hours.length - 1)) * chartW;
+        final pt = Offset(x, yForTemp(t));
+        tempPoints.add(pt);
+        if (firstT == null) {
+          firstT = pt;
+          tempPath.moveTo(pt.dx, pt.dy);
+          tempArea.moveTo(pt.dx, topPad + chartH);
+          tempArea.lineTo(pt.dx, pt.dy);
+        } else {
+          tempPath.lineTo(pt.dx, pt.dy);
+          tempArea.lineTo(pt.dx, pt.dy);
+        }
+        lastT = pt;
+      }
+      if (lastT != null) {
+        tempArea.lineTo(lastT.dx, topPad + chartH);
+        tempArea.close();
+        canvas.drawPath(
+          tempArea,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                tempColor.withValues(alpha: isDark ? 0.20 : 0.14),
+                tempColor.withValues(alpha: 0.0),
+              ],
+            ).createShader(
+              Rect.fromLTWH(leftGutter, topPad, chartW, chartH),
+            ),
+        );
+      }
+      canvas.drawPath(
+        tempPath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = tempColor,
+      );
+    }
+
+    // 12. Shared bottom time axis.
+    if (show7Days) {
+      var lastDay = -1;
+      for (var i = 0; i < hours.length; i++) {
+        final t = hours[i].time;
+        if (t.day != lastDay) {
+          lastDay = t.day;
+          final x = leftGutter + (i / (hours.length - 1)) * chartW;
+          if (x < size.width - rightPad - 24) {
+            _paintText(
+              canvas,
+              intl.DateFormat('EEE').format(t),
+              Offset(x, topPad + chartH + 5),
+              width: 34,
+              align: TextAlign.left,
+              color: labelColor.withValues(alpha: 0.85),
+            );
+          }
+        }
+      }
+    } else {
+      final indices = [
+        0,
+        hours.length ~/ 4,
+        hours.length ~/ 2,
+        (hours.length * 3) ~/ 4,
+        hours.length - 1,
+      ];
+      for (final idx in indices) {
+        if (idx < 0 || idx >= hours.length) continue;
+        final x = leftGutter + (idx / (hours.length - 1)) * chartW;
+        _paintText(
+          canvas,
+          intl.DateFormat('HH:mm').format(hours[idx].time),
+          Offset(
+            (x - 16).clamp(leftGutter, size.width - rightPad - 32),
+            topPad + chartH + 5,
+          ),
+          width: 34,
+          align: TextAlign.center,
+          color: labelColor.withValues(alpha: 0.85),
+        );
+      }
+    }
+
+    // 13. Active scrub crosshair + dots for all visible series.
+    if (activeIndex != null &&
+        activeIndex! >= 0 &&
+        activeIndex! < hours.length) {
+      final x = leftGutter + (activeIndex! / (hours.length - 1)) * chartW;
+      canvas.drawLine(
+        Offset(x, topPad),
+        Offset(x, topPad + chartH),
+        Paint()
+          ..color = labelColor.withValues(alpha: 0.40)
+          ..strokeWidth = 1.1,
+      );
+      void drawDot(List<Offset?> pts, Color c) {
+        if (activeIndex! < pts.length && pts[activeIndex!] != null) {
+          final pt = pts[activeIndex!]!;
+          canvas.drawCircle(pt, 4.5, Paint()..color = c);
+          canvas.drawCircle(
+            pt,
+            2.0,
+            Paint()..color = isDark ? AppTheme.abyssBg : Colors.white,
+          );
+        }
+      }
+      if (showFreeze) drawDot(freezePoints, freezeColor);
+      if (showGusts) drawDot(gustPoints, gustColor);
+      if (showTemp) drawDot(tempPoints, tempColor);
+    }
+  }
+
+  void _paintDashedPath(Canvas canvas, Path path, Paint paint) {
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      const dashLen = 6.0;
+      const gapLen = 4.0;
+      while (distance < metric.length) {
+        final next = math.min(distance + dashLen, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashLen + gapLen;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CombinedDesktopTrendPainter oldDelegate) {
+    return oldDelegate.hours != hours ||
+        oldDelegate.showTemp != showTemp ||
+        oldDelegate.showGusts != showGusts ||
+        oldDelegate.showFreeze != showFreeze ||
+        oldDelegate.activeIndex != activeIndex ||
+        oldDelegate.isDark != isDark ||
+        oldDelegate.show7Days != show7Days ||
+        oldDelegate.hill != hill;
+  }
+}
+
+void _paintDashedHorizontal(
+  Canvas canvas,
+  double startX,
+  double endX,
+  double y,
+  Color color,
+) {
+  final paint = Paint()
+    ..color = color
+    ..strokeWidth = 1.1;
+  var x = startX;
+  while (x < endX) {
+    canvas.drawLine(
+      Offset(x, y),
+      Offset(math.min(x + 5.0, endX), y),
+      paint,
+    );
+    x += 9.0;
+  }
+}
+
+void _paintText(
+  Canvas canvas,
+  String text,
+  Offset offset, {
+  required double width,
+  required TextAlign align,
+  required Color color,
+}) {
+  final tp = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        fontSize: 9.5,
+        fontWeight: FontWeight.w600,
+        color: color,
+      ),
+    ),
+    textAlign: align,
+    textDirection: TextDirection.ltr,
+  )..layout(minWidth: width, maxWidth: width);
+  tp.paint(canvas, offset);
+}
+
+void _paintWeatherIcon(
+  Canvas canvas,
+  int? code,
+  Offset offset, {
+  required bool isDark,
+  required Color labelColor,
+}) {
+  final condition = WmoWeatherCondition.fromCode(code);
+  final icon = StatusPill.iconForWmoCondition(condition);
+  final iconColor = switch (condition) {
+    WmoWeatherCondition.clear => AppTheme.amberSemantic(isDark),
+    WmoWeatherCondition.snow => AppTheme.heavySnowColor(isDark),
+    WmoWeatherCondition.rain ||
+    WmoWeatherCondition.sleet =>
+      AppTheme.heavySnowColor(isDark),
+    _ => labelColor.withValues(alpha: 0.85),
+  };
+  final tp = TextPainter(
+    text: TextSpan(
+      text: String.fromCharCode(icon.codePoint),
+      style: TextStyle(
+        fontSize: 12,
+        fontFamily: icon.fontFamily,
+        package: icon.fontPackage,
+        color: iconColor,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  tp.paint(canvas, offset);
 }
 
 class _HourlyTrendPainter extends CustomPainter {

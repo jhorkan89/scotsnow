@@ -20,7 +20,6 @@ import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/features/hills/views/hill_detail_screen.dart';
 import 'package:scotsnow/ui/features/hills/widgets/webcam_archive_card.dart';
-import 'package:scotsnow/ui/features/hills/widgets/webcam_compare_view.dart';
 import 'package:scotsnow/ui/features/maps/snow_3d_map_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -215,7 +214,7 @@ void main() {
   });
 
   group('WebcamArchiveCard Widget', () {
-    testWidgets('supports Live | 48h Timelapse | Yesterday vs. Today and after-dark Last Daylight pill', (tester) async {
+    testWidgets('supports Live | 48h Timelapse and after-dark Last Daylight pill without Yesterday vs. Today', (tester) async {
       final cam = HillsCatalog.allHills.first.webcams.first;
       final frames = [
         WebcamArchiveFrame(
@@ -237,7 +236,6 @@ void main() {
                 liveImageUrl: cam.imageUrl!,
                 archiveBaseUrl: 'https://example.com/webcam-archive',
                 archivedFrames: frames,
-                yesterdayMidday: frames.first,
                 latestDaylight: frames.last,
                 isDaylight: false,
                 isOffline: false,
@@ -252,7 +250,7 @@ void main() {
 
       expect(find.text('Live'), findsOneWidget);
       expect(find.text('48h Timelapse'), findsOneWidget);
-      expect(find.text('Yesterday vs. Today'), findsOneWidget);
+      expect(find.text('Yesterday vs. Today'), findsNothing);
 
       // After-dark Last Daylight pill appears & toggles to Back to Live
       final pill = find.byKey(ValueKey('last_daylight_pill_${cam.title}'));
@@ -261,34 +259,22 @@ void main() {
       await tester.pump();
       expect(find.text('Back to Live'), findsOneWidget);
 
-      // Switch to 48h Timelapse -> shows Slider & Play button
+      // Switch to 48h Timelapse -> shows Slider & Play button + BoxFit.contain over abyssBg
       await tester.tap(find.text('48h Timelapse'));
       await tester.pump();
       expect(find.byKey(ValueKey('timelapse_slider_${cam.title}')), findsOneWidget);
       expect(find.byKey(ValueKey('timelapse_play_${cam.title}')), findsOneWidget);
       expect(find.text('2/2 daylight frames'), findsOneWidget);
-
-      // Switch to Yesterday vs. Today -> renders WebcamCompareView
-      await tester.tap(find.text('Yesterday vs. Today'));
-      await tester.pump();
-      expect(find.text('Side-by-Side'), findsOneWidget);
-
-      // Verify BoxFit.contain & dark matte inside AspectRatio(16/9)
-      final compareImgs = tester
-          .widgetList<Image>(
-            find.descendant(
-              of: find.byType(WebcamCompareView),
-              matching: find.byType(Image),
-            ),
-          )
-          .toList();
-      expect(compareImgs, isNotEmpty);
-      for (final img in compareImgs) {
-        expect(img.fit, BoxFit.contain);
-      }
+      final timelapseImg = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(WebcamArchiveCard),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(timelapseImg.fit, BoxFit.contain);
       expect(
         find.descendant(
-          of: find.byType(WebcamCompareView),
+          of: find.byType(WebcamArchiveCard),
           matching: find.byWidgetPredicate(
             (w) => w is ColoredBox && w.color == AppTheme.abyssBg,
           ),

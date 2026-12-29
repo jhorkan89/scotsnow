@@ -1,18 +1,8 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:scotsnow/data/catalog/hills_catalog.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
-import 'package:scotsnow/ui/features/hills/widgets/webcam_compare_view.dart';
 import 'package:scotsnow/ui/features/maps/snow_3d_map_view.dart';
-
-// Valid 1x1 transparent PNG image for widget-test MemoryImage decoding.
-final Uint8List _kSamplePngBytes = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-);
 
 void main() {
   setUpAll(() {
@@ -249,42 +239,6 @@ void main() {
         ),
         PointInspectorCondition.coldDry,
       );
-    });
-  });
-
-  group('Webcam Comparison No-Slider Guard', () {
-    testWidgets('renders Side-by-Side / Yesterday / Today with zero Slider widgets', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: WebcamCompareView(
-                yesterdayBytes: _kSamplePngBytes,
-                todayBytes: _kSamplePngBytes,
-                yesterdayLabel: '26 Dec',
-                todayLabel: '27 Dec',
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byType(Slider), findsNothing);
-      expect(find.byIcon(Icons.compare_arrows), findsNothing);
-      expect(find.text('Side-by-Side'), findsOneWidget);
-      expect(find.text('Yesterday'), findsOneWidget);
-      expect(find.text('Today'), findsOneWidget);
-      expect(find.text('Yesterday • 26 Dec'), findsOneWidget);
-      expect(find.text('Today • 27 Dec'), findsOneWidget);
-
-      await tester.tap(find.text('Yesterday'));
-      await tester.pumpAndSettle();
-      expect(find.text('Tap photo to swap Yesterday / Today'), findsOneWidget);
-
-      await tester.tap(find.text('Today'));
-      await tester.pumpAndSettle();
-      expect(find.text('Today • 27 Dec'), findsOneWidget);
     });
   });
 }

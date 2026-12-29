@@ -1063,134 +1063,162 @@ class _ForecastModelsTab extends StatelessWidget {
     final minSnow = fc.baseSnowDepthCm ?? (slopesSnow * 0.4).clamp(0.0, slopesSnow);
     final maxSnow = fc.summitSnowDepthCm ?? slopesSnow;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-      children: [
-        if (hill.category.isRealSnow && surface != null && light != null) ...[
-          _buildConditionsStrip(context, hill, surface, light),
-          const SizedBox(height: 12),
-        ],
-        if (live != null && live.effectiveOpsNote.isNotEmpty) ...[
-          _OpsNoteBanner(
-            live: live,
-            isDark: Theme.of(context).brightness == Brightness.dark,
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (outlook != null) ...[
-          _BestDayCard(
-            outlook: outlook,
-            onTap: () {
-              viewModel.openTripPlannerForDate(outlook.date);
-              context.go('/hills?tab=2');
-            },
-          ),
-          const SizedBox(height: 12),
-        ],
-        AtmosphericGlassCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Elevation Profile',
-                style: AppTheme.displayStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15.5,
-                ),
-              ),
-              const SizedBox(height: 10),
-              MountainElevationProfile(
-                hill: hill,
-                baseSnap: fc.baseCurrent,
-                midSnap: fc.midCurrent,
-                summitSnap: fc.summitCurrent,
-                freezingLevelM: freezeM,
-                snowLine: snowLine,
-              ),
-              const Divider(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      hill.category.isRealSnow
-                          ? 'Model Snowpack Est. ${slopesSnow.toStringAsFixed(1)} cm (${minSnow.toStringAsFixed(0)}–${maxSnow.toStringAsFixed(0)} cm)'
-                          : 'Dry Slope • Gust ${(fc.midCurrent?.gustMph ?? fc.summitCurrent.gustMph)?.round() ?? '--'} mph',
-                      style: AppTheme.telemetryStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= 900.0;
+        final gap = isDesktop ? 16.0 : 12.0;
+
+        final cards = <Widget>[
+          if (hill.category.isRealSnow && surface != null && light != null) ...[
+            _buildConditionsStrip(context, hill, surface, light),
+            SizedBox(height: gap),
+          ],
+          if (live != null && live.effectiveOpsNote.isNotEmpty) ...[
+            _OpsNoteBanner(
+              live: live,
+              isDark: Theme.of(context).brightness == Brightness.dark,
+            ),
+            SizedBox(height: gap),
+          ],
+          if (outlook != null) ...[
+            _BestDayCard(
+              outlook: outlook,
+              onTap: () {
+                viewModel.openTripPlannerForDate(outlook.date);
+                context.go('/hills?tab=2');
+              },
+            ),
+            SizedBox(height: gap),
+          ],
+          AtmosphericGlassCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Elevation Profile',
+                  style: AppTheme.displayStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
                   ),
-                  if (hill.category != HillCategory.drySlopes)
+                ),
+                const SizedBox(height: 10),
+                MountainElevationProfile(
+                  hill: hill,
+                  baseSnap: fc.baseCurrent,
+                  midSnap: fc.midCurrent,
+                  summitSnap: fc.summitCurrent,
+                  freezingLevelM: freezeM,
+                  snowLine: snowLine,
+                ),
+                const Divider(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        hill.category.isRealSnow
+                            ? 'Model Snowpack Est. ${slopesSnow.toStringAsFixed(1)} cm (${minSnow.toStringAsFixed(0)}–${maxSnow.toStringAsFixed(0)} cm)'
+                            : 'Dry Slope • Gust ${(fc.midCurrent?.gustMph ?? fc.summitCurrent.gustMph)?.round() ?? '--'} mph',
+                        style: AppTheme.telemetryStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (hill.category != HillCategory.drySlopes)
+                      TextButton(
+                        onPressed: () {
+                          DefaultTabController.maybeOf(context)?.animateTo(2);
+                        },
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('Webcams', style: TextStyle(fontSize: 12)),
+                      ),
                     TextButton(
-                      onPressed: () {
-                        DefaultTabController.maybeOf(context)?.animateTo(2);
-                      },
+                      onPressed: () => ExternalLauncher.openUrl(
+                        context,
+                        hill.mwisUrl ??
+                            'https://www.mwis.org.uk/forecasts/scottish',
+                      ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         minimumSize: const Size(0, 28),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text('Webcams', style: TextStyle(fontSize: 12)),
+                      child: const Text('MWIS', style: TextStyle(fontSize: 12)),
                     ),
-                  TextButton(
-                    onPressed: () => ExternalLauncher.openUrl(
-                      context,
-                      hill.mwisUrl ??
-                          'https://www.mwis.org.uk/forecasts/scottish',
-                    ),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 28),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: const Text('MWIS', style: TextStyle(fontSize: 12)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        if (fc.next24Hours.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          HourlyTrendChartCard(
-            hours: fc.next24Hours,
-            hours7d: fc.next7dHourly,
-            hill: hill,
-            forecast: fc,
-          ),
-        ],
-        if (hill.category.isRealSnow) ...[
-          const SizedBox(height: 12),
-          _RecentSnowpackCard(
-            forecast: fc,
-            hill: hill,
-            hasOpenPistes: hasOpenPistes,
-          ),
-        ],
-        const SizedBox(height: 12),
-        _SevenDaySnowCard(forecast: fc, hill: hill),
-        const SizedBox(height: 10),
-        _FreshnessCaption(
-          sourceLabel: 'Resort / Open-Meteo',
-          updatedAt: live?.fetchedAt ?? fc.fetchedAt,
-        ),
-        const SizedBox(height: 6),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            'Forecasts combine Open-Meteo UKMO, ECMWF & GFS models. Always verify official resort lift & snow-gate reports before travel.',
-            textAlign: TextAlign.center,
-            style: AppTheme.bodyStyle(
-              fontSize: 11,
-              color: colors.onSurfaceVariant,
+                  ],
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+          if (fc.next24Hours.isNotEmpty) ...[
+            SizedBox(height: gap),
+            HourlyTrendChartCard(
+              hours: fc.next24Hours,
+              hours7d: fc.next7dHourly,
+              hill: hill,
+              forecast: fc,
+              useCombinedDesktopChart: isDesktop,
+            ),
+          ],
+          if (hill.category.isRealSnow) ...[
+            SizedBox(height: gap),
+            _RecentSnowpackCard(
+              forecast: fc,
+              hill: hill,
+              hasOpenPistes: hasOpenPistes,
+            ),
+          ],
+          SizedBox(height: gap),
+          _SevenDaySnowCard(forecast: fc, hill: hill),
+          const SizedBox(height: 10),
+          _FreshnessCaption(
+            sourceLabel: 'Resort / Open-Meteo',
+            updatedAt: live?.fetchedAt ?? fc.fetchedAt,
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              'Forecasts combine Open-Meteo UKMO, ECMWF & GFS models. Always verify official resort lift & snow-gate reports before travel.',
+              textAlign: TextAlign.center,
+              style: AppTheme.bodyStyle(
+                fontSize: 11,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ];
+
+        if (!isDesktop) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+            children: cards,
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 36),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                key: const ValueKey('forecast_desktop_container'),
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: cards,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1584,8 +1612,6 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
         liveImageUrl: _cacheBustedUrl(cam.imageUrl!),
         archiveBaseUrl: widget.viewModel.webcamArchiveService.baseUrl,
         archivedFrames: _archiveManifest.framesLast48h(archiveKey, now: now),
-        yesterdayMidday:
-            _archiveManifest.yesterdayMiddayFrame(archiveKey, now: now),
         latestDaylight:
             _archiveManifest.latestDaylightFrame(archiveKey, now: now),
         isDaylight: WebcamArchiveService.isHighlandDaylight(now),
@@ -2528,7 +2554,7 @@ class _BestDayCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '~${outlook.forecastSnowCm.toStringAsFixed(0)} cm • $tempText°C slopes • $windText',
+                      '~${outlook.forecastSnowCm.toStringAsFixed(0)} cm fcst • $tempText°C slopes • $windText',
                       style: AppTheme.telemetryStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
