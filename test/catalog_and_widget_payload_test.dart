@@ -147,7 +147,17 @@ void main() {
     );
     expect(
       lecht.webcams.first.pageUrl,
-      'https://app.webcam-hd.com/ski-scotland/the-lecht?lang=en',
+      'https://www.lecht.co.uk/webcams',
+    );
+    expect(lecht.webcams.where((c) => c.imageUrl != null).length, 4);
+    expect(
+      lecht.webcams.map((c) => c.imageUrl).toList(),
+      containsAll([
+        'https://www.lecht.co.uk/feeds/webcams/ski-lifts',
+        'https://www.lecht.co.uk/feeds/webcams/car-park',
+        'https://www.lecht.co.uk/feeds/webcams/webcam-3',
+        'https://www.snowgatecameras.co.uk/strathdon/image.jpg',
+      ]),
     );
     expect(
       cairngorm.pisteMapUrl,
@@ -178,7 +188,7 @@ void main() {
         }
       }
     }
-    expect(nonNullStillUrls.length, 24);
+    expect(nonNullStillUrls.length, 27);
     expect(
       nonNullStillUrls,
       containsAll([

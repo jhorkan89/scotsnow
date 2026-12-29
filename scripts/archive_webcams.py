@@ -73,7 +73,10 @@ WEBCAM_FEEDS: list[tuple[str, str, str]] = [
     ("glencoe", "The Spring Run", "https://www.winterhighland.info/cams/glencoe/spring.jpeg"),
     ("glencoe", "The Main Basin", "https://www.winterhighland.info/cams/glencoe/mainbasin.jpeg"),
     ("glencoe", "Top of the Rannoch Triple (792m)", "https://www.winterhighland.info/cams/glencoe/rannoch.jpeg"),
-    # The Lecht 2090 (1)
+    # The Lecht 2090 (4)
+    ("lecht", "Upper Chairlift", "https://www.lecht.co.uk/feeds/webcams/ski-lifts"),
+    ("lecht", "Lower Chairlift", "https://www.lecht.co.uk/feeds/webcams/car-park"),
+    ("lecht", "Magic Carpets", "https://www.lecht.co.uk/feeds/webcams/webcam-3"),
     ("lecht", "A939 Cock Bridge / Strathdon Snow Gate", "https://www.snowgatecameras.co.uk/strathdon/image.jpg"),
 ]
 
