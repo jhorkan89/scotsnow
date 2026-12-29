@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import Image
 
 import scripts.archive_webcams as aw
+import scripts.scrape_lift_status as sls
 
 
 def _make_jpeg_bytes(width: int, height: int, rgb: tuple[int, int, int]) -> bytes:
@@ -115,6 +116,101 @@ class ArchiveWebcamsTests(unittest.TestCase):
                 ["2026-12-27T11:00:00Z", "2026-12-28T11:00:00Z"],
             )
             self.assertTrue((out / "manifest.json").exists())
+
+    def test_lecht_webcams_and_slugs_match_new_site(self):
+        lecht_cams = [
+            (aw.slugify_cam_title(title), url)
+            for hill_id, title, url in aw.WEBCAM_FEEDS
+            if hill_id == "lecht"
+        ]
+        self.assertEqual(
+            lecht_cams,
+            [
+                ("upper_chairlift", "https://www.lecht.co.uk/feeds/webcams/ski-lifts"),
+                ("lower_chairlift", "https://www.lecht.co.uk/feeds/webcams/car-park"),
+                ("magic_carpets", "https://www.lecht.co.uk/feeds/webcams/webcam-3"),
+                (
+                    "a939_cock_bridge_strathdon_snow_gate",
+                    "https://www.snowgatecameras.co.uk/strathdon/image.jpg",
+                ),
+            ],
+        )
+
+    def test_parse_lecht_cms_json_and_utf8_decoding(self):
+        cms_payload = {
+            "mountain": {
+                "notice": "Factory is continuing to produce snow onto the Wren beginners slope",
+                "today": {
+                    "label": "Open today",
+                    "note": "Today on the hill: little wind at Caf\u00e9 & Wren’s slope.",
+                },
+                "roadNote": "",
+                "roads": [
+                    {"name": "A939 Strathdon", "status": "Open"},
+                    {"name": "A939 Tomintoul", "status": "Closed"},
+                ],
+                "assets": [
+                    {"name": "Eagle 1", "type": "lift", "status": "closed"},
+                    {"name": "Wren Sunkid", "type": "lift", "status": "open"},
+                    {"name": "Wren", "type": "run", "status": "open"},
+                    {"name": "Café", "type": "facility", "status": "open"},
+                ],
+            }
+        }
+        escaped = json.dumps(cms_payload, ensure_ascii=False).replace("'", "\\'")
+        html = f"<html><script>window.LECHT_CMS=JSON.parse('{escaped}');</script></html>"
+
+        parsed = sls.parse_lecht(html)
+        self.assertEqual(parsed["parsedRowCount"], 2)
+        self.assertEqual(parsed["liftsOpen"], 1)
+        self.assertEqual(parsed["runsOpen"], 1)
+        self.assertEqual(parsed["liftStatuses"]["Wren Magic Carpet"], "Open")
+        self.assertEqual(parsed["liftStatuses"]["Eagle T-Bar"], "Closed")
+        self.assertIn("Factory is continuing to produce snow", parsed["opsNote"])
+        self.assertIn("Café", parsed["opsNote"])
+        self.assertEqual(parsed["resortRoadGateStatus"], "closed")
+        self.assertEqual(
+            parsed["resortRoadGates"],
+            ["A939 Strathdon: Open", "A939 Tomintoul: Closed"],
+        )
+
+    def test_parse_lecht_html_fallback_and_road_merge(self):
+        html = """
+        <section class="mountain-report-page lecht-module-report">
+          <aside class="lecht-module-notice"><strong>Snow making on Wren</strong></aside>
+          <div class="road-status">
+            <div class="road-row"><span>A939 Strathdon</span><strong>Open</strong></div>
+            <div class="road-row"><span>A939 Tomintoul</span><strong>Caution</strong></div>
+          </div>
+          <ul class="lift-status-list">
+            <li class="lift-guide-item"><span>Wren Sunkid</span><strong>Open</strong></li>
+            <li class="lift-guide-item"><span>Eagle 1</span><strong>Closed</strong></li>
+          </ul>
+          <section class="daily-copy"><p>Cold crisp morning.</p></section>
+        </section>
+        """
+        parsed = sls.parse_lecht(html)
+        self.assertEqual(parsed["parsedRowCount"], 2)
+        self.assertEqual(parsed["liftsOpen"], 1)
+        self.assertEqual(parsed["liftStatuses"]["Wren Magic Carpet"], "Open")
+        self.assertEqual(parsed["resortRoadGateStatus"], "caution")
+        self.assertIn("Snow making on Wren", parsed["opsNote"])
+        self.assertIn("Cold crisp morning.", parsed["opsNote"])
+
+        merged_status, merged_gates = sls.merge_road_gate_status(
+            "open",
+            ["A939 Cock Bridge: Open"],
+            parsed["resortRoadGateStatus"],
+            parsed["resortRoadGates"],
+        )
+        self.assertEqual(merged_status, "caution")
+        self.assertIn("A939 Tomintoul: Caution", merged_gates)
+
+        fb_status, fb_gates = sls.merge_road_gate_status(
+            "unknown", [], "closed", ["A939 Tomintoul: Closed"]
+        )
+        self.assertEqual(fb_status, "closed")
+        self.assertEqual(fb_gates, ["A939 Tomintoul: Closed"])
 
 
 if __name__ == "__main__":

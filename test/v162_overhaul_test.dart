@@ -313,7 +313,7 @@ void main() {
       );
       expect(
         HillsCatalog.findById('lecht')!.snowReportUrl,
-        'https://www.lecht.co.uk/',
+        'https://www.lecht.co.uk/mountain-report',
       );
 
       for (final id in ['cairngorm', 'glenshee', 'glencoe', 'nevis_range', 'lecht']) {

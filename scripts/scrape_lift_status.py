@@ -426,52 +426,189 @@ def parse_nevis_range(html: str) -> dict[str, Any]:
     }
 
 
+_JS_ESCAPE_RE = re.compile(r"\\u([0-9a-fA-F]{4})|\\(.)")
+
+
+def _decode_js_single_quoted(raw_js: str) -> str:
+    """Safely decode a single-quoted JS string literal without corrupting UTF-8."""
+    def _repl(match: re.Match[str]) -> str:
+        hex_code = match.group(1)
+        if hex_code is not None:
+            return chr(int(hex_code, 16))
+        esc = match.group(2)
+        return {
+            "n": "\n",
+            "r": "\r",
+            "t": "\t",
+            "b": "\b",
+            "f": "\f",
+            "\\": "\\",
+            "'": "'",
+            '"': '"',
+            "/": "/",
+        }.get(esc, esc)
+
+    return _JS_ESCAPE_RE.sub(_repl, raw_js)
+
+
+def _combine_lecht_ops_note(
+    notice: str,
+    today_note: str,
+    road_note: str = "",
+    snow: str = "",
+) -> str:
+    parts: list[str] = []
+    seen: set[str] = set()
+    for raw in (notice, today_note, road_note):
+        clean = re.sub(r"\s+", " ", raw or "").strip()
+        if not clean:
+            continue
+        key = clean.lower()
+        if key not in seen:
+            seen.add(key)
+            parts.append(clean)
+    if not parts and snow:
+        clean_snow = re.sub(r"\s+", " ", snow).strip()
+        if clean_snow:
+            parts.append(clean_snow)
+    return _trim_note(" — ".join(parts), limit=240) if parts else ""
+
+
+def _classify_road_status_list(items: list[tuple[str, str]]) -> tuple[str, list[str]]:
+    formatted: list[str] = []
+    saw_closed = False
+    saw_caution = False
+    saw_open = False
+    for name, status in items:
+        clean_name = re.sub(r"\s+", " ", name).strip()
+        clean_stat = re.sub(r"\s+", " ", status).strip()
+        if not clean_name or not clean_stat:
+            continue
+        formatted.append(f"{clean_name}: {clean_stat}")
+        st_l = clean_stat.lower()
+        if "closed" in st_l:
+            saw_closed = True
+        elif any(k in st_l for k in ("caution", "restrict", "care", "hold", "snow")):
+            saw_caution = True
+        elif "open" in st_l:
+            saw_open = True
+    if saw_closed:
+        return "closed", formatted
+    if saw_caution:
+        return "caution", formatted
+    if saw_open:
+        return "open", formatted
+    return "unknown", formatted
+
+
+def _parse_lecht_roads(roads: Any) -> tuple[str, list[str]]:
+    if not isinstance(roads, list):
+        return "unknown", []
+    pairs: list[tuple[str, str]] = []
+    for r in roads:
+        if not isinstance(r, dict):
+            continue
+        pairs.append((str(r.get("name", "")), str(r.get("status", ""))))
+    return _classify_road_status_list(pairs)
+
+
 def parse_lecht(html: str) -> dict[str, Any]:
     m = re.search(r"window\.LECHT_CMS\s*=\s*JSON\.parse\('(.*?)'\);", html, re.S)
-    if not m:
-        return {
-            "parsedRowCount": 0,
-            "liftsOpen": 0,
-            "liftsTotal": 14,
-            "runsOpen": 0,
-            "status": "Closed",
-            "opsNote": "",
-            "baseFacilityOpen": False,
-            "baseFacilityNote": "",
-            "liftStatuses": {},
-        }
-
-    # Unescape single-quoted JS string literal safely into JSON text
-    raw_js = m.group(1).replace("\\'", "'")
-    json_str = raw_js.encode("utf-8").decode("unicode_escape")
-    data = json.loads(json_str)
-    mountain = data.get("mountain", {}) if isinstance(data, dict) else {}
-    assets = mountain.get("assets", []) if isinstance(mountain, dict) else []
-
     lift_statuses: dict[str, str] = {}
     lifts_open = 0
     runs_open = 0
     lift_count = 0
+    ops_note = ""
+    resort_road_status = "unknown"
+    resort_road_gates: list[str] = []
 
-    for asset in assets:
-        if not isinstance(asset, dict):
-            continue
-        atype = asset.get("type")
-        raw_name = str(asset.get("name", "")).strip()
-        raw_stat = str(asset.get("status", "")).strip()
-        if atype == "lift" and raw_name:
+    if m:
+        json_str = _decode_js_single_quoted(m.group(1))
+        data = json.loads(json_str)
+        mountain = data.get("mountain", {}) if isinstance(data, dict) else {}
+        assets = mountain.get("assets", []) if isinstance(mountain, dict) else []
+
+        for asset in assets:
+            if not isinstance(asset, dict):
+                continue
+            atype = asset.get("type")
+            raw_name = str(asset.get("name", "")).strip()
+            raw_stat = str(asset.get("status", "")).strip()
+            if atype == "lift" and raw_name:
+                lift_count += 1
+                cname = canonical_lift_name("lecht", raw_name)
+                st = normalize_lift_status(raw_stat)
+                lift_statuses[cname] = st
+                if st == "Open":
+                    lifts_open += 1
+            elif atype == "run" and raw_stat.lower() == "open":
+                runs_open += 1
+
+        today_obj = mountain.get("today")
+        today_note = (
+            str(today_obj.get("note", "")).strip()
+            if isinstance(today_obj, dict)
+            else ""
+        )
+        ops_note = _combine_lecht_ops_note(
+            notice=str(mountain.get("notice") or ""),
+            today_note=today_note,
+            road_note=str(mountain.get("roadNote") or ""),
+            snow=str(mountain.get("snow") or ""),
+        )
+        resort_road_status, resort_road_gates = _parse_lecht_roads(
+            mountain.get("roads")
+        )
+    else:
+        # HTML fallback for /mountain-report when window.LECHT_CMS is absent
+        soup = BeautifulSoup(html, "html.parser")
+        for li in soup.select(".lift-status-list .lift-guide-item"):
+            name_el = li.find("span")
+            stat_el = li.find("strong")
+            if not name_el or not stat_el:
+                continue
+            raw_name = name_el.get_text(" ", strip=True)
+            raw_stat = stat_el.get_text(" ", strip=True)
+            if not raw_name:
+                continue
             lift_count += 1
             cname = canonical_lift_name("lecht", raw_name)
             st = normalize_lift_status(raw_stat)
             lift_statuses[cname] = st
             if st == "Open":
                 lifts_open += 1
-        elif atype == "run" and raw_stat.lower() == "open":
-            runs_open += 1
 
-    ops_note = _trim_note(
-        str(mountain.get("notice") or mountain.get("snow") or "").strip()
-    )
+        notice_el = soup.select_one("aside.lecht-module-notice strong")
+        notice_txt = notice_el.get_text(" ", strip=True) if notice_el else ""
+        daily_el = soup.select_one("section.daily-copy p")
+        daily_txt = daily_el.get_text(" ", strip=True) if daily_el else ""
+        ops_note = _combine_lecht_ops_note(notice=notice_txt, today_note=daily_txt)
+
+        road_pairs: list[tuple[str, str]] = []
+        for row in soup.select(".road-status .road-row"):
+            r_name = row.find("span")
+            r_stat = row.find("strong")
+            if r_name and r_stat:
+                road_pairs.append(
+                    (r_name.get_text(" ", strip=True), r_stat.get_text(" ", strip=True))
+                )
+        resort_road_status, resort_road_gates = _classify_road_status_list(road_pairs)
+
+    if lift_count == 0:
+        return {
+            "parsedRowCount": 0,
+            "liftsOpen": 0,
+            "liftsTotal": 12,
+            "runsOpen": 0,
+            "status": "Closed",
+            "opsNote": ops_note,
+            "baseFacilityOpen": False,
+            "baseFacilityNote": "",
+            "liftStatuses": {},
+            "resortRoadGateStatus": resort_road_status,
+            "resortRoadGates": resort_road_gates,
+        }
+
     base_facility_open = (
         lifts_open > 0
         and any(
@@ -484,7 +621,7 @@ def parse_lecht(html: str) -> dict[str, Any]:
         "Snow-factory beginner slope operating" if base_facility_open else ""
     )
 
-    lifts_total = lift_count if lift_count >= 8 else 14
+    lifts_total = lift_count if lift_count >= 8 else 12
     status = _derive_overall_status(lifts_open, lifts_total, ops_note, lift_statuses)
     return {
         "parsedRowCount": lift_count,
@@ -496,6 +633,8 @@ def parse_lecht(html: str) -> dict[str, Any]:
         "baseFacilityOpen": base_facility_open,
         "baseFacilityNote": base_facility_note,
         "liftStatuses": lift_statuses,
+        "resortRoadGateStatus": resort_road_status,
+        "resortRoadGates": resort_road_gates,
     }
 
 
@@ -504,7 +643,7 @@ PARSERS = {
     "glenshee": ("https://www.ski-glenshee.co.uk/Glenshee-Lift-Status", parse_glenshee),
     "glencoe": ("https://www.glencoemountain.co.uk/snow-report/", parse_glencoe),
     "nevis_range": ("https://www.nevisrange.co.uk/mountain-report/", parse_nevis_range),
-    "lecht": ("https://www.lecht.co.uk/", parse_lecht),
+    "lecht": ("https://www.lecht.co.uk/mountain-report", parse_lecht),
 }
 
 
@@ -561,6 +700,32 @@ def resolve_hill_road_gate_status(
     return "unknown", matched
 
 
+_ROAD_SEVERITY = {"unknown": 0, "open": 1, "caution": 2, "closed": 3}
+
+
+def merge_road_gate_status(
+    traffic_status: str,
+    traffic_gates: list[str],
+    resort_status: str = "unknown",
+    resort_gates: list[str] | None = None,
+) -> tuple[str, list[str]]:
+    """Escalate road gate severity if the resort reports a stricter restriction."""
+    r_gates = list(resort_gates or [])
+    t_sev = _ROAD_SEVERITY.get(traffic_status, 0)
+    r_sev = _ROAD_SEVERITY.get(resort_status, 0)
+    merged_status = resort_status if r_sev > t_sev else traffic_status
+
+    if not traffic_gates:
+        return merged_status, r_gates
+
+    merged_gates = list(traffic_gates)
+    existing_lower = {g.lower() for g in merged_gates}
+    for rg in r_gates:
+        if not rg.lower().endswith(": open") and rg.lower() not in existing_lower:
+            merged_gates.append(rg)
+    return merged_status, merged_gates
+
+
 def main() -> int:
     out_path = Path(__file__).resolve().parent.parent / "data" / "lift_status.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -599,6 +764,12 @@ def main() -> int:
             http_code = resp.status_code
             resp.raise_for_status()
             parsed = parser(resp.text)
+            road_gate_status, road_gates = merge_road_gate_status(
+                road_gate_status,
+                road_gates,
+                str(parsed.get("resortRoadGateStatus", "unknown")),
+                parsed.get("resortRoadGates") or [],
+            )
             row_count = int(parsed.get("parsedRowCount", 0))
             print(
                 f"[{hill_id}] HTTP {http_code} | parsed_rows={row_count} | "

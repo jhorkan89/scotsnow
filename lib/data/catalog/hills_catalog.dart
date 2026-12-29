@@ -350,7 +350,7 @@ class HillsCatalog {
       totalLifts: 14,
       totalRuns: 20,
       websiteUrl: 'https://www.lecht.co.uk/',
-      snowReportUrl: 'https://www.lecht.co.uk/',
+      snowReportUrl: 'https://www.lecht.co.uk/mountain-report',
       facebookUrl: 'https://www.facebook.com/Lecht-2090-232608636779207',
       instagramUrl: 'https://www.instagram.com/lecht2090/',
       logoUrl: 'https://www.google.com/s2/favicons?sz=128&domain=lecht.co.uk',
@@ -366,8 +366,19 @@ class HillsCatalog {
       metOfficeUrl: 'https://weather.metoffice.gov.uk/forecast/gfjtmxtts',
       webcams: [
         WebcamFeed(
-          title: 'Lecht Base & Penguin Slope',
-          pageUrl: 'https://app.webcam-hd.com/ski-scotland/the-lecht?lang=en',
+          title: 'Upper Chairlift',
+          imageUrl: 'https://www.lecht.co.uk/feeds/webcams/ski-lifts',
+          pageUrl: 'https://www.lecht.co.uk/webcams',
+        ),
+        WebcamFeed(
+          title: 'Lower Chairlift',
+          imageUrl: 'https://www.lecht.co.uk/feeds/webcams/car-park',
+          pageUrl: 'https://www.lecht.co.uk/webcams',
+        ),
+        WebcamFeed(
+          title: 'Magic Carpets',
+          imageUrl: 'https://www.lecht.co.uk/feeds/webcams/webcam-3',
+          pageUrl: 'https://www.lecht.co.uk/webcams',
         ),
         WebcamFeed(
           title: 'A939 Cock Bridge / Strathdon Snow Gate',

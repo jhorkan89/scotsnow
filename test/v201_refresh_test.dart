@@ -11,6 +11,7 @@ import 'package:scotsnow/data/catalog/hills_catalog.dart';
 import 'package:scotsnow/data/repositories/hills_repository.dart';
 import 'package:scotsnow/data/services/open_meteo_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
+import 'package:scotsnow/data/services/web_proxy_helper.dart';
 import 'package:scotsnow/data/services/webcam_archive_service.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
@@ -329,7 +330,7 @@ void main() {
   });
 
   group('Archive Script & Assets Guards', () {
-    test('scripts/archive_webcams.py mirrors all 24 Big 5 still webcam URLs', () {
+    test('scripts/archive_webcams.py mirrors all 27 Big 5 still webcam URLs', () {
       final script = File('scripts/archive_webcams.py').readAsStringSync();
       final big5StillUrls = HillsCatalog.allHills
           .where((h) => h.category == HillCategory.scottishBig5)
@@ -338,9 +339,21 @@ void main() {
           .map((c) => c.imageUrl!)
           .toList();
 
-      expect(big5StillUrls.length, 24);
+      expect(big5StillUrls.length, 27);
       for (final url in big5StillUrls) {
         expect(script, contains(url));
+      }
+      for (final lechtFeed in const [
+        'https://www.lecht.co.uk/feeds/webcams/ski-lifts',
+        'https://www.lecht.co.uk/feeds/webcams/car-park',
+        'https://www.lecht.co.uk/feeds/webcams/webcam-3',
+      ]) {
+        final proxied = WebProxyHelper.resolveUrl(
+          lechtFeed,
+          isWeb: true,
+          useProxyOverride: true,
+        );
+        expect(proxied, startsWith('/api/proxy?url='));
       }
       expect(File('scripts/test_archive_webcams.py').existsSync(), isTrue);
       expect(File('.github/workflows/archive_webcams.yml').existsSync(), isTrue);
