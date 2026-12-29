@@ -10,12 +10,20 @@ import '../ui/features/hills/views/hill_detail_screen.dart';
 import '../ui/features/hills/views/hills_screen.dart';
 import '../ui/features/onboarding/views/postcode_onboarding_screen.dart';
 import '../ui/features/snow_tracker/views/snow_tracker_screen.dart';
+import '../ui/features/trails/view_models/trails_view_model.dart';
+import '../ui/features/trails/views/route_forecast_screen.dart';
+import '../ui/features/trails/views/trail_detail_screen.dart';
+import '../ui/features/trails/views/trail_trip_planner_screen.dart';
+import '../ui/features/trails/views/trails_screen.dart';
 import '../ui/features/trip_planner/views/trip_planner_screen.dart';
 
 /// Declarative GoRouter configuration with a 3-tab persistent navigation shell.
 GoRouter createAppRouter({
   required AppStateViewModel appState,
+  TrailsViewModel? trailsViewModel,
 }) {
+  final effectiveTrailsVm = trailsViewModel ??
+      TrailsViewModel(preferencesService: appState.preferencesService);
   return GoRouter(
     initialLocation: appState.shouldShowOnboarding ? '/onboarding' : '/hills',
     refreshListenable: appState,
@@ -42,6 +50,7 @@ GoRouter createAppRouter({
           final tabParam = int.tryParse(state.uri.queryParameters['tab'] ?? '');
           return _ScotSnowShell(
             viewModel: appState,
+            trailsViewModel: effectiveTrailsVm,
             initialTab: (tabParam != null && tabParam >= 0 && tabParam <= 2)
                 ? tabParam
                 : 0,
@@ -69,6 +78,14 @@ GoRouter createAppRouter({
         },
       ),
       GoRoute(
+        path: '/trails/:id',
+        builder: (context, state) => TrailDetailScreen(
+          trailId: state.pathParameters['id']!,
+          appState: appState,
+          trailsViewModel: effectiveTrailsVm,
+        ),
+      ),
+      GoRoute(
         path: '/about',
         builder: (context, state) => AboutScreen(viewModel: appState),
       ),
@@ -91,10 +108,12 @@ class _DockTabSpec {
 class _ScotSnowShell extends StatefulWidget {
   const _ScotSnowShell({
     required this.viewModel,
+    required this.trailsViewModel,
     this.initialTab = 0,
   });
 
   final AppStateViewModel viewModel;
+  final TrailsViewModel trailsViewModel;
   final int initialTab;
 
   @override
@@ -117,6 +136,24 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
       label: 'Trip Planner',
       icon: Icons.calendar_month_outlined,
       selectedIcon: Icons.calendar_month,
+    ),
+  ];
+
+  static const List<_DockTabSpec> _trailsTabs = [
+    _DockTabSpec(
+      label: 'Trails',
+      icon: Icons.hiking_outlined,
+      selectedIcon: Icons.hiking_rounded,
+    ),
+    _DockTabSpec(
+      label: 'Route Forecast',
+      icon: Icons.cloud_outlined,
+      selectedIcon: Icons.cloud_rounded,
+    ),
+    _DockTabSpec(
+      label: 'Trip Planner',
+      icon: Icons.map_outlined,
+      selectedIcon: Icons.map_rounded,
     ),
   ];
 
@@ -226,6 +263,11 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
     return ListenableBuilder(
       listenable: widget.viewModel,
       builder: (context, _) {
+        final isTrailsMode = widget.viewModel.isTrailsMode;
+        if (isTrailsMode) {
+          widget.trailsViewModel.initialize();
+        }
+        final activeTabs = isTrailsMode ? _trailsTabs : _tabs;
         final lockHorizontalSwipe = _currentIndex == 1 && _isSnowMapOpen;
         return Scaffold(
           extendBody: false,
@@ -245,26 +287,63 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
                         ? const NeverScrollableScrollPhysics()
                         : null,
                     onPageChanged: _onPageChanged,
-                    children: [
-                      _KeepAlivePage(
-                        child: HillsScreen(viewModel: widget.viewModel),
-                      ),
-                      _KeepAlivePage(
-                        child: SnowTrackerScreen(
-                          viewModel: widget.viewModel,
-                          isActiveTab: _currentIndex == 1,
-                          onMapModeChanged: (isMapOpen) {
-                            final effective = _currentIndex == 1 && isMapOpen;
-                            if (_isSnowMapOpen != effective) {
-                              setState(() => _isSnowMapOpen = effective);
-                            }
-                          },
-                        ),
-                      ),
-                      _KeepAlivePage(
-                        child: TripPlannerScreen(viewModel: widget.viewModel),
-                      ),
-                    ],
+                    children: isTrailsMode
+                        ? [
+                            _KeepAlivePage(
+                              key: const ValueKey('trails_tab_0'),
+                              child: TrailsScreen(
+                                appState: widget.viewModel,
+                                trailsViewModel: widget.trailsViewModel,
+                              ),
+                            ),
+                            _KeepAlivePage(
+                              key: const ValueKey('trails_tab_1'),
+                              child: RouteForecastScreen(
+                                appState: widget.viewModel,
+                                trailsViewModel: widget.trailsViewModel,
+                                isActiveTab: _currentIndex == 1,
+                                onMapModeChanged: (isMapOpen) {
+                                  final effective =
+                                      _currentIndex == 1 && isMapOpen;
+                                  if (_isSnowMapOpen != effective) {
+                                    setState(() => _isSnowMapOpen = effective);
+                                  }
+                                },
+                              ),
+                            ),
+                            _KeepAlivePage(
+                              key: const ValueKey('trails_tab_2'),
+                              child: TrailTripPlannerScreen(
+                                appState: widget.viewModel,
+                                trailsViewModel: widget.trailsViewModel,
+                              ),
+                            ),
+                          ]
+                        : [
+                            _KeepAlivePage(
+                              key: const ValueKey('snow_tab_0'),
+                              child: HillsScreen(viewModel: widget.viewModel),
+                            ),
+                            _KeepAlivePage(
+                              key: const ValueKey('snow_tab_1'),
+                              child: SnowTrackerScreen(
+                                viewModel: widget.viewModel,
+                                isActiveTab: _currentIndex == 1,
+                                onMapModeChanged: (isMapOpen) {
+                                  final effective =
+                                      _currentIndex == 1 && isMapOpen;
+                                  if (_isSnowMapOpen != effective) {
+                                    setState(() => _isSnowMapOpen = effective);
+                                  }
+                                },
+                              ),
+                            ),
+                            _KeepAlivePage(
+                              key: const ValueKey('snow_tab_2'),
+                              child:
+                                  TripPlannerScreen(viewModel: widget.viewModel),
+                            ),
+                          ],
                   ),
                 ),
               ),
@@ -286,8 +365,8 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
             child: SafeArea(
               top: false,
               child: Row(
-                children: List.generate(_tabs.length, (index) {
-                  final tab = _tabs[index];
+                children: List.generate(activeTabs.length, (index) {
+                  final tab = activeTabs[index];
                   final selected = _currentIndex == index;
                   final activeColor = colors.primary;
                   final idleColor = colors.onSurfaceVariant;
@@ -357,7 +436,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
 }
 
 class _KeepAlivePage extends StatefulWidget {
-  const _KeepAlivePage({required this.child});
+  const _KeepAlivePage({super.key, required this.child});
 
   final Widget child;
 

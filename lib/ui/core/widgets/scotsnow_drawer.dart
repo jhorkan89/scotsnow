@@ -155,6 +155,35 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                   value: vm.isDarkMode,
                   onChanged: (_) => vm.toggleDarkMode(),
                 ),
+                SwitchListTile(
+                  key: const ValueKey('drawer_trails_mode_switch'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    vm.isTrailsMode
+                        ? Icons.hiking_rounded
+                        : Icons.downhill_skiing_rounded,
+                    size: 20,
+                    color: colors.primary,
+                  ),
+                  title: const Text('Trails Mode (Beta)'),
+                  subtitle: Text(
+                    vm.isTrailsMode
+                        ? 'UK Thru-Hikes & Peaks active'
+                        : 'Switch to UK hill-walking & trails',
+                    style: AppTheme.bodyStyle(
+                      fontSize: 11.5,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  value: vm.isTrailsMode,
+                  onChanged: (val) async {
+                    await vm.setTrailsMode(val);
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
                 const Divider(height: 20),
 
                 // 1. Starting Location / Postcode

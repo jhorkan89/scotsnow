@@ -9,6 +9,7 @@ import 'data/services/preferences_service.dart';
 import 'routing/app_router.dart';
 import 'ui/core/theme/app_theme.dart';
 import 'ui/core/view_models/app_state_view_model.dart';
+import 'ui/features/trails/view_models/trails_view_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,11 +26,16 @@ Future<void> main() async {
     homeWidgetService: homeWidgetService,
   );
   appState.initialize();
+  final trailsViewModel = TrailsViewModel(preferencesService: prefsService);
+  if (appState.isTrailsMode) {
+    trailsViewModel.initialize();
+  }
   final initialHillId = await homeWidgetService.consumeInitialHillId();
 
   runApp(
     ScotSnowApp(
       appState: appState,
+      trailsViewModel: trailsViewModel,
       initialHillId: initialHillId,
     ),
   );
@@ -39,10 +45,12 @@ class ScotSnowApp extends StatefulWidget {
   const ScotSnowApp({
     super.key,
     required this.appState,
+    this.trailsViewModel,
     this.initialHillId,
   });
 
   final AppStateViewModel appState;
+  final TrailsViewModel? trailsViewModel;
   final String? initialHillId;
 
   @override
@@ -57,6 +65,7 @@ class _ScotSnowAppState extends State<ScotSnowApp> {
     super.initState();
     _router = createAppRouter(
       appState: widget.appState,
+      trailsViewModel: widget.trailsViewModel,
     );
     final hillId = widget.initialHillId;
     if (hillId != null && hillId.isNotEmpty) {
