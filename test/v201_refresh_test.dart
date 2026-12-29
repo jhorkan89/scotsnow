@@ -16,9 +16,11 @@ import 'package:scotsnow/data/services/webcam_archive_service.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/main.dart';
+import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
 import 'package:scotsnow/ui/features/hills/views/hill_detail_screen.dart';
 import 'package:scotsnow/ui/features/hills/widgets/webcam_archive_card.dart';
+import 'package:scotsnow/ui/features/hills/widgets/webcam_compare_view.dart';
 import 'package:scotsnow/ui/features/maps/snow_3d_map_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -270,6 +272,148 @@ void main() {
       await tester.tap(find.text('Yesterday vs. Today'));
       await tester.pump();
       expect(find.text('Side-by-Side'), findsOneWidget);
+
+      // Verify BoxFit.contain & dark matte inside AspectRatio(16/9)
+      final compareImgs = tester
+          .widgetList<Image>(
+            find.descendant(
+              of: find.byType(WebcamCompareView),
+              matching: find.byType(Image),
+            ),
+          )
+          .toList();
+      expect(compareImgs, isNotEmpty);
+      for (final img in compareImgs) {
+        expect(img.fit, BoxFit.contain);
+      }
+      expect(
+        find.descendant(
+          of: find.byType(WebcamCompareView),
+          matching: find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color == AppTheme.abyssBg,
+          ),
+        ),
+        findsWidgets,
+      );
+    });
+  });
+
+  group('Desktop 2-Column Resort Grid & Uncropped Webcam Grid', () {
+    testWidgets(
+        'HillsScreen renders 2-column 276px grid at 1280x800 across all categories and single-column at 400x800',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'has_completed_onboarding': true});
+      final prefs = PreferencesService(await SharedPreferences.getInstance());
+      final forecasts = <String, HillForecast>{
+        for (final h in HillsCatalog.allHills) h.id: _makeForecast(h.id),
+      };
+      final appState = AppStateViewModel(
+        hillsRepository: _StubForecastRepo(prefs, forecasts),
+        preferencesService: prefs,
+      );
+      await appState.initialize();
+
+      // 1. Desktop viewport (1280x800) -> 2-column grid
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(ScotSnowApp(appState: appState));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('hills_desktop_grid')), findsOneWidget);
+
+      final cairngormRect =
+          tester.getRect(find.text('Cairngorm Mountain').first);
+      final glensheeRect =
+          tester.getRect(find.text('Glenshee Ski Centre').first);
+      // Both cards sit on the first row side-by-side (ordered by 72h snow or catalog order)
+      expect((cairngormRect.top - glensheeRect.top).abs(), lessThan(8.0));
+      expect((cairngormRect.left - glensheeRect.left).abs(), greaterThan(300.0));
+
+      final cardBoxes = find
+          .descendant(
+            of: find.byKey(const ValueKey('hills_desktop_grid')),
+            matching: find.byType(InkWell),
+          )
+          .evaluate()
+          .map((e) => (e.renderObject as RenderBox).size.height)
+          .where((h) => h >= 200.0)
+          .toList();
+      expect(cardBoxes, isNotEmpty);
+      expect(cardBoxes.first, 276.0);
+
+      // Club Hills & Dry Slopes also use 2-column grid cleanly
+      await tester.tap(find.text('Club Hills'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('hills_desktop_grid')), findsOneWidget);
+
+      await tester.tap(find.text('Dry Slopes'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('hills_desktop_grid')), findsOneWidget);
+
+      // 2. Mobile viewport (400x800) -> single-column layout preserved
+      tester.view.physicalSize = const Size(400, 800);
+      await tester.pumpWidget(ScotSnowApp(
+        key: const ValueKey('mobile_app'),
+        appState: appState,
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('hills_desktop_grid')), findsNothing);
+    });
+
+    testWidgets(
+        'Lecht Cams & Roads renders 2-column webcam grid with BoxFit.contain at 1280x800',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'has_completed_onboarding': true});
+      final prefs = PreferencesService(await SharedPreferences.getInstance());
+      final forecasts = <String, HillForecast>{
+        for (final h in HillsCatalog.allHills) h.id: _makeForecast(h.id),
+      };
+      final appState = AppStateViewModel(
+        hillsRepository: _StubForecastRepo(prefs, forecasts),
+        preferencesService: prefs,
+      );
+      await appState.initialize();
+
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.daylightSnow(),
+          darkTheme: AppTheme.darkAlpine(),
+          home: HillDetailScreen(
+            hillId: 'lecht',
+            viewModel: appState,
+            initialTab: 2,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('webcams_desktop_grid')), findsOneWidget);
+      final upperRect = tester.getRect(find.text('Upper Chairlift'));
+      final lowerRect = tester.getRect(find.text('Lower Chairlift'));
+      expect((upperRect.top - lowerRect.top).abs(), lessThan(4.0));
+      expect(lowerRect.left, greaterThan(upperRect.right));
+
+      final camImages = tester
+          .widgetList<Image>(
+            find.descendant(
+              of: find.byKey(const ValueKey('webcams_desktop_grid')),
+              matching: find.byType(Image),
+            ),
+          )
+          .toList();
+      expect(camImages.length, 4);
+      for (final img in camImages) {
+        expect(img.fit, BoxFit.contain);
+      }
     });
   });
 

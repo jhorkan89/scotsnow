@@ -154,9 +154,12 @@ class HillsScreen extends StatelessWidget {
               ),
             ],
           ),
-          body: RefreshIndicator(
-            onRefresh: () => viewModel.refresh(forceRefresh: true),
-            child: CustomScrollView(
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              final isDesktopGrid = constraints.maxWidth >= 900.0;
+              return RefreshIndicator(
+                onRefresh: () => viewModel.refresh(forceRefresh: true),
+                child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
@@ -306,29 +309,83 @@ class HillsScreen extends StatelessWidget {
                       itemBuilder: (context, index) {
                         final item = items[index];
                         final route = viewModel.routeEstimateFor(item.hill.id);
+                        final card = _HillHeroCard(
+                          showDragHint: true,
+                          item: item,
+                          routeEstimate: route,
+                          liveLiftStatus:
+                              viewModel.liveLiftStatusFor(item.hill.id),
+                          hasOrigin: viewModel.origin != null,
+                          onTap: () =>
+                              context.push('/hills/${item.hill.id}'),
+                          onTapCams: item.hill.category.isRealSnow
+                              ? () => context
+                                  .push('/hills/${item.hill.id}?tab=2')
+                              : null,
+                          onToggleFavourite: () =>
+                              viewModel.toggleFavourite(item.hill.id),
+                          onTapDriveTime: () =>
+                              _openQuickTripSheet(context, item, route),
+                        );
                         return ReorderableDelayedDragStartListener(
                           key: ValueKey('reorder_${item.hill.id}'),
                           index: index,
                           child: Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: _HillHeroCard(
-                              showDragHint: true,
-                              item: item,
-                              routeEstimate: route,
-                              liveLiftStatus:
-                                  viewModel.liveLiftStatusFor(item.hill.id),
-                              hasOrigin: viewModel.origin != null,
-                              onTap: () =>
-                                  context.push('/hills/${item.hill.id}'),
-                              onTapCams: item.hill.category.isRealSnow
-                                  ? () => context
-                                      .push('/hills/${item.hill.id}?tab=2')
-                                  : null,
-                              onToggleFavourite: () =>
-                                  viewModel.toggleFavourite(item.hill.id),
-                              onTapDriveTime: () =>
-                                  _openQuickTripSheet(context, item, route),
-                            ),
+                            child: isDesktopGrid
+                                ? Center(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 720,
+                                      ),
+                                      child: card,
+                                    ),
+                                  )
+                                : card,
+                          ),
+                        );
+                      },
+                    ),
+                  )
+                else if (isDesktopGrid)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                    sliver: SliverGrid.builder(
+                      key: const ValueKey('hills_desktop_grid'),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        mainAxisExtent: 276,
+                      ),
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        final item = items[index];
+                        final route = viewModel.routeEstimateFor(item.hill.id);
+                        return StaggeredEntrance(
+                          key: ValueKey(
+                            '${viewModel.filterMode.name}_${item.hill.id}',
+                          ),
+                          index: index,
+                          child: _HillHeroCard(
+                            showDragHint: false,
+                            expandForGrid: true,
+                            item: item,
+                            routeEstimate: route,
+                            liveLiftStatus:
+                                viewModel.liveLiftStatusFor(item.hill.id),
+                            hasOrigin: viewModel.origin != null,
+                            onTap: () =>
+                                context.push('/hills/${item.hill.id}'),
+                            onTapCams: item.hill.category.isRealSnow
+                                ? () => context
+                                    .push('/hills/${item.hill.id}?tab=2')
+                                : null,
+                            onToggleFavourite: () =>
+                                viewModel.toggleFavourite(item.hill.id),
+                            onTapDriveTime: () =>
+                                _openQuickTripSheet(context, item, route),
                           ),
                         );
                       },
@@ -371,7 +428,9 @@ class HillsScreen extends StatelessWidget {
                   ),
               ],
             ),
-          ),
+          );
+        },
+      ),
         );
       },
     );
@@ -490,6 +549,7 @@ class HillsScreen extends StatelessWidget {
 class _HillHeroCard extends StatelessWidget {
   const _HillHeroCard({
     required this.showDragHint,
+    this.expandForGrid = false,
     required this.item,
     required this.routeEstimate,
     required this.liveLiftStatus,
@@ -501,6 +561,7 @@ class _HillHeroCard extends StatelessWidget {
   });
 
   final bool showDragHint;
+  final bool expandForGrid;
   final HillSummaryItem item;
   final RouteEstimate? routeEstimate;
   final ResortLiftStatus? liveLiftStatus;
@@ -741,7 +802,11 @@ class _HillHeroCard extends StatelessWidget {
                         ),
 
                         // Breathing space over piste watermark
-                        SizedBox(height: hill.pisteMapAsset != null ? 30 : 14),
+                        if (expandForGrid) ...[
+                          const SizedBox(height: 10),
+                          const Spacer(),
+                        ] else
+                          SizedBox(height: hill.pisteMapAsset != null ? 30 : 14),
 
                         // Bottom Telemetry Row: Left Snowfall + Right Summit Block
                         Row(

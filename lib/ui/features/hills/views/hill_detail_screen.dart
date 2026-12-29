@@ -1528,9 +1528,84 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
         hill.roadAccess.routeName;
     final roadColor = StatusPill.forRoadStatus(cov.roadStatus);
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    final visibleCams = hill.webcams
+        .where(
+          (cam) =>
+              !(hill.id == 'glenshee' &&
+                  cam.isRoadCam &&
+                  cam.imageUrl == null),
+        )
+        .toList();
+
+    Widget buildCamCard(WebcamFeed cam) {
+      if (cam.imageUrl == null) {
+        return Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+            border: Border.all(color: border, width: 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      cam.isRoadCam ? Icons.traffic : Icons.videocam,
+                      size: 16,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        cam.title,
+                        style: AppTheme.displayStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _buildOpenCamRow(context, cam),
+            ],
+          ),
+        );
+      }
+
+      final archiveKey = WebcamArchiveService.archiveKey(hill.id, cam);
+      final now = DateTime.now();
+      return WebcamArchiveCard(
+        cam: cam,
+        liveImageUrl: _cacheBustedUrl(cam.imageUrl!),
+        archiveBaseUrl: widget.viewModel.webcamArchiveService.baseUrl,
+        archivedFrames: _archiveManifest.framesLast48h(archiveKey, now: now),
+        yesterdayMidday:
+            _archiveManifest.yesterdayMiddayFrame(archiveKey, now: now),
+        latestDaylight:
+            _archiveManifest.latestDaylightFrame(archiveKey, now: now),
+        isDaylight: WebcamArchiveService.isHighlandDaylight(now),
+        isOffline: widget.viewModel.isOffline,
+        webcamHeaders: _webcamHeaders,
+        refreshNonce: _refreshNonce,
+        onTapLiveLightbox: () => showDialog<void>(
+          context: context,
+          builder: (_) => _WebcamLightboxDialog(cam: cam),
+        ),
+        onOpenCamFallback: (ctx) => _buildOpenCamRow(ctx, cam),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= 900.0;
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
         InstrumentHairlineStrip(
           cells: [
             InstrumentStripCell(
@@ -1695,84 +1770,46 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
               ),
             ),
           )
-        else ...[
-          ...List.generate(hill.webcams.length, (camIndex) {
-            final cam = hill.webcams[camIndex];
-            if (hill.id == 'glenshee' &&
-                cam.isRoadCam &&
-                cam.imageUrl == null) {
-              return const SizedBox.shrink();
-            }
-            if (cam.imageUrl == null) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-                    border: Border.all(color: border, width: 1),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-                        child: Row(
-                          children: [
-                            Icon(
-                              cam.isRoadCam ? Icons.traffic : Icons.videocam,
-                              size: 16,
-                              color: colors.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                cam.title,
-                                style: AppTheme.displayStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      _buildOpenCamRow(context, cam),
-                    ],
-                  ),
+        else if (isDesktop && visibleCams.length == 1)
+          Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: buildCamCard(visibleCams.first),
+            ),
+          )
+        else if (isDesktop)
+          Column(
+            key: const ValueKey('webcams_desktop_grid'),
+            children: [
+              for (var i = 0; i < visibleCams.length; i += 2) ...[
+                if (i > 0) const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: buildCamCard(visibleCams[i])),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: i + 1 < visibleCams.length
+                          ? buildCamCard(visibleCams[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
-              );
-            }
-
-            final archiveKey = WebcamArchiveService.archiveKey(hill.id, cam);
-            final now = DateTime.now();
+              ],
+            ],
+          )
+        else ...[
+          ...List.generate(visibleCams.length, (camIndex) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: WebcamArchiveCard(
-                cam: cam,
-                liveImageUrl: _cacheBustedUrl(cam.imageUrl!),
-                archiveBaseUrl: widget.viewModel.webcamArchiveService.baseUrl,
-                archivedFrames:
-                    _archiveManifest.framesLast48h(archiveKey, now: now),
-                yesterdayMidday:
-                    _archiveManifest.yesterdayMiddayFrame(archiveKey, now: now),
-                latestDaylight:
-                    _archiveManifest.latestDaylightFrame(archiveKey, now: now),
-                isDaylight: WebcamArchiveService.isHighlandDaylight(now),
-                isOffline: widget.viewModel.isOffline,
-                webcamHeaders: _webcamHeaders,
-                refreshNonce: _refreshNonce,
-                onTapLiveLightbox: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => _WebcamLightboxDialog(cam: cam),
-                ),
-                onOpenCamFallback: (ctx) => _buildOpenCamRow(ctx, cam),
-              ),
+              child: buildCamCard(visibleCams[camIndex]),
             );
           }),
         ],
       ],
+    );
+      },
     );
   }
 }

@@ -62,49 +62,52 @@ class _WebcamCompareViewState extends State<WebcamCompareView> {
         onTap: onTap,
         child: AspectRatio(
           aspectRatio: aspectRatio,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image(
-                image: image,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => Container(
-                  color: AppTheme.abyssBg,
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.broken_image_outlined,
-                    color: Colors.white54,
-                    size: 24,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 8,
-                top: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.abyssBg.withValues(alpha: 0.82),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.22),
-                    ),
-                  ),
-                  child: Text(
-                    '$title • $dateLabel',
-                    style: AppTheme.telemetryStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+          child: ColoredBox(
+            color: AppTheme.abyssBg,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image(
+                  image: image,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => Container(
+                    color: AppTheme.abyssBg,
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white54,
+                      size: 24,
                     ),
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.abyssBg.withValues(alpha: 0.82),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Text(
+                      '$title • $dateLabel',
+                      style: AppTheme.telemetryStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -136,7 +139,7 @@ class _WebcamCompareViewState extends State<WebcamCompareView> {
                     image: widget.yesterdayImage,
                     title: 'Yesterday',
                     dateLabel: widget.yesterdayLabel,
-                    aspectRatio: 4 / 3,
+                    aspectRatio: 16 / 9,
                     onTap: () =>
                         setState(() => _mode = WebcamCompareMode.yesterday),
                   ),
@@ -147,7 +150,7 @@ class _WebcamCompareViewState extends State<WebcamCompareView> {
                     image: widget.todayImage,
                     title: 'Today',
                     dateLabel: widget.todayLabel,
-                    aspectRatio: 4 / 3,
+                    aspectRatio: 16 / 9,
                     onTap: () =>
                         setState(() => _mode = WebcamCompareMode.today),
                   ),
