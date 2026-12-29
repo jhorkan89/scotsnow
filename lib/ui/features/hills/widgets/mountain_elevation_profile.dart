@@ -52,7 +52,7 @@ class MountainElevationProfile extends StatelessWidget {
     return Container(
       height: 184,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0E1722) : AppTheme.glacialSurfaceHigh,
+        color: isDark ? const Color(0xFF0C161F) : AppTheme.glacialSurfaceHigh,
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(
           color: isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle,
@@ -473,7 +473,7 @@ class _ElevationSlopePainter extends CustomPainter {
       canvas.drawCircle(
         pt,
         1.8,
-        Paint()..color = isDark ? const Color(0xFF0E1722) : AppTheme.glacialSurfaceHigh,
+        Paint()..color = isDark ? const Color(0xFF0C161F) : AppTheme.glacialSurfaceHigh,
       );
     }
 

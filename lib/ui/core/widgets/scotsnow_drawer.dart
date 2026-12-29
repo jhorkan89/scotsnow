@@ -105,7 +105,7 @@ class _ScotSnowDrawerState extends State<ScotSnowDrawer> {
                             ),
                           ),
                           Text(
-                            'v2.0.0 • Scottish Alpine',
+                            'v2.0.1 • Scottish Alpine',
                             style: AppTheme.bodyStyle(
                               fontSize: 12,
                               color: colors.onSurfaceVariant,

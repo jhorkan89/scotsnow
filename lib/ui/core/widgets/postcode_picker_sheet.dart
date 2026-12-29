@@ -90,7 +90,7 @@ class _PostcodePickerSheetState extends State<_PostcodePickerSheet> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
         decoration: BoxDecoration(
-          color: isDark ? AppTheme.alpineSurface : AppTheme.glacialBg,
+          color: isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface,
           borderRadius: BorderRadius.circular(AppTheme.cardRadius),
           border: Border.all(
             color: isDark

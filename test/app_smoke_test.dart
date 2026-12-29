@@ -128,7 +128,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Credits & Info'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ScotSnow v2.0.0'), findsOneWidget);
+    expect(find.textContaining('ScotSnow v2.0.1'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(find.text('postcodes.io'), findsOneWidget);

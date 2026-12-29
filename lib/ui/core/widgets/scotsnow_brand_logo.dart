@@ -1,41 +1,48 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:scotsnow/ui/core/theme/app_theme.dart';
 
-/// Theme-aware ScotSnow brand emblem swapping cleanly between
-/// `scotsnow_dark.png` and `scotsnow_light.png`.
+/// Theme-aware ScotSnow brand emblem.
+///
+/// Defaults to [markOnly] = `true` so AppBar, Drawer, and headers display the
+/// cropped mountain peak mark without duplicating the `ScotSnow` wordmark.
 class ScotSnowBrandLogo extends StatelessWidget {
   const ScotSnowBrandLogo({
     super.key,
     this.size = 34,
     this.borderRadius = 10,
+    this.markOnly = true,
   });
 
   final double size;
   final double borderRadius;
+  final bool markOnly;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = Theme.of(context).colorScheme;
-    final assetPath = isDark
-        ? 'assets/icons/scotsnow_dark.png'
-        : 'assets/icons/scotsnow_light.png';
+    final assetPath = markOnly
+        ? 'assets/icons/scotsnow_mark.png'
+        : (isDark
+            ? 'assets/icons/scotsnow_dark.png'
+            : 'assets/icons/scotsnow_light.png');
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: isDark ? Colors.white : Colors.black,
+        color: AppTheme.abyssBg,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
           color: isDark
-              ? Colors.white.withValues(alpha: 0.28)
-              : Colors.black.withValues(alpha: 0.18),
+              ? AppTheme.darkBorderSubtle
+              : AppTheme.deepGlacialCyan.withValues(alpha: 0.25),
           width: 1,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: AppTheme.iceCyan.withValues(alpha: 0.14),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -47,7 +54,7 @@ class ScotSnowBrandLogo extends StatelessWidget {
         assetPath,
         width: size,
         height: size,
-        fit: BoxFit.contain,
+        fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Icon(
           Icons.downhill_skiing,
           size: size * 0.56,

@@ -58,10 +58,15 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: '/hills/:id',
-        builder: (context, state) => HillDetailScreen(
-          hillId: state.pathParameters['id']!,
-          viewModel: appState,
-        ),
+        builder: (context, state) {
+          final tabParam =
+              int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
+          return HillDetailScreen(
+            hillId: state.pathParameters['id']!,
+            viewModel: appState,
+            initialTab: tabParam,
+          );
+        },
       ),
       GoRoute(
         path: '/about',

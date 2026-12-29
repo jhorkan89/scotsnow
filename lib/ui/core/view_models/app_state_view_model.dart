@@ -13,6 +13,7 @@ import '../../../data/services/postcode_travel_service.dart';
 import '../../../data/services/preferences_service.dart';
 import '../../../data/services/sais_service.dart';
 import '../../../data/services/snow_gate_service.dart';
+import '../../../data/services/webcam_archive_service.dart';
 import '../../../domain/models/hill_coverage.dart';
 import '../../../domain/models/hill_forecast.dart';
 import '../../../domain/models/radar_and_news.dart';
@@ -102,6 +103,7 @@ class AppStateViewModel extends ChangeNotifier {
     MetOfficeWarningsService? metOfficeWarningsService,
     TrafficScotlandSnowGateService? snowGateService,
     LocalCacheService? localCacheService,
+    WebcamArchiveService? webcamArchiveService,
   })  : _postcodeTravelService = postcodeTravelService ??
             PostcodeTravelService(preferencesService: _preferencesService),
         _saisService = saisService,
@@ -112,7 +114,8 @@ class AppStateViewModel extends ChangeNotifier {
         _metOfficeWarningsService = metOfficeWarningsService,
         _hasExplicitMetOfficeService = metOfficeWarningsService != null,
         _snowGateService = snowGateService,
-        _hasExplicitSnowGateService = snowGateService != null {
+        _hasExplicitSnowGateService = snowGateService != null,
+        _webcamArchiveService = webcamArchiveService ?? WebcamArchiveService() {
     _favouriteIds = _preferencesService.getFavouriteIds().toSet();
     _customHillOrder = _preferencesService.getCustomHillOrder();
     _persistedOrigin = _preferencesService.getOriginPostcode();
@@ -145,6 +148,7 @@ class AppStateViewModel extends ChangeNotifier {
   final bool _hasExplicitMetOfficeService;
   final TrafficScotlandSnowGateService? _snowGateService;
   final bool _hasExplicitSnowGateService;
+  final WebcamArchiveService _webcamArchiveService;
 
   List<SkiHill> _hills = HillsCatalog.allHills;
   Map<String, HillCoverage> _coverageByHill = HillsCatalog.seedCoverage();
@@ -189,6 +193,7 @@ class AppStateViewModel extends ChangeNotifier {
   bool get isFromCache => _isFromCache;
   bool get isOffline => _isOffline;
   LocalCacheService get localCacheService => _localCacheService;
+  WebcamArchiveService get webcamArchiveService => _webcamArchiveService;
   String? get offlineStatusLabel {
     if (!_isOffline) return null;
     final updated = _lastUpdated;

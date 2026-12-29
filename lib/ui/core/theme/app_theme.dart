@@ -16,8 +16,10 @@ class AppTheme {
   static const double controlRadius = 6.0;
   static const double buttonRadius = 8.0;
 
-  static const Color iceCyan = Color(0xFF58D5E8);
-  static const Color deepGlacialCyan = Color(0xFF0D5C63);
+  static const Color iceCyan = Color(0xFF22D3EE);
+  static const Color vividGlacialCyan = Color(0xFF00D8F5);
+  static const Color alpineTeal = Color(0xFF0D6E7A);
+  static const Color deepGlacialCyan = Color(0xFF0B5B64);
   static const Color lightIceBlue = Color(0xFF0EA5E9);
   static const Color powderViolet = Color(0xFFA78BFA);
   static const Color emeraldOpen = Color(0xFF12C48B);
@@ -56,25 +58,25 @@ class AppTheme {
           ),
         ];
 
-  // --- Dark "Atmospheric Glass" Surface Tokens ---
-  static const Color abyssBg = Color(0xFF070C12);
-  static const Color darkDockBg = Color(0xCC0D1620);
-  static const Color alpineSurface = Color(0xFF111C27);
-  static const Color alpineSurfaceGlassTop = Color(0xFF1A2A3A);
-  static const Color alpineSurfaceHigh = Color(0xFF182736);
-  static const Color darkPrimaryText = Color(0xFFF4F8FB);
-  static const Color darkMutedText = Color(0xFF96ACBE);
-  static const Color darkBorderSubtle = Color(0xFF25384B);
+  // --- Dark "High-Contrast Hill + Glacial Slate" Surface Tokens ---
+  static const Color abyssBg = Color(0xFF080E14);
+  static const Color darkDockBg = Color(0xCC0D1720);
+  static const Color alpineSurface = Color(0xFF101B24);
+  static const Color alpineSurfaceGlassTop = Color(0xFF182938);
+  static const Color alpineSurfaceHigh = Color(0xFF162431);
+  static const Color darkPrimaryText = Color(0xFFF1F5F9);
+  static const Color darkMutedText = Color(0xFF94A8B8);
+  static const Color darkBorderSubtle = Color(0xFF1E3342);
 
-  // --- Light "Alpine Utility" Surface Tokens ---
-  static const Color glacialBg = Color(0xFFF2F6F9);
-  static const Color lightDockBg = Color(0xEBFFFFFF);
-  static const Color glacialSurface = Color(0xFFFFFFFF);
-  static const Color glacialSurfaceGlassTop = Color(0xFFFFFFFF);
-  static const Color glacialSurfaceHigh = Color(0xFFEDF3F7);
-  static const Color lightInkPrimary = Color(0xFF0F1D26);
-  static const Color lightInkMuted = Color(0xFF546876);
-  static const Color lightBorderSubtle = Color(0xFFDDE6ED);
+  // --- Light "Softened Overcast Alpine" Surface Tokens ---
+  static const Color glacialBg = Color(0xFFE7EEF1);
+  static const Color lightDockBg = Color(0xEBEFF4F6);
+  static const Color glacialSurface = Color(0xFFEFF4F6);
+  static const Color glacialSurfaceGlassTop = Color(0xFFEFF4F6);
+  static const Color glacialSurfaceHigh = Color(0xFFE2EBF0);
+  static const Color lightInkPrimary = Color(0xFF0F1D24);
+  static const Color lightInkMuted = Color(0xFF4F6472);
+  static const Color lightBorderSubtle = Color(0xFFD4DFE5);
 
   /// Standard expressive motion constants across the app.
   static const Duration motionFast = Duration(milliseconds: 180);
@@ -273,12 +275,12 @@ class AppTheme {
       textTheme: textTheme,
       colorScheme: const ColorScheme.dark(
         primary: iceCyan,
-        primaryContainer: alpineSurfaceHigh,
-        secondary: iceCyan,
+        primaryContainer: alpineTeal,
+        secondary: vividGlacialCyan,
         surface: alpineSurface,
         surfaceContainerHighest: alpineSurfaceHigh,
         onPrimary: abyssBg,
-        onPrimaryContainer: iceCyan,
+        onPrimaryContainer: darkPrimaryText,
         onSurface: darkPrimaryText,
         onSurfaceVariant: darkMutedText,
         outline: darkBorderSubtle,
@@ -376,7 +378,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.transparent,
-        indicatorColor: iceCyan.withValues(alpha: 0.18),
+        indicatorColor: alpineTeal.withValues(alpha: 0.35),
         labelTextStyle: WidgetStateProperty.all(
           bodyStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
         ),
@@ -489,7 +491,7 @@ class AppTheme {
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: glacialBg,
+        backgroundColor: glacialSurface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(cardRadius)),

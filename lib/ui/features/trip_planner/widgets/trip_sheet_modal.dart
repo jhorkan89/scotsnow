@@ -109,7 +109,7 @@ class _TripSheetModalState extends State<_TripSheetModal> {
           builder: (context, scrollController) {
             return Container(
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.abyssBg : AppTheme.glacialBg,
+                color: isDark ? AppTheme.alpineSurface : AppTheme.glacialSurface,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(AppTheme.cardRadius),
                 ),

@@ -1,0 +1,79 @@
+name: Archive Highland Webcams
+
+on:
+  schedule:
+    # Hourly at :05 past 07:00–17:00 UTC (covers UK winter & summer daylight)
+    - cron: '5 7-17 * * *'
+  workflow_dispatch:
+    inputs:
+      force_capture:
+        description: 'Capture even outside Highland daylight hours (for testing)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: webcam-archive
+  cancel-in-progress: false
+
+jobs:
+  archive-webcams:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow & run unit tests
+        run: |
+          python -m pip install --no-cache-dir pillow
+          python -m py_compile scripts/archive_webcams.py
+          python -m unittest scripts/test_archive_webcams.py
+
+      - name: Fetch existing webcam-archive branch (if present)
+        run: |
+          rm -rf /tmp/webcam-archive
+          if git ls-remote --exit-code --heads origin webcam-archive >/dev/null 2>&1; then
+            git clone --depth=1 --branch webcam-archive "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" /tmp/webcam-archive
+            rm -rf /tmp/webcam-archive/.git
+          else
+            mkdir -p /tmp/webcam-archive
+          fi
+
+      - name: Capture daylight webcam frames & prune >72h
+        env:
+          FORCE_CAPTURE: ${{ inputs.force_capture == true && 'true' || 'false' }}
+        run: |
+          python scripts/archive_webcams.py \
+            --output-dir /tmp/webcam-archive \
+            --summary-json /tmp/archive_summary.json
+
+      - name: Push fresh single-commit orphan webcam-archive branch
+        run: |
+          CAPTURED=$(python -c "import json; d=json.load(open('/tmp/archive_summary.json')); print(d['captured'])")
+          PRUNED=$(python -c "import json; d=json.load(open('/tmp/archive_summary.json')); print(d['pruned'])")
+          if [ "$CAPTURED" -eq 0 ] && [ "$PRUNED" -eq 0 ] && [ -f /tmp/webcam-archive/manifest.json ]; then
+            echo "No new frames captured or pruned; skipping orphan push."
+            exit 0
+          fi
+          cd /tmp/webcam-archive
+          git init
+          git config user.name "scotsnow-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan webcam-archive
+          git add manifest.json
+          if [ -d frames ]; then
+            git add frames
+          fi
+          git commit -m "Archive Highland webcams ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin webcam-archive
