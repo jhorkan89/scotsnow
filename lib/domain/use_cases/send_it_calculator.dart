@@ -158,9 +158,9 @@ class BestDayOutlook {
   String get conditionPillLabel {
     final gust = maxSummitGustMph ?? 20.0;
     if (forecastSnowCm >= 5.0 && gust < 25.0) {
-      return 'Fresh Snow • Light Wind';
+      return 'Snow Fcst • Light Wind';
     }
-    if (forecastSnowCm >= 5.0) return 'Fresh Snow';
+    if (forecastSnowCm >= 5.0) return 'Snow Fcst';
     if (lightState == MountainLightState.bluebird && gust < 25.0) {
       return 'Bluebird • Light Wind';
     }

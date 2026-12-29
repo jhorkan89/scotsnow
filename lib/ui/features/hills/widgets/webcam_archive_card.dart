@@ -7,20 +7,17 @@ import 'package:scotsnow/data/services/webcam_archive_service.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/widgets/instrument_panel.dart';
-import 'package:scotsnow/ui/features/hills/widgets/webcam_compare_view.dart';
 
 enum WebcamArchiveMode {
   live('Live'),
-  timelapse48h('48h Timelapse'),
-  yesterdayVsToday('Yesterday vs. Today');
+  timelapse48h('48h Timelapse');
 
   const WebcamArchiveMode(this.label);
   final String label;
 }
 
 /// Interactive still-webcam card supporting Live view, 48-hour daylight
-/// timelapse scrubbing, Yesterday vs. Today midday comparison, and an
-/// after-dark `Last Daylight · HH:00` quick toggle.
+/// timelapse scrubbing, and an after-dark `Last Daylight · HH:00` quick toggle.
 class WebcamArchiveCard extends StatefulWidget {
   const WebcamArchiveCard({
     super.key,
@@ -28,7 +25,6 @@ class WebcamArchiveCard extends StatefulWidget {
     required this.liveImageUrl,
     required this.archiveBaseUrl,
     required this.archivedFrames,
-    required this.yesterdayMidday,
     required this.latestDaylight,
     required this.isDaylight,
     required this.isOffline,
@@ -42,7 +38,6 @@ class WebcamArchiveCard extends StatefulWidget {
   final String liveImageUrl;
   final String archiveBaseUrl;
   final List<WebcamArchiveFrame> archivedFrames;
-  final WebcamArchiveFrame? yesterdayMidday;
   final WebcamArchiveFrame? latestDaylight;
   final bool isDaylight;
   final bool isOffline;
@@ -446,57 +441,6 @@ class _WebcamArchiveCardState extends State<WebcamArchiveCard> {
     );
   }
 
-  Widget _buildYesterdayVsTodayContent(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final yesterday = widget.yesterdayMidday;
-    if (yesterday == null) {
-      return Padding(
-        padding: const EdgeInsets.all(14),
-        child: Text(
-          'Yesterday\'s midday daylight frame will appear here once 2 days of daylight archive frames are available.',
-          style: AppTheme.bodyStyle(
-            fontSize: 12,
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-      );
-    }
-
-    final useLiveToday =
-        widget.isDaylight && !widget.isOffline && widget.liveImageUrl.isNotEmpty;
-    final todayFrame = widget.latestDaylight;
-    final ImageProvider todayProvider;
-    final String todayLabel;
-    if (useLiveToday) {
-      todayProvider = NetworkImage(
-        widget.liveImageUrl,
-        headers: kIsWeb || widget.webcamHeaders.isEmpty
-            ? null
-            : widget.webcamHeaders,
-      );
-      todayLabel = 'Live';
-    } else if (todayFrame != null) {
-      todayProvider = NetworkImage(todayFrame.resolveUrl(widget.archiveBaseUrl));
-      todayLabel = todayFrame.shortTimestampLabel();
-    } else {
-      todayProvider = NetworkImage(
-        widget.liveImageUrl,
-        headers: kIsWeb || widget.webcamHeaders.isEmpty
-            ? null
-            : widget.webcamHeaders,
-      );
-      todayLabel = 'Today';
-    }
-
-    return WebcamCompareView.providers(
-      key: ValueKey('webcam_compare_view_${widget.cam.title}'),
-      yesterdayImage: NetworkImage(yesterday.resolveUrl(widget.archiveBaseUrl)),
-      todayImage: todayProvider,
-      yesterdayLabel: yesterday.shortTimestampLabel(),
-      todayLabel: todayLabel,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -510,18 +454,12 @@ class _WebcamArchiveCardState extends State<WebcamArchiveCard> {
       WebcamArchiveMode.timelapse48h => hasArchive
           ? _buildTimelapseContent(context)
           : _buildLiveContent(context),
-      WebcamArchiveMode.yesterdayVsToday => hasArchive
-          ? _buildYesterdayVsTodayContent(context)
-          : _buildLiveContent(context),
     };
 
     final String statusText;
     final Color statusColor;
     if (_mode == WebcamArchiveMode.timelapse48h && hasArchive) {
       statusText = '● 48h Daylight';
-      statusColor = AppTheme.iceCyan;
-    } else if (_mode == WebcamArchiveMode.yesterdayVsToday && hasArchive) {
-      statusText = '● Compare';
       statusColor = AppTheme.iceCyan;
     } else if (_showLastDaylight && widget.latestDaylight != null) {
       statusText = '● Daylight ${widget.latestDaylight!.hourLabel()}';
