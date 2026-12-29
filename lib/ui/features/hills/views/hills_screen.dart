@@ -157,13 +157,16 @@ class HillsScreen extends StatelessWidget {
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isDesktopGrid = constraints.maxWidth >= 900.0;
+              final isWideDesktop = constraints.maxWidth >= 1280.0;
+              final desktopCardExtent = isWideDesktop ? 350.0 : 330.0;
+              final horizontalPad = isDesktopGrid ? 12.0 : 16.0;
               return RefreshIndicator(
                 onRefresh: () => viewModel.refresh(forceRefresh: true),
                 child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                    padding: EdgeInsets.fromLTRB(horizontalPad, 4, horizontalPad, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -349,15 +352,15 @@ class HillsScreen extends StatelessWidget {
                   )
                 else if (isDesktopGrid)
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                    padding: EdgeInsets.fromLTRB(horizontalPad, 6, horizontalPad, 24),
                     sliver: SliverGrid.builder(
                       key: const ValueKey('hills_desktop_grid'),
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
+                          SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 16,
                         mainAxisSpacing: 16,
-                        mainAxisExtent: 276,
+                        mainAxisExtent: desktopCardExtent,
                       ),
                       itemCount: items.length,
                       itemBuilder: (context, index) {
@@ -737,7 +740,7 @@ class _HillHeroCard extends StatelessWidget {
                                   Text(
                                     hill.name,
                                     style: AppTheme.displayStyle(
-                                      fontSize: 18,
+                                      fontSize: expandForGrid ? 19.5 : 18,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -0.45,
                                       color: titleColor,
@@ -749,7 +752,7 @@ class _HillHeroCard extends StatelessWidget {
                                   Text(
                                     '${hill.region} • Slopes ${hill.slopesElevationM}m',
                                     style: AppTheme.bodyStyle(
-                                      fontSize: 11.5,
+                                      fontSize: expandForGrid ? 12 : 11.5,
                                       fontWeight: FontWeight.w600,
                                       color: mutedColor,
                                     ).copyWith(shadows: textShadows),
@@ -824,35 +827,35 @@ class _HillHeroCard extends StatelessWidget {
                                       Text(
                                         '${snow72.toStringAsFixed(1)} cm',
                                         style: AppTheme.telemetryStyle(
-                                          fontSize: 24,
+                                          fontSize: expandForGrid ? 28 : 24,
                                           fontWeight: FontWeight.w900,
                                           letterSpacing: -0.5,
                                           color: accentColor,
                                         ).copyWith(shadows: textShadows),
                                       ),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 5,
-                                          vertical: 2,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: expandForGrid ? 6.5 : 5.5,
+                                          vertical: expandForGrid ? 2.5 : 2,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: accentColor.withValues(
-                                            alpha: isDark ? 0.16 : 0.10,
-                                          ),
-                                          borderRadius: BorderRadius.circular(4),
+                                          color: isDark
+                                              ? AppTheme.abyssBg.withValues(alpha: 0.78)
+                                              : _lightTeal.withValues(alpha: 0.88),
+                                          borderRadius: BorderRadius.circular(5),
                                           border: Border.all(
-                                            color: accentColor.withValues(
-                                              alpha: isDark ? 0.42 : 0.28,
-                                            ),
+                                            color: isDark
+                                                ? accentColor.withValues(alpha: 0.65)
+                                                : _lightTeal,
                                           ),
                                         ),
                                         child: Text(
                                           '72h fcst',
                                           style: AppTheme.telemetryStyle(
-                                            fontSize: 10,
+                                            fontSize: expandForGrid ? 10.5 : 10,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 0,
-                                            color: accentColor,
+                                            color: isDark ? accentColor : Colors.white,
                                           ),
                                         ),
                                       ),
@@ -862,7 +865,7 @@ class _HillHeroCard extends StatelessWidget {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTheme.telemetryStyle(
-                                            fontSize: 11.5,
+                                            fontSize: expandForGrid ? 12.5 : 11.5,
                                             fontWeight: FontWeight.w800,
                                             color: freshColor,
                                           ).copyWith(shadows: textShadows),
@@ -872,7 +875,7 @@ class _HillHeroCard extends StatelessWidget {
                                   Text(
                                     agreementLabel,
                                     style: AppTheme.bodyStyle(
-                                      fontSize: 10.5,
+                                      fontSize: expandForGrid ? 11 : 10.5,
                                       fontWeight: FontWeight.w600,
                                       color: mutedColor,
                                     ).copyWith(shadows: textShadows),
@@ -891,7 +894,7 @@ class _HillHeroCard extends StatelessWidget {
                                       StatusPill.iconForWmoCondition(
                                         wmoCondition,
                                       ),
-                                      size: 14,
+                                      size: expandForGrid ? 15 : 14,
                                       color: telemetryColor,
                                     ),
                                     const SizedBox(width: 4),
@@ -899,7 +902,7 @@ class _HillHeroCard extends StatelessWidget {
                                       '${slopesTemp != null ? '${slopesTemp.round()}°C' : '--'} • ${WindDirectionHelper.formatInlineWind(slopesWind, slopesWindDir)}',
                                       maxLines: 1,
                                       style: AppTheme.telemetryStyle(
-                                        fontSize: 12.5,
+                                        fontSize: expandForGrid ? 14 : 12.5,
                                         fontWeight: FontWeight.w800,
                                         color: telemetryColor,
                                       ).copyWith(shadows: textShadows),
@@ -911,7 +914,7 @@ class _HillHeroCard extends StatelessWidget {
                                   lightState?.label ?? '--',
                                   maxLines: 1,
                                   style: AppTheme.bodyStyle(
-                                    fontSize: 11,
+                                    fontSize: expandForGrid ? 12 : 11,
                                     fontWeight: FontWeight.w700,
                                     color: accentColor,
                                   ).copyWith(shadows: textShadows),
