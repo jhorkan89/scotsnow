@@ -189,33 +189,36 @@ class _WebcamArchiveCardState extends State<WebcamArchiveCard> {
       final frame = widget.latestDaylight!;
       return AspectRatio(
         aspectRatio: 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.network(
-              frame.resolveUrl(widget.archiveBaseUrl),
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => Container(
-                color: colors.surfaceContainerHighest,
-                alignment: Alignment.center,
-                child: widget.onOpenCamFallback(context),
+        child: ColoredBox(
+          color: AppTheme.abyssBg,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.network(
+                frame.resolveUrl(widget.archiveBaseUrl),
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => Container(
+                  color: colors.surfaceContainerHighest,
+                  alignment: Alignment.center,
+                  child: widget.onOpenCamFallback(context),
+                ),
               ),
-            ),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: _DarkPillButton(
-                icon: Icons.wb_sunny_outlined,
-                label: widget.isOffline
-                    ? 'Last Daylight · ${frame.hourLabel()}'
-                    : 'Back to Live',
-                onTap: widget.isOffline
-                    ? null
-                    : () => setState(() => _showLastDaylight = false),
+              Positioned(
+                left: 8,
+                top: 8,
+                child: _DarkPillButton(
+                  icon: Icons.wb_sunny_outlined,
+                  label: widget.isOffline
+                      ? 'Last Daylight · ${frame.hourLabel()}'
+                      : 'Back to Live',
+                  onTap: widget.isOffline
+                      ? null
+                      : () => setState(() => _showLastDaylight = false),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -224,16 +227,18 @@ class _WebcamArchiveCardState extends State<WebcamArchiveCard> {
       onTap: widget.onTapLiveLightbox,
       child: AspectRatio(
         aspectRatio: 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.network(
-              widget.liveImageUrl,
-              key: ValueKey('${widget.liveImageUrl}_${widget.refreshNonce}'),
-              headers: kIsWeb || widget.webcamHeaders.isEmpty
-                  ? null
-                  : widget.webcamHeaders,
-              fit: BoxFit.cover,
+        child: ColoredBox(
+          color: AppTheme.abyssBg,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.network(
+                widget.liveImageUrl,
+                key: ValueKey('${widget.liveImageUrl}_${widget.refreshNonce}'),
+                headers: kIsWeb || widget.webcamHeaders.isEmpty
+                    ? null
+                    : widget.webcamHeaders,
+                fit: BoxFit.contain,
               frameBuilder: (
                 context,
                 child,
@@ -312,6 +317,7 @@ class _WebcamArchiveCardState extends State<WebcamArchiveCard> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -328,43 +334,46 @@ class _WebcamArchiveCardState extends State<WebcamArchiveCard> {
       children: [
         AspectRatio(
           aspectRatio: 16 / 9,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.network(
-                current.resolveUrl(widget.archiveBaseUrl),
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => Container(
-                  color: colors.surfaceContainerHighest,
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.broken_image_outlined),
-                ),
-              ),
-              Positioned(
-                left: 8,
-                top: 8,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppTheme.abyssBg.withValues(alpha: 0.84),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.22),
-                    ),
-                  ),
-                  child: Text(
-                    current.shortTimestampLabel(),
-                    style: AppTheme.telemetryStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
+          child: ColoredBox(
+            color: AppTheme.abyssBg,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.network(
+                  current.resolveUrl(widget.archiveBaseUrl),
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => Container(
+                    color: colors.surfaceContainerHighest,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.broken_image_outlined),
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.abyssBg.withValues(alpha: 0.84),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Text(
+                      current.shortTimestampLabel(),
+                      style: AppTheme.telemetryStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         Padding(
