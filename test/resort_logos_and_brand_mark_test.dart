@@ -314,7 +314,7 @@ void main() {
       }
     });
 
-    testWidgets('ScotSnowBrandLogo renders padded scotsnow_mark.png with BoxFit.contain', (tester) async {
+    testWidgets('ScotSnowBrandLogo defaults to full wordmark lockup and supports markOnly: true', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.darkAlpine(),
@@ -325,14 +325,52 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final img = tester.widget<Image>(
+      final darkImg = tester.widget<Image>(
         find.descendant(
           of: find.byType(ScotSnowBrandLogo),
           matching: find.byType(Image),
         ),
       );
-      expect(img.fit, BoxFit.contain);
-      expect((img.image as AssetImage).assetName, 'assets/icons/scotsnow_mark.png');
+      expect(darkImg.fit, BoxFit.contain);
+      expect((darkImg.image as AssetImage).assetName, 'assets/icons/scotsnow_dark.png');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.daylightSnow(),
+          home: const Scaffold(
+            body: ScotSnowBrandLogo(size: 38, borderRadius: 10),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final lightImg = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(ScotSnowBrandLogo),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(lightImg.fit, BoxFit.contain);
+      expect((lightImg.image as AssetImage).assetName, 'assets/icons/scotsnow_light.png');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkAlpine(),
+          home: const Scaffold(
+            body: ScotSnowBrandLogo(size: 38, borderRadius: 10, markOnly: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final markImg = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(ScotSnowBrandLogo),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(markImg.fit, BoxFit.contain);
+      expect((markImg.image as AssetImage).assetName, 'assets/icons/scotsnow_mark.png');
     });
   });
 }

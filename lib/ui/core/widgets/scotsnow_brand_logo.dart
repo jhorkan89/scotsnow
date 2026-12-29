@@ -3,14 +3,15 @@ import 'package:scotsnow/ui/core/theme/app_theme.dart';
 
 /// Theme-aware ScotSnow brand emblem.
 ///
-/// Defaults to [markOnly] = `true` so AppBar, Drawer, and headers display the
-/// cropped mountain peak mark without duplicating the `ScotSnow` wordmark.
+/// Defaults to [markOnly] = `false` so AppBar, Drawer, About, and Onboarding
+/// display the full mountain + `ScotSnow` wordmark lockup, while
+/// `markOnly: true` remains available for compact icon-only slots.
 class ScotSnowBrandLogo extends StatelessWidget {
   const ScotSnowBrandLogo({
     super.key,
     this.size = 34,
     this.borderRadius = 10,
-    this.markOnly = true,
+    this.markOnly = false,
   });
 
   final double size;
