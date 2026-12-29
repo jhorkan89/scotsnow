@@ -37,7 +37,7 @@ jobs:
 
       - name: Install Pillow & run unit tests
         run: |
-          python -m pip install --no-cache-dir pillow
+          python -m pip install --no-cache-dir pillow beautifulsoup4 requests
           python -m py_compile scripts/archive_webcams.py
           python -m unittest scripts/test_archive_webcams.py
 
