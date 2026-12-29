@@ -54,7 +54,8 @@ class ScotSnowBrandLogo extends StatelessWidget {
         assetPath,
         width: size,
         height: size,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
         errorBuilder: (_, _, _) => Icon(
           Icons.downhill_skiing,
           size: size * 0.56,
