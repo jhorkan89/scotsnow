@@ -342,7 +342,7 @@ void main() {
           .where((h) => h >= 200.0)
           .toList();
       expect(cardBoxes, isNotEmpty);
-      expect(cardBoxes.first, 276.0);
+      expect(cardBoxes.first, 350.0);
 
       // Club Hills & Dry Slopes also use 2-column grid cleanly
       await tester.tap(find.text('Club Hills'));
@@ -353,7 +353,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('hills_desktop_grid')), findsOneWidget);
 
-      // 2. Mobile viewport (400x800) -> single-column layout preserved
+      // 2. Mid-desktop viewport (1000x800) -> 2-column grid at 330px height
+      tester.view.physicalSize = const Size(1000, 800);
+      await tester.pumpWidget(ScotSnowApp(
+        key: const ValueKey('mid_desktop_app'),
+        appState: appState,
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('hills_desktop_grid')), findsOneWidget);
+      final midCardBoxes = find
+          .descendant(
+            of: find.byKey(const ValueKey('hills_desktop_grid')),
+            matching: find.byType(InkWell),
+          )
+          .evaluate()
+          .map((e) => (e.renderObject as RenderBox).size.height)
+          .where((h) => h >= 200.0)
+          .toList();
+      expect(midCardBoxes, isNotEmpty);
+      expect(midCardBoxes.first, 330.0);
+
+      // 3. Mobile viewport (400x800) -> single-column layout preserved
       tester.view.physicalSize = const Size(400, 800);
       await tester.pumpWidget(ScotSnowApp(
         key: const ValueKey('mobile_app'),
