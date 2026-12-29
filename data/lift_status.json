@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T11:20:57Z",
+  "updatedAt": "2026-12-29T12:14:13Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -27,9 +27,9 @@
       "liftsTotal": 13,
       "runsOpen": 1,
       "status": "Partial",
-      "opsNote": "Tuesday is looking to be a calmer day wind wise at the top of the mountain. Snow showers are expected overnight and throughout the day. We have sold out of advance tickets for the Mountain Railway bu\u2026",
-      "note": "Tuesday is looking to be a calmer day wind wise at the top of the mountain. Snow showers are expected overnight and throughout the day. We have sold out of advance tickets for the Mountain Railway bu\u2026",
-      "fetchedAt": "2026-12-29T11:20:57Z",
+      "opsNote": "A lovely snowy morning and now clear across the mountain! Great to see so many folk up enjoying the wintery weather. We have sold out of advance tickets for the Mountain Railway but there will be ava\u2026",
+      "note": "A lovely snowy morning and now clear across the mountain! Great to see so many folk up enjoying the wintery weather. We have sold out of advance tickets for the Mountain Railway but there will be ava\u2026",
+      "fetchedAt": "2026-12-29T12:14:13Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain, So just running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain, So just running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2026-12-29T11:20:57Z",
+      "fetchedAt": "2026-12-29T12:14:13Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -119,7 +119,7 @@
         "Wall T-Bar": "Closed"
       },
       "parsedRowCount": 8,
-      "staleWarning": false,
+      "staleWarning": true,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -134,7 +134,7 @@
       "status": "Partial",
       "opsNote": "Tuesday 29th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
       "note": "Tuesday 29th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "fetchedAt": "2026-12-29T11:20:57Z",
+      "fetchedAt": "2026-12-29T12:14:13Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -156,7 +156,7 @@
       "status": "Partial",
       "opsNote": "Factory is continuing to produce snow onto the Wren beginners slope",
       "note": "Factory is continuing to produce snow onto the Wren beginners slope",
-      "fetchedAt": "2026-12-29T11:20:57Z",
+      "fetchedAt": "2026-12-29T12:14:13Z",
       "baseFacilityOpen": true,
       "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
