@@ -172,6 +172,7 @@ class LocalCacheService {
     return '${hillId}_$safeKey';
   }
 
+  @Deprecated('Replaced by shared GitHub Actions daylight webcam archive.')
   Future<void> saveWebcamSnapshot(
     String hillId,
     Uint8List bytes, {

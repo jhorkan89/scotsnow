@@ -276,6 +276,7 @@ class LocalCacheService {
     return sub;
   }
 
+  @Deprecated('Replaced by shared GitHub Actions daylight webcam archive.')
   Future<void> saveWebcamSnapshot(
     String hillId,
     Uint8List bytes, {

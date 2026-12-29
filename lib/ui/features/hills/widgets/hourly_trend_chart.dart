@@ -240,7 +240,7 @@ class _HourlyTrendChartCardState extends State<HourlyTrendChartCard> {
                   height: _metric == HourlyTrendMetric.gusts ? 190 : 178,
                   decoration: BoxDecoration(
                     color: isDark
-                        ? const Color(0xFF0E1722)
+                        ? const Color(0xFF0C161F)
                         : AppTheme.glacialSurfaceHigh,
                     borderRadius: BorderRadius.circular(AppTheme.buttonRadius),
                     border: Border.all(

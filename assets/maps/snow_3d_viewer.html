@@ -7,29 +7,29 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.css" />
   <style>
     :root {
-      --hud-bg: rgba(255, 255, 255, 0.93);
-      --hud-surface-hi: #EDF3F7;
-      --hud-border: #DDE6ED;
-      --hud-ink: #0F1D26;
-      --hud-muted: #546876;
-      --hud-accent: #0D5C63;
+      --hud-bg: rgba(239, 244, 246, 0.94);
+      --hud-surface-hi: #E2EBF0;
+      --hud-border: #D4DFE5;
+      --hud-ink: #0F1D24;
+      --hud-muted: #4F6472;
+      --hud-accent: #0B5B64;
       --hud-accent-fg: #FFFFFF;
-      --hud-shadow: 0 3px 12px rgba(15, 35, 52, 0.14);
+      --hud-shadow: 0 3px 12px rgba(15, 29, 36, 0.14);
     }
     body.dark {
-      --hud-bg: rgba(17, 28, 39, 0.92);
-      --hud-surface-hi: rgba(24, 39, 54, 0.96);
-      --hud-border: #25384B;
-      --hud-ink: #F4F8FB;
-      --hud-muted: #96ACBE;
-      --hud-accent: #58D5E8;
-      --hud-accent-fg: #070C12;
-      --hud-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+      --hud-bg: rgba(16, 27, 36, 0.92);
+      --hud-surface-hi: rgba(22, 36, 49, 0.96);
+      --hud-border: #1E3342;
+      --hud-ink: #F1F5F9;
+      --hud-muted: #94A8B8;
+      --hud-accent: #22D3EE;
+      --hud-accent-fg: #080E14;
+      --hud-shadow: 0 4px 14px rgba(0, 0, 0, 0.40);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #0B131C;
+      background: #080E14;
       font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Roboto", sans-serif;
       color: var(--hud-ink);
     }
@@ -933,7 +933,7 @@
         const est = m.isFallbackDepth ? ' Est.' : (m.isGridEstDepth ? ' Grid Est.' : '');
         pinText = `Depth ${Math.round(m.depthCm)} cm${est}`;
         document.getElementById('precip-pair').textContent =
-          `Snow depth ${Math.round(m.depthCm)} cm${est} • Snow line ${Math.round(sl)} m`;
+          `Model Snowpack Est. ${Math.round(m.depthCm)} cm${est} • Snow line ${Math.round(sl)} m`;
       } else {
         pinText = `${m.hrSnowCm.toFixed(1)} cm/h`;
         document.getElementById('precip-pair').textContent =

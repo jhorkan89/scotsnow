@@ -170,7 +170,7 @@ void main() {
     test('PWA index.html, manifest.json, and icons are configured', () {
       final indexHtml = File('web/index.html').readAsStringSync();
       expect(indexHtml, contains('ScotSnow — Scottish Ski &amp; Snow Forecast'));
-      expect(indexHtml, contains('#0D5C63'));
+      expect(indexHtml, contains('#0B5B64'));
       expect(indexHtml, contains('apple-mobile-web-app-capable'));
       expect(indexHtml, contains('apple-mobile-web-app-status-bar-style'));
 
@@ -178,8 +178,8 @@ void main() {
       final manifest = jsonDecode(manifestRaw) as Map<String, dynamic>;
       expect(manifest['name'], 'ScotSnow — Scottish Ski & Snow Forecast');
       expect(manifest['short_name'], 'ScotSnow');
-      expect(manifest['theme_color'], '#0D5C63');
-      expect(manifest['background_color'], '#F2F6F9');
+      expect(manifest['theme_color'], '#0B5B64');
+      expect(manifest['background_color'], '#E7EEF1');
 
       for (final iconPath in const [
         'web/icons/Icon-192.png',

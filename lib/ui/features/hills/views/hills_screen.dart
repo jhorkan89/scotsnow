@@ -320,6 +320,10 @@ class HillsScreen extends StatelessWidget {
                               hasOrigin: viewModel.origin != null,
                               onTap: () =>
                                   context.push('/hills/${item.hill.id}'),
+                              onTapCams: item.hill.category.isRealSnow
+                                  ? () => context
+                                      .push('/hills/${item.hill.id}?tab=2')
+                                  : null,
                               onToggleFavourite: () =>
                                   viewModel.toggleFavourite(item.hill.id),
                               onTapDriveTime: () =>
@@ -352,6 +356,10 @@ class HillsScreen extends StatelessWidget {
                                 viewModel.liveLiftStatusFor(item.hill.id),
                             hasOrigin: viewModel.origin != null,
                             onTap: () => context.push('/hills/${item.hill.id}'),
+                            onTapCams: item.hill.category.isRealSnow
+                                ? () =>
+                                    context.push('/hills/${item.hill.id}?tab=2')
+                                : null,
                             onToggleFavourite: () =>
                                 viewModel.toggleFavourite(item.hill.id),
                             onTapDriveTime: () =>
@@ -487,6 +495,7 @@ class _HillHeroCard extends StatelessWidget {
     required this.liveLiftStatus,
     required this.hasOrigin,
     required this.onTap,
+    this.onTapCams,
     required this.onToggleFavourite,
     required this.onTapDriveTime,
   });
@@ -497,10 +506,11 @@ class _HillHeroCard extends StatelessWidget {
   final ResortLiftStatus? liveLiftStatus;
   final bool hasOrigin;
   final VoidCallback onTap;
+  final VoidCallback? onTapCams;
   final VoidCallback onToggleFavourite;
   final VoidCallback onTapDriveTime;
 
-  static const Color _darkCyan = Color(0xFF1EE3CF);
+  static const Color _darkCyan = AppTheme.vividGlacialCyan;
   static const Color _lightTeal = AppTheme.deepGlacialCyan;
 
   @override
@@ -534,11 +544,11 @@ class _HillHeroCard extends StatelessWidget {
     final accentColor = isDark ? _darkCyan : _lightTeal;
     final freshColor =
         isDark ? const Color(0xFF34E8B5) : AppTheme.emeraldSemantic(false);
-    final titleColor = isDark ? Colors.white : AppTheme.lightInkPrimary;
+    final titleColor = isDark ? AppTheme.darkPrimaryText : AppTheme.lightInkPrimary;
     final mutedColor =
-        isDark ? Colors.white.withValues(alpha: 0.80) : AppTheme.lightInkMuted;
+        isDark ? AppTheme.darkMutedText : AppTheme.lightInkMuted;
     final telemetryColor =
-        isDark ? Colors.white.withValues(alpha: 0.95) : AppTheme.lightInkPrimary;
+        isDark ? AppTheme.darkPrimaryText : AppTheme.lightInkPrimary;
     final borderColor =
         isDark ? AppTheme.darkBorderSubtle : AppTheme.lightBorderSubtle;
     final textShadows = isDark
@@ -582,9 +592,9 @@ class _HillHeroCard extends StatelessWidget {
                 : null))
         : null;
 
-    final String freshCallout = snow24 >= 1.0
-        ? '+${snow24.toStringAsFixed(1)} cm Fresh'
-        : (snow72 >= 5.0 ? 'Fresh Snow' : '');
+    final String snow24Callout = snow24 >= 1.0
+        ? '+${snow24.toStringAsFixed(1)} cm · 24h'
+        : '';
 
     return TactilePressScale(
       child: DecoratedBox(
@@ -625,14 +635,14 @@ class _HillHeroCard extends StatelessWidget {
                           stops: const [0.0, 0.45, 1.0],
                           colors: isDark
                               ? const [
-                                  Color(0xAD070C12),
-                                  Color(0x55070C12),
-                                  Color(0xF0070C12),
+                                  Color(0xB8080E14),
+                                  Color(0x66080E14),
+                                  Color(0xF2080E14),
                                 ]
                               : const [
-                                  Color(0xE8FFFFFF),
-                                  Color(0xB8F2F6F9),
-                                  Color(0xF7FFFFFF),
+                                  Color(0xE8EFF4F6),
+                                  Color(0xB5E7EEF1),
+                                  Color(0xF5EFF4F6),
                                 ],
                         ),
                       ),
@@ -741,10 +751,10 @@ class _HillHeroCard extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.baseline,
-                                    textBaseline: TextBaseline.alphabetic,
+                                  Wrap(
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    spacing: 6,
+                                    runSpacing: 3,
                                     children: [
                                       Text(
                                         '${snow72.toStringAsFixed(1)} cm',
@@ -755,21 +765,43 @@ class _HillHeroCard extends StatelessWidget {
                                           color: accentColor,
                                         ).copyWith(shadows: textShadows),
                                       ),
-                                      if (freshCallout.isNotEmpty) ...[
-                                        const SizedBox(width: 7),
-                                        Flexible(
-                                          child: Text(
-                                            freshCallout,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTheme.bodyStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w800,
-                                              color: freshColor,
-                                            ).copyWith(shadows: textShadows),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: accentColor.withValues(
+                                            alpha: isDark ? 0.16 : 0.10,
+                                          ),
+                                          borderRadius: BorderRadius.circular(4),
+                                          border: Border.all(
+                                            color: accentColor.withValues(
+                                              alpha: isDark ? 0.42 : 0.28,
+                                            ),
                                           ),
                                         ),
-                                      ],
+                                        child: Text(
+                                          '72h fcst',
+                                          style: AppTheme.telemetryStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                      ),
+                                      if (snow24Callout.isNotEmpty)
+                                        Text(
+                                          snow24Callout,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTheme.telemetryStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: freshColor,
+                                          ).copyWith(shadows: textShadows),
+                                        ),
                                     ],
                                   ),
                                   Text(
@@ -895,6 +927,54 @@ class _HillHeroCard extends StatelessWidget {
                                 ).copyWith(shadows: textShadows),
                               ),
                             ),
+                            if (onTapCams != null) ...[
+                              const SizedBox(width: 10),
+                              InkWell(
+                                key: ValueKey('cams_shortcut_${hill.id}'),
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.controlRadius,
+                                ),
+                                onTap: onTapCams,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: (isDark
+                                            ? AppTheme.alpineSurfaceHigh
+                                            : AppTheme.glacialSurfaceHigh)
+                                        .withValues(alpha: 0.9),
+                                    borderRadius: BorderRadius.circular(
+                                      AppTheme.controlRadius,
+                                    ),
+                                    border: Border.all(
+                                      color: borderColor,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.videocam_outlined,
+                                        size: 13,
+                                        color: accentColor,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Cams',
+                                        style: AppTheme.displayStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: accentColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                             const Spacer(),
                             if (driveLabel != null) ...[
                               InkWell(

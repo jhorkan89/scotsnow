@@ -13,21 +13,31 @@ enum WebcamCompareMode {
   final String label;
 }
 
-/// Clean non-slider comparison view for Yesterday vs. Today webcam snapshots.
+/// Clean non-slider comparison view for Yesterday vs. Today webcam frames.
 /// Supports Side-by-Side 2-up cards and full-width tap-to-swap single frames
 /// with crisp dark-glass corner badges and zero draggable split overlays.
 class WebcamCompareView extends StatefulWidget {
-  const WebcamCompareView({
+  WebcamCompareView({
     super.key,
-    required this.yesterdayBytes,
-    required this.todayBytes,
+    required Uint8List yesterdayBytes,
+    required Uint8List todayBytes,
+    required this.yesterdayLabel,
+    required this.todayLabel,
+    this.onTapImage,
+  })  : yesterdayImage = MemoryImage(yesterdayBytes),
+        todayImage = MemoryImage(todayBytes);
+
+  const WebcamCompareView.providers({
+    super.key,
+    required this.yesterdayImage,
+    required this.todayImage,
     required this.yesterdayLabel,
     required this.todayLabel,
     this.onTapImage,
   });
 
-  final Uint8List yesterdayBytes;
-  final Uint8List todayBytes;
+  final ImageProvider yesterdayImage;
+  final ImageProvider todayImage;
   final String yesterdayLabel;
   final String todayLabel;
   final VoidCallback? onTapImage;
@@ -40,7 +50,7 @@ class _WebcamCompareViewState extends State<WebcamCompareView> {
   WebcamCompareMode _mode = WebcamCompareMode.sideBySide;
 
   Widget _buildLabeledFrame({
-    required Uint8List bytes,
+    required ImageProvider image,
     required String title,
     required String dateLabel,
     required double aspectRatio,
@@ -55,10 +65,19 @@ class _WebcamCompareViewState extends State<WebcamCompareView> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.memory(
-                bytes,
+              Image(
+                image: image,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
+                errorBuilder: (_, _, _) => Container(
+                  color: AppTheme.abyssBg,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.broken_image_outlined,
+                    color: Colors.white54,
+                    size: 24,
+                  ),
+                ),
               ),
               Positioned(
                 left: 8,
@@ -114,30 +133,32 @@ class _WebcamCompareViewState extends State<WebcamCompareView> {
               children: [
                 Expanded(
                   child: _buildLabeledFrame(
-                    bytes: widget.yesterdayBytes,
+                    image: widget.yesterdayImage,
                     title: 'Yesterday',
                     dateLabel: widget.yesterdayLabel,
                     aspectRatio: 4 / 3,
-                    onTap: () => setState(() => _mode = WebcamCompareMode.yesterday),
+                    onTap: () =>
+                        setState(() => _mode = WebcamCompareMode.yesterday),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildLabeledFrame(
-                    bytes: widget.todayBytes,
+                    image: widget.todayImage,
                     title: 'Today',
                     dateLabel: widget.todayLabel,
                     aspectRatio: 4 / 3,
-                    onTap: () => setState(() => _mode = WebcamCompareMode.today),
+                    onTap: () =>
+                        setState(() => _mode = WebcamCompareMode.today),
                   ),
                 ),
               ],
             )
           else ...[
             _buildLabeledFrame(
-              bytes: _mode == WebcamCompareMode.yesterday
-                  ? widget.yesterdayBytes
-                  : widget.todayBytes,
+              image: _mode == WebcamCompareMode.yesterday
+                  ? widget.yesterdayImage
+                  : widget.todayImage,
               title: _mode == WebcamCompareMode.yesterday
                   ? 'Yesterday'
                   : 'Today',

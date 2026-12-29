@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +15,7 @@ import 'package:scotsnow/data/services/offline_map_pack_service.dart';
 import 'package:scotsnow/data/services/preferences_service.dart';
 import 'package:scotsnow/data/services/sais_service.dart';
 import 'package:scotsnow/data/services/web_proxy_helper.dart';
+import 'package:scotsnow/data/services/webcam_archive_service.dart';
 import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/domain/models/ski_hill.dart';
 import 'package:scotsnow/domain/use_cases/custom_alert_evaluator.dart';
@@ -34,7 +34,7 @@ import 'package:scotsnow/ui/core/widgets/status_badges.dart';
 import 'package:scotsnow/ui/core/widgets/wind_direction_badge.dart';
 import 'package:scotsnow/ui/features/hills/widgets/hourly_trend_chart.dart';
 import 'package:scotsnow/ui/features/hills/widgets/mountain_elevation_profile.dart';
-import 'package:scotsnow/ui/features/hills/widgets/webcam_compare_view.dart';
+import 'package:scotsnow/ui/features/hills/widgets/webcam_archive_card.dart';
 import 'package:scotsnow/ui/features/maps/snow_3d_map_view.dart';
 
 enum LiftDotState { open, windHold, closed, verifyOfficial, unknown }
@@ -46,10 +46,12 @@ class HillDetailScreen extends StatelessWidget {
     super.key,
     required this.hillId,
     required this.viewModel,
+    this.initialTab = 0,
   });
 
   final String hillId;
   final AppStateViewModel viewModel;
+  final int initialTab;
 
   /// Resolves the indicator dot state for a static lift row.
   /// Solid green is only shown when per-lift data confirms open OR 100% of
@@ -89,10 +91,13 @@ class HillDetailScreen extends StatelessWidget {
 
         final hill = summary.hill;
         final isRealSnow = hill.category.isRealSnow;
+        final tabCount = isRealSnow ? 4 : 3;
+        final clampedInitialTab = initialTab.clamp(0, tabCount - 1);
         final colors = Theme.of(context).colorScheme;
         return DefaultTabController(
-          key: ValueKey('${hill.id}_${isRealSnow ? 4 : 3}'),
-          length: isRealSnow ? 4 : 3,
+          key: ValueKey('${hill.id}_${tabCount}_$clampedInitialTab'),
+          length: tabCount,
+          initialIndex: clampedInitialTab,
           child: Scaffold(
             appBar: AppBar(
               title: Row(
@@ -1109,7 +1114,7 @@ class _ForecastModelsTab extends StatelessWidget {
                   Expanded(
                     child: Text(
                       hill.category.isRealSnow
-                          ? 'Slopes ${slopesSnow.toStringAsFixed(1)} cm • Range ${minSnow.toStringAsFixed(0)}–${maxSnow.toStringAsFixed(0)} cm'
+                          ? 'Model Snowpack Est. ${slopesSnow.toStringAsFixed(1)} cm (${minSnow.toStringAsFixed(0)}–${maxSnow.toStringAsFixed(0)} cm)'
                           : 'Dry Slope • Gust ${(fc.midCurrent?.gustMph ?? fc.summitCurrent.gustMph)?.round() ?? '--'} mph',
                       style: AppTheme.telemetryStyle(
                         fontSize: 11.5,
@@ -1438,22 +1443,6 @@ class _WebcamsRoadsTab extends StatefulWidget {
   State<_WebcamsRoadsTab> createState() => _WebcamsRoadsTabState();
 }
 
-class _CamSnapshotState {
-  const _CamSnapshotState({
-    this.todayBytes,
-    this.todayDate,
-    this.yesterdayBytes,
-    this.yesterdayDate,
-  });
-
-  final Uint8List? todayBytes;
-  final String? todayDate;
-  final Uint8List? yesterdayBytes;
-  final String? yesterdayDate;
-
-  bool get canCompare => yesterdayBytes != null && todayBytes != null;
-}
-
 class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
   static const Map<String, String> _webcamHeaders = {
     'User-Agent':
@@ -1461,90 +1450,23 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
   };
 
   int _refreshNonce = DateTime.now().millisecondsSinceEpoch;
-  final Map<String, _CamSnapshotState> _snapshots = {};
-  final Set<String> _loadedCamKeys = {};
-  final Set<String> _erroredCamKeys = {};
-  bool _compareAll = false;
+  WebcamArchiveManifest _archiveManifest = WebcamArchiveManifest.empty;
 
   @override
   void initState() {
     super.initState();
-    _loadAndCacheAllWebcams();
+    _loadArchiveManifest();
   }
 
-  String _camKey(int index, WebcamFeed cam) {
-    final firstStillIdx =
-        widget.summary.hill.webcams.indexWhere((c) => c.imageUrl != null);
-    if (index == firstStillIdx) return 'primary';
-    final slug = cam.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
-    return 'cam_${index}_$slug';
-  }
-
-  Future<void> _loadAndCacheAllWebcams() async {
-    final hillId = widget.summary.hill.id;
-    final cache = widget.viewModel.localCacheService;
-    final cams = widget.summary.hill.webcams;
-
-    // First load any existing cached snapshots for every still webcam.
-    for (var i = 0; i < cams.length; i++) {
-      final cam = cams[i];
-      if (cam.imageUrl == null) continue;
-      final key = _camKey(i, cam);
-      final existing = await cache.loadWebcamSnapshots(hillId, camKey: key);
-      if (mounted) {
-        setState(() {
-          _snapshots[key] = _CamSnapshotState(
-            todayBytes: existing.todayBytes,
-            todayDate: existing.todayDate,
-            yesterdayBytes: existing.yesterdayBytes,
-            yesterdayDate: existing.yesterdayDate,
-          );
-        });
-      }
+  Future<void> _loadArchiveManifest({bool forceRefresh = false}) async {
+    if (isFlutterTestEnv || widget.viewModel.isOffline) return;
+    final manifest = await widget.viewModel.webcamArchiveService
+        .fetchManifest(forceRefresh: forceRefresh);
+    if (mounted && !manifest.isEmpty) {
+      setState(() {
+        _archiveManifest = manifest;
+      });
     }
-
-    final inTest = isFlutterTestEnv;
-    if (inTest || widget.viewModel.isOffline) return;
-
-    await Future.wait([
-      for (var i = 0; i < cams.length; i++)
-        if (cams[i].imageUrl != null)
-          _fetchAndCacheCam(hillId, _camKey(i, cams[i]), cams[i].imageUrl!),
-    ]);
-  }
-
-  Future<void> _fetchAndCacheCam(
-    String hillId,
-    String camKey,
-    String imageUrl,
-  ) async {
-    try {
-      final cache = widget.viewModel.localCacheService;
-      final resp = await http
-          .get(
-            Uri.parse(_cacheBustedUrl(imageUrl)),
-            headers: kIsWeb ? null : _webcamHeaders,
-          )
-          .timeout(const Duration(seconds: 8));
-      if (resp.statusCode == 200 && resp.bodyBytes.isNotEmpty) {
-        await cache.saveWebcamSnapshot(
-          hillId,
-          resp.bodyBytes,
-          camKey: camKey,
-        );
-        final updated = await cache.loadWebcamSnapshots(hillId, camKey: camKey);
-        if (mounted) {
-          setState(() {
-            _snapshots[camKey] = _CamSnapshotState(
-              todayBytes: updated.todayBytes,
-              todayDate: updated.todayDate,
-              yesterdayBytes: updated.yesterdayBytes,
-              yesterdayDate: updated.yesterdayDate,
-            );
-          });
-        }
-      }
-    } catch (_) {}
   }
 
   void _reloadAllCams() {
@@ -1559,10 +1481,8 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
     }
     setState(() {
       _refreshNonce = DateTime.now().millisecondsSinceEpoch;
-      _loadedCamKeys.clear();
-      _erroredCamKeys.clear();
     });
-    _loadAndCacheAllWebcams();
+    _loadArchiveManifest(forceRefresh: true);
   }
 
   String _cacheBustedUrl(String rawUrl) {
@@ -1776,45 +1696,6 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
             ),
           )
         else ...[
-          if (hill.webcams.asMap().entries.any(
-                (e) => _snapshots[_camKey(e.key, e.value)]?.canCompare == true,
-              ))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  ChoiceChip(
-                    label: const Text('Yesterday vs. Today'),
-                    selected: _compareAll,
-                    showCheckmark: false,
-                    onSelected: (v) => setState(() => _compareAll = v),
-                  ),
-                  const Spacer(),
-                  if (!widget.viewModel.isOffline &&
-                      hill.webcams.isNotEmpty)
-                    TextButton(
-                      onPressed: () => ExternalLauncher.openUrl(
-                        context,
-                        hill.webcams.first.pageUrl,
-                      ),
-                      child: const Text('Live Page ↗'),
-                    ),
-                ],
-              ),
-            )
-          else if (kIsWeb && hasStillCam)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                widget.viewModel.localCacheService.lastWebcamQuotaRejected
-                    ? 'Live web view — browser storage limit reached for Yesterday vs. Today snapshots.'
-                    : 'Live web view — Yesterday vs. Today unlocks once two days of snapshots are saved in this browser.',
-                style: AppTheme.bodyStyle(
-                  fontSize: 11.5,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
           ...List.generate(hill.webcams.length, (camIndex) {
             final cam = hill.webcams[camIndex];
             if (hill.id == 'glenshee' &&
@@ -1822,27 +1703,19 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                 cam.imageUrl == null) {
               return const SizedBox.shrink();
             }
-            final camKey = _camKey(camIndex, cam);
-            final snap = _snapshots[camKey];
-            final canCompare = snap != null && snap.canCompare;
-            final showCompare = canCompare && _compareAll;
-            final offline = widget.viewModel.isOffline;
-            final hasLoaded =
-                _loadedCamKeys.contains(camKey) && !_erroredCamKeys.contains(camKey);
-            final hasErrored = _erroredCamKeys.contains(camKey);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-                  border: Border.all(color: border, width: 1),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (cam.imageUrl == null) ...[
+            if (cam.imageUrl == null) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                    border: Border.all(color: border, width: 1),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Padding(
                         padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                         child: Row(
@@ -1866,191 +1739,35 @@ class _WebcamsRoadsTabState extends State<_WebcamsRoadsTab> {
                         ),
                       ),
                       _buildOpenCamRow(context, cam),
-                    ] else ...[
-                      if (showCompare)
-                        WebcamCompareView(
-                          key: ValueKey('webcam_compare_view_$camKey'),
-                          yesterdayBytes: snap.yesterdayBytes!,
-                          todayBytes: snap.todayBytes!,
-                          yesterdayLabel: snap.yesterdayDate ?? 'Yesterday',
-                          todayLabel: snap.todayDate ?? 'Today',
-                        )
-                      else if (widget.viewModel.isOffline &&
-                          snap?.todayBytes != null)
-                        AspectRatio(
-                          aspectRatio: 16 / 9,
-                          child: Image.memory(
-                            snap!.todayBytes!,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      else if (widget.viewModel.isOffline)
-                        Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Text(
-                            'Requires signal to load live webcam.',
-                            style: AppTheme.bodyStyle(
-                              fontSize: 12,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        )
-                      else
-                        GestureDetector(
-                          onTap: () => showDialog<void>(
-                            context: context,
-                            builder: (_) => _WebcamLightboxDialog(cam: cam),
-                          ),
-                          child: AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Image.network(
-                                  _cacheBustedUrl(cam.imageUrl!),
-                                  key: ValueKey('${cam.imageUrl}_$_refreshNonce'),
-                                  headers: kIsWeb ? null : _webcamHeaders,
-                                  fit: BoxFit.cover,
-                                    frameBuilder: (
-                                      context,
-                                      child,
-                                      frame,
-                                      wasSynchronouslyLoaded,
-                                    ) {
-                                      if (wasSynchronouslyLoaded ||
-                                          frame != null) {
-                                        if (!_loadedCamKeys.contains(camKey)) {
-                                          WidgetsBinding.instance
-                                              .addPostFrameCallback((_) {
-                                            if (mounted) {
-                                              setState(() {
-                                                _loadedCamKeys.add(camKey);
-                                                _erroredCamKeys.remove(camKey);
-                                              });
-                                            }
-                                          });
-                                        }
-                                        return child;
-                                      }
-                                      return Container(
-                                        color: colors.surfaceContainerHighest,
-                                        alignment: Alignment.center,
-                                        child: const SizedBox(
-                                          width: 24,
-                                          height: 24,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    errorBuilder: (context, _, _) {
-                                      if (!_erroredCamKeys.contains(camKey)) {
-                                        WidgetsBinding.instance
-                                            .addPostFrameCallback((_) {
-                                          if (mounted) {
-                                            setState(() {
-                                              _erroredCamKeys.add(camKey);
-                                              _loadedCamKeys.remove(camKey);
-                                            });
-                                          }
-                                        });
-                                      }
-                                      return Container(
-                                        color: colors.surfaceContainerHighest,
-                                        alignment: Alignment.center,
-                                        child: _buildOpenCamRow(context, cam),
-                                      );
-                                    },
-                                ),
-                                Positioned(
-                                  right: 8,
-                                  top: 8,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(5),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.abyssBg
-                                          .withValues(alpha: 0.72),
-                                      borderRadius: BorderRadius.circular(
-                                        AppTheme.controlRadius,
-                                      ),
-                                    ),
-                                    child: const Icon(
-                                      Icons.zoom_out_map_rounded,
-                                      size: 15,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      // Clean dark bottom caption bar
-                      Container(
-                        width: double.infinity,
-                        color: const Color(0xFF0B131C),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                cam.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.displayStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            if (offline)
-                              Text(
-                                '● Cached',
-                                style: AppTheme.telemetryStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.amberWarn,
-                                ),
-                              )
-                            else if (hasLoaded)
-                              Text(
-                                '● Live',
-                                style: AppTheme.telemetryStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.emeraldOpen,
-                                ),
-                              )
-                            else if (hasErrored)
-                              Text(
-                                '● Link',
-                                style: AppTheme.telemetryStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.amberWarn,
-                                ),
-                              )
-                            else
-                              Text(
-                                '● Loading',
-                                style: AppTheme.telemetryStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white54,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
+              );
+            }
+
+            final archiveKey = WebcamArchiveService.archiveKey(hill.id, cam);
+            final now = DateTime.now();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: WebcamArchiveCard(
+                cam: cam,
+                liveImageUrl: _cacheBustedUrl(cam.imageUrl!),
+                archiveBaseUrl: widget.viewModel.webcamArchiveService.baseUrl,
+                archivedFrames:
+                    _archiveManifest.framesLast48h(archiveKey, now: now),
+                yesterdayMidday:
+                    _archiveManifest.yesterdayMiddayFrame(archiveKey, now: now),
+                latestDaylight:
+                    _archiveManifest.latestDaylightFrame(archiveKey, now: now),
+                isDaylight: WebcamArchiveService.isHighlandDaylight(now),
+                isOffline: widget.viewModel.isOffline,
+                webcamHeaders: _webcamHeaders,
+                refreshNonce: _refreshNonce,
+                onTapLiveLightbox: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => _WebcamLightboxDialog(cam: cam),
+                ),
+                onOpenCamFallback: (ctx) => _buildOpenCamRow(ctx, cam),
               ),
             );
           }),
@@ -2820,7 +2537,7 @@ class _RecentSnowpackCard extends StatelessWidget {
     required int? daysSinceSnow,
   }) {
     if (hint == SnowSurfaceHint.thinPatchy) {
-      return 'Just ${depthCm.toStringAsFixed(0)} cm depth — thin, patchy cover with bare rock and heather showing.';
+      return 'Model Snowpack Est. ${depthCm.toStringAsFixed(0)} cm — thin, patchy cover with bare rock and heather showing.';
     }
     final mildDays = thawHours != null ? (thawHours / 12.0).round() : 0;
     return switch (hint) {
@@ -2901,7 +2618,7 @@ class _RecentSnowpackCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '$snowText • $lastSnowText',
+            'Model Snowpack Est. ${depthCm.toStringAsFixed(0)} cm • $snowText • $lastSnowText',
             style: AppTheme.telemetryStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,

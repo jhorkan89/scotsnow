@@ -95,7 +95,7 @@ class MetOfficeWarningsService {
                 ? null
                 : const {
                     'User-Agent':
-                        'ScotSnow/2.0.0 (https://github.com/jhorkan89/scotsnow)',
+                        'ScotSnow/2.0.1 (https://github.com/jhorkan89/scotsnow)',
                   },
           )
           .timeout(const Duration(seconds: 6));

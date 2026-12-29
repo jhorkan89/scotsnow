@@ -344,13 +344,62 @@ class Snow3DMapView extends StatefulWidget {
   final bool isFullscreen;
   final VoidCallback? onClose;
 
-  static const Map<String, ({double summitLat, double summitLon, double bearing})>
-      _summitCoords = {
-    'cairngorm': (summitLat: 57.1168, summitLon: -3.6435, bearing: 165.0),
-    'glencoe': (summitLat: 56.6152, summitLon: -4.8355, bearing: 195.0),
-    'nevis_range': (summitLat: 56.8170, summitLon: -4.9600, bearing: 170.0),
-    'glenshee': (summitLat: 56.8850, summitLon: -3.3760, bearing: 155.0),
-    'lecht': (summitLat: 57.2030, summitLon: -3.2610, bearing: 210.0),
+  static const Map<
+      String,
+      ({
+        double summitLat,
+        double summitLon,
+        double bearing,
+        double? cameraLat,
+        double? cameraLon,
+        double? zoom,
+        int? pitch,
+      })> _summitCoords = {
+    'cairngorm': (
+      summitLat: 57.1168,
+      summitLon: -3.6435,
+      bearing: 165.0,
+      cameraLat: null,
+      cameraLon: null,
+      zoom: null,
+      pitch: null,
+    ),
+    'glencoe': (
+      summitLat: 56.6152,
+      summitLon: -4.8355,
+      bearing: 195.0,
+      cameraLat: null,
+      cameraLon: null,
+      zoom: null,
+      pitch: null,
+    ),
+    'nevis_range': (
+      summitLat: 56.8170,
+      summitLon: -4.9600,
+      bearing: 170.0,
+      cameraLat: null,
+      cameraLon: null,
+      zoom: null,
+      pitch: null,
+    ),
+    'glenshee': (
+      summitLat: 56.8850,
+      summitLon: -3.3760,
+      bearing: 168.0,
+      cameraLat: 56.8855,
+      cameraLon: -3.4085,
+      zoom: 12.8,
+      pitch: 62,
+    ),
+    'lecht': (
+      summitLat: 57.2030,
+      summitLon: -3.2610,
+      bearing: 210.0,
+      cameraLat: null,
+      cameraLon: null,
+      zoom: null,
+      pitch: null,
+    ),
   };
 
   static double _round1(double v) => (v * 10.0).round() / 10.0;
@@ -461,12 +510,12 @@ class Snow3DMapView extends StatefulWidget {
             .replaceAll(' Mountain Resort', '')
             .replaceAll(' Ski Centre', '')
             .replaceAll(' Mountain', ''),
-        'lat': hill.mapCenterLat,
-        'lon': hill.mapCenterLon,
+        'lat': meta?.cameraLat ?? hill.mapCenterLat,
+        'lon': meta?.cameraLon ?? hill.mapCenterLon,
         'summitLat': meta?.summitLat ?? hill.latitude,
         'summitLon': meta?.summitLon ?? hill.longitude,
-        'zoom': hill.mapPreviewZoom,
-        'pitch': 58,
+        'zoom': meta?.zoom ?? hill.mapPreviewZoom,
+        'pitch': meta?.pitch ?? 58,
         'bearing': meta?.bearing ?? 165.0,
         'baseElevM': hill.baseElevationM,
         'slopesElevM': hill.slopesElevationM,
@@ -554,7 +603,7 @@ class _Snow3DMapViewState extends State<Snow3DMapView>
     final html = await rootBundle.loadString('assets/maps/snow_3d_viewer.html');
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF0B131C))
+      ..setBackgroundColor(AppTheme.abyssBg)
       ..addJavaScriptChannel(
         'ScotSnowBridge',
         onMessageReceived: (msg) {
