@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T16:47:25Z",
+  "updatedAt": "2026-12-29T07:12:31Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -27,9 +27,9 @@
       "liftsTotal": 13,
       "runsOpen": 1,
       "status": "Partial",
-      "opsNote": "What a busy day it has been and there's still more fun to come! We are open for Floodlit Snowsports from 3:30PM to 5:00PM. Come on up for a slide under the lights!",
-      "note": "What a busy day it has been and there's still more fun to come! We are open for Floodlit Snowsports from 3:30PM to 5:00PM. Come on up for a slide under the lights!",
-      "fetchedAt": "2026-12-28T16:47:25Z",
+      "opsNote": "Another busy day at Cairngorm Mountain! Thanks to everyone who visited us today. Tomorrow is looking to be a calmer day wind wise at the top of the mountain. Snow showers are expected overnight and t\u2026",
+      "note": "Another busy day at Cairngorm Mountain! Thanks to everyone who visited us today. Tomorrow is looking to be a calmer day wind wise at the top of the mountain. Snow showers are expected overnight and t\u2026",
+      "fetchedAt": "2026-12-29T07:12:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
       "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain.",
-      "fetchedAt": "2026-12-28T16:47:25Z",
+      "fetchedAt": "2026-12-29T07:12:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -99,17 +99,17 @@
       ]
     },
     "glencoe": {
-      "liftsOpen": 0,
+      "liftsOpen": 1,
       "liftsTotal": 8,
       "runsOpen": 0,
-      "status": "Wind Hold",
-      "opsNote": "Monday 28th Dec. Chairlift closed all day due to high winds. Cafe open from 8am as usual. If you have purchased a ticket online, you are welcome to come another day, or contact us for a refund.",
-      "note": "Monday 28th Dec. Chairlift closed all day due to high winds. Cafe open from 8am as usual. If you have purchased a ticket online, you are welcome to come another day, or contact us for a refund.",
-      "fetchedAt": "2026-12-28T16:47:25Z",
+      "status": "Partial",
+      "opsNote": "Tuesday 29th Dec. Chairlift due to open at 9am. It will be cold with frequent heavy snow showers so please wrap up well if planning a visit. Cafe open from 8am.",
+      "note": "Tuesday 29th Dec. Chairlift due to open at 9am. It will be cold with frequent heavy snow showers so please wrap up well if planning a visit. Cafe open from 8am.",
+      "fetchedAt": "2026-12-29T07:12:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
-        "Access Chairlift": "Closed",
+        "Access Chairlift": "Open",
         "Cliffhanger Chairlift": "Closed",
         "Coire Pollach Tow": "Closed",
         "Main Basin T-Bar": "Closed",
@@ -134,7 +134,7 @@
       "status": "Closed",
       "opsNote": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
       "note": "Monday 28th December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "fetchedAt": "2026-12-28T16:47:25Z",
+      "fetchedAt": "2026-12-29T07:12:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -156,7 +156,7 @@
       "status": "Wind Hold",
       "opsNote": "Factory is continuing to produce snow onto the Wren beginners slope",
       "note": "Factory is continuing to produce snow onto the Wren beginners slope",
-      "fetchedAt": "2026-12-28T16:47:25Z",
+      "fetchedAt": "2026-12-29T07:12:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
