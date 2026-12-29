@@ -5,7 +5,8 @@ import '../../../domain/models/ski_hill.dart';
 import '../theme/app_theme.dart';
 
 /// Displays a resort's official website icon/logo inside a crisp rounded frame,
-/// falling back gracefully to an Alpine monogram crest when offline.
+/// preferring bundled local assets for Scottish Big 5 resorts and falling back
+/// gracefully to an Alpine monogram crest when offline.
 class ResortLogoAvatar extends StatelessWidget {
   const ResortLogoAvatar({
     super.key,
@@ -16,28 +17,72 @@ class ResortLogoAvatar extends StatelessWidget {
   final SkiHill hill;
   final double size;
 
+  static const Map<String, String> bundledLogoAssets = {
+    'cairngorm': 'assets/images/logos/cairngorm.png',
+    'glenshee': 'assets/images/logos/glenshee.png',
+    'glencoe': 'assets/images/logos/glencoe.png',
+    'nevis_range': 'assets/images/logos/nevis_range.png',
+    'lecht': 'assets/images/logos/lecht.png',
+  };
+
+  static const Set<String> _darkBackgroundLogoIds = {'cairngorm'};
+
+  static String? assetPathForHill(String hillId) =>
+      bundledLogoAssets[hillId.trim().toLowerCase()];
+
   Widget _buildMonogramFallback(Color brandColor, bool isDark) {
+    final baseColor = isDark ? AppTheme.alpineSurface : Colors.white;
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            brandColor.withValues(alpha: isDark ? 0.28 : 0.20),
-            brandColor.withValues(alpha: isDark ? 0.14 : 0.10),
-          ],
+      color: baseColor,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              brandColor.withValues(alpha: isDark ? 0.36 : 0.18),
+              brandColor.withValues(alpha: isDark ? 0.18 : 0.08),
+            ],
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          hill.monogram,
+          style: AppTheme.displayStyle(
+            color: isDark ? Colors.white : brandColor,
+            fontSize: size * 0.34,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.3,
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildImagePlate(Widget image, {required bool isDarkBacking}) {
+    return Container(
+      color: isDarkBacking ? const Color(0xFF0F1B4C) : Colors.white,
       alignment: Alignment.center,
-      child: Text(
-        hill.monogram,
-        style: AppTheme.displayStyle(
-          color: isDark ? Colors.white : brandColor,
-          fontSize: size * 0.34,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.3,
-        ),
-      ),
+      child: image,
+    );
+  }
+
+  Widget _buildNetworkImage(
+    Color brandColor,
+    bool isDark,
+    bool isDarkBacking,
+  ) {
+    return Image.network(
+      WebProxyHelper.resolveUrl(hill.logoUrl),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      loadingBuilder: (context, child, loadingProgress) =>
+          loadingProgress == null
+              ? _buildImagePlate(child, isDarkBacking: isDarkBacking)
+              : _buildMonogramFallback(brandColor, isDark),
+      errorBuilder: (_, _, _) => _buildMonogramFallback(brandColor, isDark),
     );
   }
 
@@ -45,6 +90,9 @@ class ResortLogoAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final brandColor = Color(hill.brandColorValue);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bundledAsset = assetPathForHill(hill.id);
+    final isDarkBacking =
+        _darkBackgroundLogoIds.contains(hill.id.trim().toLowerCase());
 
     return Container(
       width: size,
@@ -67,20 +115,20 @@ class ResortLogoAvatar extends StatelessWidget {
             : null,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Container(
-        color: Colors.white,
-        child: Image.network(
-          WebProxyHelper.resolveUrl(hill.logoUrl),
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          loadingBuilder: (context, child, loadingProgress) =>
-              loadingProgress == null
-                  ? child
-                  : _buildMonogramFallback(brandColor, isDark),
-          errorBuilder: (_, _, _) => _buildMonogramFallback(brandColor, isDark),
-        ),
-      ),
+      child: bundledAsset != null
+          ? Image.asset(
+              bundledAsset,
+              width: size,
+              height: size,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                return _buildImagePlate(child, isDarkBacking: isDarkBacking);
+              },
+              errorBuilder: (_, _, _) =>
+                  _buildNetworkImage(brandColor, isDark, isDarkBacking),
+            )
+          : _buildNetworkImage(brandColor, isDark, isDarkBacking),
     );
   }
 }
