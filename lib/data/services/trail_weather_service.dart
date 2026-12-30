@@ -7,9 +7,11 @@ import '../../domain/models/trail_models.dart';
 import 'preferences_service.dart';
 import 'web_proxy_helper.dart';
 
-/// Batched multi-model (UKMO, ECMWF, GFS) Open-Meteo client for UK trails,
-/// reusing ScotSnow's `WebProxyHelper` and storing compact parsed briefings
-/// in `PreferencesService` (data-only offline cache; never bulk-caches map tiles).
+/// Unified Open-Meteo multi-model client for Trails Mode.
+/// Quietly blends UKMO, ECMWF, and GFS into a single coherent forecast object
+/// per route, surfacing only a subtle `isForecastUncertain` flag when model
+/// spread is genuinely high. Stores compact parsed briefings in
+/// `PreferencesService` (never raw hourly JSON blobs).
 class TrailWeatherService {
   TrailWeatherService({
     http.Client? client,
@@ -20,12 +22,16 @@ class TrailWeatherService {
   final PreferencesService? preferencesService;
 
   static const String _hourlyVars =
-      'temperature_2m,dew_point_2m,apparent_temperature,precipitation,rain,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,weather_code';
+      'temperature_2m,dew_point_2m,apparent_temperature,precipitation,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,freezing_level_height,weather_code';
   static const String _dailyVars = 'sunrise,sunset';
   static const String _models = 'ukmo_seamless,ecmwf_ifs025,gfs_seamless';
+  static const List<String> _modelSuffixes = [
+    'ukmo_seamless',
+    'ecmwf_ifs025',
+    'gfs_seamless',
+  ];
 
-  /// Samples 8–10 evenly-spaced anchor coordinates along [points] (always
-  /// including Start, High Point, and End).
+  /// Samples 8–10 evenly-spaced anchor coordinates along [points].
   static List<TrailTrackPoint> sampleAnchors(
     TrailRoute route,
     List<TrailTrackPoint> points, {
@@ -87,8 +93,8 @@ class TrailWeatherService {
     return Uri.parse(WebProxyHelper.resolveUrl(raw));
   }
 
-  /// Fetches lightweight 2-anchor overview briefings for all [routes] in a single
-  /// batched HTTP call for Tabs 1 & 2.
+  /// Fetches lightweight 2-anchor overview briefings for all [routes] in one
+  /// batched HTTP call so Tab 1, Tab 2, and Tab 3 share the same forecast object.
   Future<Map<String, TrailForecastBriefing>> fetchOverviewBatch(
     List<TrailRoute> routes, {
     DateTime? now,
@@ -144,13 +150,12 @@ class TrailWeatherService {
         now: fetchedAt,
       );
       cursor += 2;
-      final briefing = TrailForecastBriefing(
+      result[r.id] = TrailForecastBriefing(
         trailId: r.id,
         fetchedAt: fetchedAt,
         anchors: [midSnap, highSnap],
         isOverviewOnly: true,
       );
-      result[r.id] = briefing;
     }
     return result;
   }
@@ -259,21 +264,41 @@ class TrailWeatherService {
       }
     }
 
-    double? pickModel(String varName, int idx) {
-      return _numAt(hourly['${varName}_ukmo_seamless'], idx) ??
-          _numAt(hourly['${varName}_ecmwf_ifs025'], idx) ??
-          _numAt(hourly['${varName}_gfs_seamless'], idx);
+    double? blendModel(String varName, int idx) {
+      var sum = 0.0;
+      var count = 0;
+      for (final suffix in _modelSuffixes) {
+        final v = _numAt(hourly['${varName}_$suffix'], idx) ??
+            (suffix == 'ukmo_seamless' ? _numAt(hourly[varName], idx) : null);
+        if (v != null) {
+          sum += v;
+          count++;
+        }
+      }
+      return count > 0 ? sum / count : null;
     }
 
-    final currentTemp = pickModel('temperature_2m', currentIdx) ?? 8.0;
-    final currentDew = pickModel('dew_point_2m', currentIdx) ?? (currentTemp - 3.0);
-    final currentFeels = pickModel('apparent_temperature', currentIdx) ?? currentTemp;
-    final currentWind = pickModel('wind_speed_10m', currentIdx) ?? 10.0;
-    final currentGust = pickModel('wind_gusts_10m', currentIdx) ?? currentWind * 1.4;
-    final currentDir = pickModel('wind_direction_10m', currentIdx) ?? 235.0;
+    double? firstModel(String varName, int idx) {
+      for (final suffix in _modelSuffixes) {
+        final v = _numAt(hourly['${varName}_$suffix'], idx);
+        if (v != null) return v;
+      }
+      return _numAt(hourly[varName], idx);
+    }
+
+    final currentTemp = blendModel('temperature_2m', currentIdx) ?? 8.0;
+    final currentDew = blendModel('dew_point_2m', currentIdx) ?? (currentTemp - 3.0);
+    final currentFeels = blendModel('apparent_temperature', currentIdx) ?? currentTemp;
+    final currentWind = blendModel('wind_speed_10m', currentIdx) ?? 10.0;
+    final currentGust = blendModel('wind_gusts_10m', currentIdx) ?? currentWind * 1.4;
+    final currentDir = firstModel('wind_direction_10m', currentIdx) ?? 235.0;
     final currentFreeze =
         _numAt(hourly['freezing_level_height_ukmo_seamless'], currentIdx) ??
-            _numAt(hourly['freezing_level_height_gfs_seamless'], currentIdx);
+            _numAt(hourly['freezing_level_height_gfs_seamless'], currentIdx) ??
+            _numAt(hourly['freezing_level_height'], currentIdx);
+    final currentPrecip = blendModel('precipitation', currentIdx) ?? 0.0;
+    final currentSnow = blendModel('snowfall', currentIdx) ?? 0.0;
+    final currentCode = firstModel('weather_code', currentIdx)?.round();
 
     // Past 72h prior rain (`past_days=3`)
     var past72Rain = 0.0;
@@ -282,37 +307,44 @@ class TrailWeatherService {
       final t = parsedTimes[i];
       if (t == null) continue;
       if (!t.isBefore(pastCutoff) && t.isBefore(currentFloor)) {
-        past72Rain += _rainAt(hourly, 'ukmo_seamless', i) ??
-            _rainAt(hourly, 'ecmwf_ifs025', i) ??
-            _rainAt(hourly, 'gfs_seamless', i) ??
-            0.0;
+        past72Rain += blendModel('precipitation', i) ?? 0.0;
       }
     }
 
-    // 24h / 72h / 7d rain totals per model + 72h snow
-    double sumRain(String modelSuffix, int horizonHours) {
-      var sum = 0.0;
-      for (var i = 0; i < parsedTimes.length; i++) {
-        final t = parsedTimes[i];
-        if (t == null || t.isBefore(currentFloor)) continue;
-        final diff = t.difference(currentFloor).inHours;
-        if (diff >= 0 && diff < horizonHours) {
-          sum += _rainAt(hourly, modelSuffix, i) ?? 0.0;
-        }
-      }
-      return sum;
-    }
-
+    // Blended 24h / 72h rain + per-model 72h spread check for Forecast Uncertain
+    var next24Rain = 0.0;
+    var next72Rain = 0.0;
     var snow72Cm = 0.0;
+    final model72 = [0.0, 0.0, 0.0];
+    final model72Count = [0, 0, 0];
+
     for (var i = 0; i < parsedTimes.length; i++) {
       final t = parsedTimes[i];
       if (t == null || t.isBefore(currentFloor)) continue;
-      if (t.difference(currentFloor).inHours < 72) {
-        snow72Cm += pickModel('snowfall', i) ?? 0.0;
+      final diff = t.difference(currentFloor).inHours;
+      if (diff >= 0 && diff < 24) {
+        next24Rain += blendModel('precipitation', i) ?? 0.0;
+      }
+      if (diff >= 0 && diff < 72) {
+        next72Rain += blendModel('precipitation', i) ?? 0.0;
+        snow72Cm += blendModel('snowfall', i) ?? 0.0;
+        for (var m = 0; m < _modelSuffixes.length; m++) {
+          final v = _numAt(hourly['precipitation_${_modelSuffixes[m]}'], i);
+          if (v != null) {
+            model72[m] += v;
+            model72Count[m]++;
+          }
+        }
       }
     }
 
-    // Build 7-day compact daily summaries
+    final activeTotals = <double>[
+      for (var m = 0; m < 3; m++)
+        if (model72Count[m] > 0) model72[m],
+    ];
+    final is72hUncertain = activeTotals.length >= 2 &&
+        (activeTotals.reduce(math.max) - activeTotals.reduce(math.min)) >= 12.0;
+
     final dailyTimes = (daily['time'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
         .toList();
@@ -326,18 +358,16 @@ class TrailWeatherService {
       final d = DateTime(todayDate.year, todayDate.month, todayDate.day + dayOffset);
       final iso =
           '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      final nextDay = d.add(const Duration(days: 1));
 
       final dailyIdx = dailyTimes.indexOf(iso);
       final srIso = dailyIdx >= 0 && dailyIdx < sunrises.length ? sunrises[dailyIdx] : null;
       final ssIso = dailyIdx >= 0 && dailyIdx < sunsets.length ? sunsets[dailyIdx] : null;
 
-      double? maxT;
-      double? minT;
-      double? c2T;
-      double? c2F;
-      double? c2W;
-      double? c2G;
-      double? c2D;
+      // Daytime strictly 09:00..17:00
+      double? dayHighT;
+      var dayTempSum = 0.0;
+      var dayTempCount = 0;
       var maxGust = 0.0;
       var windSum = 0.0;
       var windCount = 0;
@@ -346,49 +376,75 @@ class TrailWeatherService {
       var dewSum = 0.0;
       var dewCount = 0;
       double? minFreeze;
-      var ukmoR = 0.0;
-      var ecmwfR = 0.0;
-      var gfsR = 0.0;
+      var totalPrecip = 0.0;
+      var maxPrecipRate = 0.0;
       var snowC = 0.0;
       int? middayCode;
 
+      // Overnight camp low strictly 00:00..04:00 of the night following day d
+      double? nightMinT;
+      double? nightFeels;
+      double? nightWind;
+      double? nightGust;
+
+      final dayModelRain = [0.0, 0.0, 0.0];
+      final dayModelCount = [0, 0, 0];
+
       for (var i = 0; i < parsedTimes.length; i++) {
         final t = parsedTimes[i];
-        if (t == null || t.year != d.year || t.month != d.month || t.day != d.day) {
-          continue;
-        }
-        final temp = pickModel('temperature_2m', i);
-        if (temp != null) {
-          if (maxT == null || temp > maxT) maxT = temp;
-          if (minT == null || temp < minT) minT = temp;
-        }
-        ukmoR += _rainAt(hourly, 'ukmo_seamless', i) ?? 0.0;
-        ecmwfR += _rainAt(hourly, 'ecmwf_ifs025', i) ?? 0.0;
-        gfsR += _rainAt(hourly, 'gfs_seamless', i) ?? 0.0;
-        snowC += pickModel('snowfall', i) ?? 0.0;
+        if (t == null) continue;
 
-        if (t.hour == 2 || (c2T == null && t.hour >= 1 && t.hour <= 4)) {
-          c2T = temp ?? c2T;
-          c2F = pickModel('apparent_temperature', i) ?? c2F;
-          c2W = pickModel('wind_speed_10m', i) ?? c2W;
-          c2G = pickModel('wind_gusts_10m', i) ?? c2G;
-          c2D = pickModel('dew_point_2m', i) ?? c2D;
+        final isSameDay = t.year == d.year && t.month == d.month && t.day == d.day;
+        final isFollowingNight = t.year == nextDay.year &&
+            t.month == nextDay.month &&
+            t.day == nextDay.day &&
+            t.hour >= 0 &&
+            t.hour <= 4;
+
+        if (isFollowingNight) {
+          final nt = blendModel('temperature_2m', i);
+          if (nt != null && (nightMinT == null || nt < nightMinT)) {
+            nightMinT = nt;
+            nightFeels = blendModel('apparent_temperature', i) ?? nt;
+            nightWind = blendModel('wind_speed_10m', i) ?? 8.0;
+            nightGust = blendModel('wind_gusts_10m', i) ?? 14.0;
+          }
         }
 
-        if (t.hour >= 8 && t.hour <= 18) {
-          final g = pickModel('wind_gusts_10m', i);
+        if (!isSameDay) continue;
+
+        final pr = blendModel('precipitation', i) ?? 0.0;
+        totalPrecip += pr;
+        if (pr > maxPrecipRate) maxPrecipRate = pr;
+        snowC += blendModel('snowfall', i) ?? 0.0;
+        for (var m = 0; m < _modelSuffixes.length; m++) {
+          final v = _numAt(hourly['precipitation_${_modelSuffixes[m]}'], i);
+          if (v != null) {
+            dayModelRain[m] += v;
+            dayModelCount[m]++;
+          }
+        }
+
+        if (t.hour >= 9 && t.hour <= 17) {
+          final temp = blendModel('temperature_2m', i);
+          if (temp != null) {
+            if (dayHighT == null || temp > dayHighT) dayHighT = temp;
+            dayTempSum += temp;
+            dayTempCount++;
+          }
+          final g = blendModel('wind_gusts_10m', i);
           if (g != null && g > maxGust) maxGust = g;
-          final w = pickModel('wind_speed_10m', i);
+          final w = blendModel('wind_speed_10m', i);
           if (w != null) {
             windSum += w;
             windCount++;
           }
-          final wd = pickModel('wind_direction_10m', i);
+          final wd = firstModel('wind_direction_10m', i);
           if (wd != null) {
             dirSum += wd;
             dirCount++;
           }
-          final dp = pickModel('dew_point_2m', i);
+          final dp = blendModel('dew_point_2m', i);
           if (dp != null) {
             dewSum += dp;
             dewCount++;
@@ -399,33 +455,42 @@ class TrailWeatherService {
             minFreeze = fz;
           }
           if (t.hour == 12 || middayCode == null) {
-            middayCode = pickModel('weather_code', i)?.round();
+            middayCode = firstModel('weather_code', i)?.round();
           }
         }
       }
+
+      final daySpreadList = <double>[
+        for (var m = 0; m < 3; m++)
+          if (dayModelCount[m] > 0) dayModelRain[m],
+      ];
+      final dayUncertain = daySpreadList.length >= 2 &&
+          (daySpreadList.reduce(math.max) - daySpreadList.reduce(math.min)) >= 8.0;
+
+      final dayMean = dayTempCount > 0 ? dayTempSum / dayTempCount : currentTemp;
+      final resolvedNightMin = nightMinT ?? (dayMean - 4.0);
 
       dailyList.add(
         TrailAnchorDayData(
           dateIso: iso,
           sunriseIso: srIso,
           sunsetIso: ssIso,
-          maxTempC: maxT ?? currentTemp,
-          minTempC: minT ?? (currentTemp - 4.0),
-          camp02TempC: c2T ?? minT ?? (currentTemp - 4.0),
-          camp02FeelsLikeC: c2F ?? c2T ?? (currentTemp - 6.0),
-          camp02WindMph: c2W ?? currentWind * 0.85,
-          camp02GustMph: c2G ?? currentGust * 0.85,
-          camp02DewPointC: c2D ?? currentDew,
+          dayHighTempC: dayHighT ?? dayMean,
+          dayMeanTempC: dayMean,
+          camp02TempC: resolvedNightMin,
+          camp02FeelsLikeC: nightFeels ?? (resolvedNightMin - 2.0),
+          camp02WindMph: nightWind ?? currentWind * 0.8,
+          camp02GustMph: nightGust ?? currentGust * 0.8,
           dayMaxGustMph: maxGust > 0 ? maxGust : currentGust,
           dayAvgWindMph: windCount > 0 ? windSum / windCount : currentWind,
           dayWindDirDeg: dirCount > 0 ? dirSum / dirCount : currentDir,
           dayDewPointC: dewCount > 0 ? dewSum / dewCount : currentDew,
           minFreezingLevelM: minFreeze ?? currentFreeze,
-          ukmoRainMm: ukmoR,
-          ecmwfRainMm: ecmwfR,
-          gfsRainMm: gfsR,
+          precipMm: totalPrecip,
+          maxPrecipRateMmH: maxPrecipRate,
           snowCm: snowC,
-          weatherCode: middayCode,
+          weatherCode: middayCode ?? currentCode,
+          isUncertain: dayUncertain,
         ),
       );
     }
@@ -442,17 +507,14 @@ class TrailWeatherService {
       currentGustMph: currentGust,
       currentWindDirDeg: currentDir,
       currentFreezingLevelM: currentFreeze,
+      currentPrecipMmH: currentPrecip,
+      currentSnowCmH: currentSnow,
+      currentWeatherCode: currentCode,
       past72hRainMm: past72Rain,
-      rain24hUkmo: sumRain('ukmo_seamless', 24),
-      rain24hEcmwf: sumRain('ecmwf_ifs025', 24),
-      rain24hGfs: sumRain('gfs_seamless', 24),
-      rain72hUkmo: sumRain('ukmo_seamless', 72),
-      rain72hEcmwf: sumRain('ecmwf_ifs025', 72),
-      rain72hGfs: sumRain('gfs_seamless', 72),
-      rain7dUkmo: sumRain('ukmo_seamless', 168),
-      rain7dEcmwf: sumRain('ecmwf_ifs025', 168),
-      rain7dGfs: sumRain('gfs_seamless', 168),
+      next24hRainMm: next24Rain,
+      next72hRainMm: next72Rain,
       snow72hCm: snow72Cm,
+      isForecastUncertain: is72hUncertain,
       daily: dailyList,
     );
   }
@@ -474,15 +536,6 @@ class TrailWeatherService {
       }
     }
     return const [];
-  }
-
-  static double? _rainAt(
-    Map<String, dynamic> hourly,
-    String modelSuffix,
-    int idx,
-  ) {
-    return _numAt(hourly['precipitation_$modelSuffix'], idx) ??
-        _numAt(hourly['rain_$modelSuffix'], idx);
   }
 
   static double? _numAt(dynamic list, int idx) {

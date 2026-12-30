@@ -11,12 +11,11 @@ import 'package:scotsnow/domain/models/hill_forecast.dart';
 import 'package:scotsnow/main.dart';
 import 'package:scotsnow/ui/core/theme/app_theme.dart';
 import 'package:scotsnow/ui/core/view_models/app_state_view_model.dart';
+import 'package:scotsnow/ui/features/onboarding/views/postcode_onboarding_screen.dart';
 import 'package:scotsnow/ui/features/trails/view_models/trails_view_model.dart';
-import 'package:scotsnow/ui/features/trails/views/route_forecast_screen.dart';
-import 'package:scotsnow/ui/features/trails/views/trail_detail_screen.dart';
+import 'package:scotsnow/ui/features/trails/views/trail_map_pois_screen.dart';
 import 'package:scotsnow/ui/features/trails/views/trail_trip_planner_screen.dart';
 import 'package:scotsnow/ui/features/trails/views/trails_screen.dart';
-import 'package:scotsnow/ui/features/trails/widgets/trail_sos_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _EmptyStubRepo extends HillsRepository {
@@ -43,9 +42,12 @@ class _EmptyStubRepo extends HillsRepository {
 
 Future<({AppStateViewModel appState, TrailsViewModel trailsVm})> _buildDeps({
   bool trailsMode = true,
+  bool clearPostcode = true,
 }) async {
   SharedPreferences.setMockInitialValues({
-    'has_completed_onboarding': true,
+    if (!clearPostcode) 'origin_postcode': 'EH1 1AA',
+    if (!clearPostcode) 'origin_postcode_lat': 55.9533,
+    if (!clearPostcode) 'origin_postcode_lon': -3.1883,
     'trails_mode_enabled': trailsMode,
   });
   final prefs = await SharedPreferences.getInstance();
@@ -77,8 +79,8 @@ void main() {
     );
   });
 
-  testWidgets('Snow Mode default remains untouched when Trails Mode is off', (tester) async {
-    final deps = await _buildDeps(trailsMode: false);
+  testWidgets('App launches directly without blocking postcode onboarding', (tester) async {
+    final deps = await _buildDeps(trailsMode: false, clearPostcode: true);
     await tester.pumpWidget(
       ScotSnowApp(
         appState: deps.appState,
@@ -87,6 +89,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(PostcodeOnboardingScreen), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('bottom_nav_bar')),
@@ -94,13 +97,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Snow Forecast'), findsOneWidget);
-    expect(find.text('Trip Planner'), findsOneWidget);
-    expect(find.text('TRAILS'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Trails Mode drawer switch swaps shell tabs cleanly', (tester) async {
+  testWidgets('Trails Mode drawer switch swaps to 3 focused tabs with zero SOS/model clutter', (tester) async {
     final deps = await _buildDeps(trailsMode: false);
     await tester.pumpWidget(
       ScotSnowApp(
@@ -113,27 +113,29 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
 
-    final toggle = find.byKey(const ValueKey('drawer_trails_mode_switch'));
-    expect(toggle, findsOneWidget);
-    await tester.tap(toggle);
+    await tester.tap(find.byKey(const ValueKey('drawer_trails_mode_switch')));
     await tester.pumpAndSettle();
 
     expect(find.text('TRAILS'), findsOneWidget);
     expect(find.text('Trails'), findsOneWidget);
-    expect(find.text('Route Forecast'), findsOneWidget);
-    expect(find.text('Trip Planner'), findsOneWidget);
+    expect(find.text('Map & POIs'), findsOneWidget);
+    expect(find.text('Mission Plan'), findsOneWidget);
+    expect(find.text('SOS'), findsNothing);
+    expect(find.text('UKMO'), findsNothing);
+    expect(find.text('ECMWF'), findsNothing);
+    expect(find.text('GFS'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  for (final size in const [Size(360, 800), Size(1280, 800)]) {
-    testWidgets('Trails screens & SOS render with zero overflows at ${size.width}x${size.height}', (tester) async {
+  for (final size in const [Size(390, 844), Size(1280, 800)]) {
+    testWidgets('Trails 3 tabs render with zero overflows & synced scrubber at ${size.width}x${size.height}', (tester) async {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final deps = await _buildDeps(trailsMode: true);
       await deps.trailsVm.initialize();
 
-      // 1. TrailsScreen
+      // 1. Tab 1: TrailsScreen
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.darkAlpine(),
@@ -145,44 +147,37 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('West Highland Way'), findsOneWidget);
+      expect(find.text('SOS'), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // 2. TrailDetailScreen + live scrubber sync
+      // 2. Tab 2: TrailMapPoisScreen + live scrubber + Google Maps POI link
+      deps.trailsVm.selectActiveTrail('great_glen_way');
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.darkAlpine(),
-          home: TrailDetailScreen(
-            trailId: 'ben_nevis_cmd',
+          home: TrailMapPoisScreen(
             appState: deps.appState,
             trailsViewModel: deps.trailsVm,
           ),
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('floating_live_weather_pill')), findsOneWidget);
       expect(find.byKey(const ValueKey('trail_telemetry_strip')), findsOneWidget);
+      expect(find.text('Open in Google Maps ↗'), findsWidgets);
+      expect(find.text('SOS'), findsNothing);
+
       final chartFinder = find.byKey(const ValueKey('trail_elevation_chart'));
       expect(chartFinder, findsOneWidget);
-
-      // Scrub to right side of chart and verify telemetry updates cleanly
-      await tester.drag(chartFinder, const Offset(120, 0));
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-
-      // 3. RouteForecastScreen
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.darkAlpine(),
-          home: RouteForecastScreen(
-            appState: deps.appState,
-            trailsViewModel: deps.trailsVm,
-          ),
-        ),
-      );
+      await tester.ensureVisible(chartFinder);
       await tester.pumpAndSettle();
-      expect(find.text('Route Forecast'), findsOneWidget);
+      final beforeFrac = deps.trailsVm.scrubFraction;
+      await tester.drag(chartFinder, const Offset(100, 0));
+      await tester.pump();
+      expect(deps.trailsVm.scrubFraction, isNot(beforeFrac));
       expect(tester.takeException(), isNull);
 
-      // 4. TrailTripPlannerScreen
+      // 3. Tab 3: TrailTripPlannerScreen (non-blocking postcode nudge + ultra-tight cards)
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.darkAlpine(),
@@ -193,24 +188,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Start & Finish Travel Logistics'),
-        300,
-      );
-      expect(find.text('Start & Finish Travel Logistics'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-
-      // 5. TrailSosSheet
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.darkAlpine(),
-          home: const Scaffold(
-            body: TrailSosSheet(trailName: 'Ben Nevis via CMD Arête'),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('NN 166 712'), findsOneWidget);
+      expect(find.byKey(const ValueKey('planner_postcode_nudge')), findsOneWidget);
+      expect(find.text('SOS'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

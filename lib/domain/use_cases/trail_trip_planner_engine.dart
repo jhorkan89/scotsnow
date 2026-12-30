@@ -1,14 +1,14 @@
 import 'dart:math' as math;
 
-import '../../data/catalog/trails_catalog.dart';
 import '../models/trail_models.dart';
 import '../models/travel_origin.dart';
+import '../../data/catalog/trails_catalog.dart';
 import 'trail_weather_analytics.dart';
 
 /// Isolated hiking trip planner engine (zero edits to ski `trip_planner_engine.dart`).
 /// Computes Naismith moving times, smart curated-stop multi-day slicing,
-/// `Wild | Site | Roof` overnight briefs, daylight / headtorch warnings,
-/// and start/finish driving logistics.
+/// pace-based day counts, unified underfoot/sky conditions, and `02:00 AM`
+/// nighttime camp lows.
 class TrailTripPlannerEngine {
   const TrailTripPlannerEngine._();
 
@@ -16,10 +16,11 @@ class TrailTripPlannerEngine {
   static double naismithHours({
     required double distanceKm,
     required int ascentM,
+    TrailPace pace = TrailPace.standard,
   }) {
     final distHours = math.max(0.0, distanceKm) / 5.0;
     final climbHours = math.max(0, ascentM) / 600.0;
-    return distHours + climbHours;
+    return (distHours + climbHours) / pace.speedFactor;
   }
 
   static String formatMovingTime(double hours) {
@@ -30,14 +31,26 @@ class TrailTripPlannerEngine {
     return '${h}h ${m.toString().padLeft(2, '0')}m';
   }
 
-  /// Builds a default plan for [route] with [days] (clamped 1..8) using smart
-  /// curated-stop slicing via dynamic programming on Naismith effort.
+  /// Recommended day count for a route based on [pace].
+  static int recommendedDaysForPace(TrailRoute route, TrailPace pace) {
+    final maxStops = math.max(1, route.stops.length - 1);
+    if (route.category == TrailCategory.peak || maxStops == 1) return 1;
+    final base = route.defaultDays.clamp(1, 8);
+    final adjusted = switch (pace) {
+      TrailPace.fast => math.max(1, base - 1),
+      TrailPace.standard => base,
+      TrailPace.relaxed => math.min(8, base + 1),
+    };
+    return adjusted.clamp(1, math.min(8, maxStops));
+  }
+
   static TrailTripPlan buildDefaultPlan(
     TrailRoute route, {
     int? days,
     int startDayOffset = 0,
+    TrailPace pace = TrailPace.standard,
   }) {
-    final targetDays = (days ?? route.defaultDays).clamp(1, 8);
+    final targetDays = (days ?? recommendedDaysForPace(route, pace)).clamp(1, 8);
     final selectedStops = sliceCuratedStops(
       route: route,
       targetDays: targetDays,
@@ -54,6 +67,7 @@ class TrailTripPlannerEngine {
       stopIds: stopIds,
       stayTypesByDay: stays,
       useHighVariant: false,
+      pace: pace,
     );
   }
 
@@ -78,7 +92,6 @@ class TrailTripPlannerEngine {
     final totalEffort = _segmentEffort(route, stops.first, stops.last);
     final idealPerDay = totalEffort / maxDays;
 
-    // dp[d][i] = min squared error partitioning stops[0..i] into d days
     final dp = List.generate(
       maxDays + 1,
       (_) => List<double>.filled(n, double.infinity),
@@ -123,7 +136,8 @@ class TrailTripPlannerEngine {
     return naismithHours(distanceKm: distKm, ascentM: estAscent);
   }
 
-  /// Evaluates every day-by-day stage in [plan] against [points] and [briefing].
+  /// Evaluates every day-by-day stage in [plan] using the same unified
+  /// `TrailForecastBriefing` object as Tabs 1 and 2.
   static List<TrailPlannedStage> evaluatePlan({
     required TrailRoute route,
     required TrailTripPlan plan,
@@ -146,6 +160,15 @@ class TrailTripPlannerEngine {
       return const [];
     }
 
+    // Total raw track ascent for proportional scaling to route.ascentM
+    var totalTrackAscent = 0.0;
+    for (var i = 1; i < points.length; i++) {
+      final d = points[i].eleM - points[i - 1].eleM;
+      if (d > 0) totalTrackAscent += d;
+    }
+    final ascentScale =
+        totalTrackAscent > 100.0 ? (route.ascentM / totalTrackAscent) : 1.0;
+
     final stages = <TrailPlannedStage>[];
     for (var dayIdx = 0; dayIdx < resolvedStops.length - 1; dayIdx++) {
       final dayNumber = dayIdx + 1;
@@ -165,6 +188,7 @@ class TrailTripPlannerEngine {
         points: points,
         startKm: startStop.km,
         endKm: endStop.km,
+        ascentScale: ascentScale,
       );
 
       final variant = route.variant;
@@ -186,13 +210,17 @@ class TrailTripPlannerEngine {
       final movingHrs = naismithHours(
         distanceKm: stageDistKm,
         ascentM: stageAscentM,
+        pace: plan.pace,
       );
 
-      final midLat = (startStop.lat + endStop.lat) * 0.5;
-      final midLon = (startStop.lon + endStop.lon) * 0.5;
+      final midKm = (startStop.km + endStop.km) * 0.5;
+      final anchor = (briefing != null && briefing.anchors.isNotEmpty)
+          ? TrailWeatherAnalytics.interpolateAnchor(briefing.anchors, midKm)
+          : null;
+      final endAnchor = (briefing != null && briefing.anchors.isNotEmpty)
+          ? TrailWeatherAnalytics.interpolateAnchor(briefing.anchors, endStop.km)
+          : anchor;
 
-      final anchor = _nearestAnchor(briefing, midLat, midLon);
-      final endAnchor = _nearestAnchor(briefing, endStop.lat, endStop.lon);
       final dayData = (anchor != null && forecastDayOffset < anchor.daily.length)
           ? anchor.daily[forecastDayOffset]
           : null;
@@ -204,37 +232,51 @@ class TrailTripPlannerEngine {
       final daylight = TrailWeatherAnalytics.parseDaylightWindow(
         sunriseIso: dayData?.sunriseIso,
         sunsetIso: dayData?.sunsetIso,
-        lat: midLat,
         date: stageDate,
       );
-      // Flag Headtorch Risk if moving time + 15% breaks approaches/exceeds daylight
-      final headtorchRisk =
-          (movingHrs * 1.15) >= (daylight.daylightHours - 0.5);
+      final headtorchRisk = (movingHrs * 1.15) >= (daylight.daylightHours - 0.35);
 
+      final stageHighEle = math.max(startStop.eleM, endStop.eleM).toDouble();
       final dayTempC = dayData != null
           ? TrailWeatherAnalytics.lapseAdjustTempC(
-              baseTempC: (dayData.maxTempC + dayData.minTempC) * 0.5,
+              baseTempC: dayData.dayMeanTempC,
               baseEleM: (anchor?.eleM ?? 100).toDouble(),
-              targetEleM: math.max(startStop.eleM, endStop.eleM).toDouble(),
+              targetEleM: stageHighEle,
             )
           : 9.0;
       final dayMaxGust = dayData?.dayMaxGustMph ?? 18.0;
-      final ukmoRain = dayData?.ukmoRainMm ?? 0.0;
-      final ecmwfRain = dayData?.ecmwfRainMm ?? 0.0;
-      final gfsRain = dayData?.gfsRainMm ?? 0.0;
-      final spread = TrailWeatherAnalytics.hasModelSpread(
-        ukmoRainMm: ukmoRain,
-        ecmwfRainMm: ecmwfRain,
-        gfsRainMm: gfsRain,
-        dayOffset: forecastDayOffset,
+      final windCompass = TrailWeatherAnalytics.compassFromDegrees(
+        dayData?.dayWindDirDeg ?? 235.0,
       );
+      final precipMm = dayData?.precipMm ?? 0.0;
+      final sky = TrailWeatherAnalytics.classifySky(
+        wmoCode: dayData?.weatherCode,
+        precipMmH: dayData?.maxPrecipRateMmH ?? (precipMm >= 10 ? 2.2 : (precipMm >= 2 ? 0.8 : 0.0)),
+        lapseTempC: dayTempC,
+        snowfallCmH: (dayData?.snowCm ?? 0.0) / 6.0,
+      );
+
+      final underfoot = TrailWeatherAnalytics.classifyUnderfoot(
+        past72hRainMm: anchor?.past72hRainMm ?? 8.0,
+        next24hRainMm: precipMm,
+        surface: segStats.dominantSurface,
+      );
+
+      // Strictly 00:00–04:00 nighttime camp low lapsed to endStop elevation
+      final camp02Temp = endDayData != null
+          ? TrailWeatherAnalytics.lapseAdjustTempC(
+              baseTempC: endDayData.camp02TempC,
+              baseEleM: (endAnchor?.eleM ?? 100).toDouble(),
+              targetEleM: endStop.eleM.toDouble(),
+            )
+          : 4.0;
 
       String? variantNudge;
       if (supportsVariant) {
         final clag = dayData != null
             ? TrailWeatherAnalytics.computeClagAltitudeM(
                 anchorEleM: (anchor?.eleM ?? 100).toDouble(),
-                tempC: dayData.maxTempC,
+                tempC: dayData.dayHighTempC,
                 dewPointC: dayData.dayDewPointC,
               )
             : 600.0;
@@ -244,36 +286,10 @@ class TrailTripPlannerEngine {
         }
       }
 
-      // Overnight brief at endStop
       final stayType = plan.stayTypesByDay[dayNumber] ?? endStop.defaultStayType;
-      final camp02Temp = endDayData != null
-          ? TrailWeatherAnalytics.lapseAdjustTempC(
-              baseTempC: endDayData.camp02TempC,
-              baseEleM: (endAnchor?.eleM ?? 100).toDouble(),
-              targetEleM: endStop.eleM.toDouble(),
-            )
-          : 4.0;
-      final campWind = endDayData?.camp02WindMph ?? 8.0;
-      final campGust = endDayData?.camp02GustMph ?? 14.0;
-      final campFeels = TrailWeatherAnalytics.computeFeelsLikeC(
-        tempC: camp02Temp,
-        windMph: campWind,
-      );
-      final bog = TrailWeatherAnalytics.classifyBogFactor(
-        endAnchor?.past72hRainMm ?? 8.0,
-      );
-      final shelter = campGust >= 32.0 || endStop.eleM >= 450
-          ? 'Exposed'
-          : (campGust >= 18.0 || endStop.eleM >= 200 ? 'Moderate' : 'Sheltered');
-      final midge = stayType == TrailStayType.roof
-          ? null
-          : TrailWeatherAnalytics.computeSeasonalMidgeRisk(
-              date: stageDate,
-              tempC: camp02Temp,
-              windMph: campWind,
-              bogFactor: bog,
-              recentRainMm: endDayData?.consensusRainMm ?? 0.0,
-            );
+      final stopPois = route.pois
+          .where((p) => (p.km - endStop.km).abs() <= 4.0)
+          .toList();
 
       stages.add(
         TrailPlannedStage(
@@ -286,31 +302,21 @@ class TrailTripPlannerEngine {
           naismithHours: movingHrs,
           sunriseLabel: daylight.sunriseLabel,
           sunsetLabel: daylight.sunsetLabel,
-          twilightLabel: daylight.twilightLabel,
           daylightHours: daylight.daylightHours,
           hasHeadtorchRisk: headtorchRisk,
           dayTempC: dayTempC,
           dayMaxGustMph: dayMaxGust,
-          ukmoRainMm: ukmoRain,
-          ecmwfRainMm: ecmwfRain,
-          gfsRainMm: gfsRain,
-          hasModelSpread: spread,
-          midLat: midLat,
-          midLon: midLon,
+          windCompass: windCompass,
+          skyCondition: sky,
+          underfootState: underfoot,
+          precipMm: precipMm,
+          camp02TempC: camp02Temp,
+          stayType: stayType,
+          endStopPois: stopPois,
+          isForecastUncertain: dayData?.isUncertain ?? false,
           supportsHighVariant: supportsVariant,
           usingHighVariant: supportsVariant && plan.useHighVariant,
           highVariantNudge: variantNudge,
-          overnight: TrailOvernightBrief(
-            stayType: stayType,
-            stopName: endStop.name,
-            elevationM: endStop.eleM,
-            camp02TempC: camp02Temp,
-            camp02FeelsLikeC: campFeels,
-            pitchGustMph: campGust,
-            shelterRating: shelter,
-            bogFactor: bog,
-            midgeRisk: midge,
-          ),
         ),
       );
     }
@@ -318,50 +324,65 @@ class TrailTripPlannerEngine {
     return stages;
   }
 
-  static ({double distanceKm, int ascentM}) _computeSegmentStats({
+  static ({
+    double distanceKm,
+    int ascentM,
+    TrailSurfaceType dominantSurface,
+  }) _computeSegmentStats({
     required TrailRoute route,
     required List<TrailTrackPoint> points,
     required double startKm,
     required double endKm,
+    required double ascentScale,
   }) {
     final distKm = math.max(0.5, endKm - startKm);
     if (points.length < 2) {
       final frac = (distKm / math.max(1.0, route.distanceKm)).clamp(0.0, 1.0);
-      return (distanceKm: distKm, ascentM: (route.ascentM * frac).round());
+      return (
+        distanceKm: distKm,
+        ascentM: (route.ascentM * frac).round(),
+        dominantSurface: TrailSurfaceType.hillPath,
+      );
     }
     var ascent = 0.0;
     double? prevEle;
+    final surfCounts = <TrailSurfaceType, int>{};
     for (final p in points) {
-      if (p.cumulativeKm >= startKm - 0.5 && p.cumulativeKm <= endKm + 0.5) {
+      if (p.cumulativeKm >= startKm && p.cumulativeKm <= endKm) {
         if (prevEle != null && p.eleM > prevEle) {
           ascent += (p.eleM - prevEle);
         }
         prevEle = p.eleM;
+        surfCounts[p.surfaceType] = (surfCounts[p.surfaceType] ?? 0) + 1;
       }
     }
-    if (ascent <= 0) {
-      final frac = (distKm / math.max(1.0, route.distanceKm)).clamp(0.0, 1.0);
-      ascent = route.ascentM * frac;
+    if (surfCounts.isEmpty) {
+      final midKm = (startKm + endKm) * 0.5;
+      var bestDist = double.infinity;
+      var bestSurf = TrailSurfaceType.hillPath;
+      for (final p in points) {
+        final d = (p.cumulativeKm - midKm).abs();
+        if (d < bestDist) {
+          bestDist = d;
+          bestSurf = p.surfaceType;
+        }
+      }
+      surfCounts[bestSurf] = 1;
     }
-    return (distanceKm: distKm, ascentM: ascent.round());
-  }
-
-  static TrailAnchorSnapshot? _nearestAnchor(
-    TrailForecastBriefing? briefing,
-    double lat,
-    double lon,
-  ) {
-    if (briefing == null || briefing.anchors.isEmpty) return null;
-    var best = briefing.anchors.first;
-    var bestDist = double.infinity;
-    for (final a in briefing.anchors) {
-      final d = TrailsCatalog.haversineKm(lat, lon, a.lat, a.lon);
-      if (d < bestDist) {
-        bestDist = d;
-        best = a;
+    final scaledAscent = math.max(0, (ascent * ascentScale).round());
+    var dominant = TrailSurfaceType.hillPath;
+    var bestCount = -1;
+    for (final e in surfCounts.entries) {
+      if (e.value > bestCount) {
+        bestCount = e.value;
+        dominant = e.key;
       }
     }
-    return best;
+    return (
+      distanceKm: distKm,
+      ascentM: scaledAscent,
+      dominantSurface: dominant,
+    );
   }
 
   /// Offline-safe Haversine road estimate (1.25x UK road factor, 42 mph avg).

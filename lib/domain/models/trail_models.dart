@@ -28,8 +28,9 @@ class TrailUnits {
     return '+${formatted}m';
   }
 
-  static String formatTempC(double? tempC) {
+  static String formatTempC(double? tempC, {int decimals = 0}) {
     if (tempC == null) return '--°C';
+    if (decimals > 0) return '${tempC.toStringAsFixed(decimals)}°C';
     return '${tempC.round()}°C';
   }
 
@@ -91,24 +92,60 @@ enum TrailStayType {
   }
 }
 
-enum TrailModelSource {
-  consensus('Consensus'),
-  ukmo('UKMO'),
-  ecmwf('ECMWF'),
-  gfs('GFS');
+enum TrailSurfaceType {
+  canalTowpath('ct', 0.45),
+  forestTrack('ft', 0.80),
+  peatMoorland('pm', 1.55),
+  hillPath('hp', 1.05),
+  rockGravel('rg', 0.55),
+  valleyLane('vl', 0.60);
 
-  const TrailModelSource(this.label);
-  final String label;
+  const TrailSurfaceType(this.code, this.drainageModifier);
+  final String code;
+  final double drainageModifier;
+
+  static TrailSurfaceType fromCode(String? code) {
+    switch (code) {
+      case 'ct':
+        return TrailSurfaceType.canalTowpath;
+      case 'ft':
+        return TrailSurfaceType.forestTrack;
+      case 'pm':
+        return TrailSurfaceType.peatMoorland;
+      case 'rg':
+        return TrailSurfaceType.rockGravel;
+      case 'vl':
+        return TrailSurfaceType.valleyLane;
+      case 'hp':
+      default:
+        return TrailSurfaceType.hillPath;
+    }
+  }
 }
 
-enum BogFactor {
+enum UnderfootState {
   firm('Firm'),
   damp('Damp'),
   boggy('Boggy'),
-  saturated('Saturated');
+  peatSoup('Peat Soup');
 
-  const BogFactor(this.label);
+  const UnderfootState(this.label);
   final String label;
+}
+
+enum TrailSkyCondition {
+  dry('Dry', 'Dry'),
+  cloudy('Cloudy', 'Cloudy'),
+  drizzle('Drizzle', 'Drizzle'),
+  lightRain('Light Rain', 'Showers'),
+  moderateRain('Moderate Rain', 'Rain'),
+  heavyRain('Heavy Rain', 'Wet'),
+  sleet('Sleet', 'Sleet'),
+  snow('Snow', 'Snow');
+
+  const TrailSkyCondition(this.label, this.shortWord);
+  final String label;
+  final String shortWord;
 }
 
 enum MidgeRisk {
@@ -120,23 +157,122 @@ enum MidgeRisk {
   final String label;
 }
 
-enum TrailVerdict {
-  goodWindow('Good Window'),
-  breezyShowery('Breezy / Showery'),
-  boggyExposed('Boggy / Exposed');
+enum TrailSeasonSuitability {
+  ideal('Ideal'),
+  shoulder('Shoulder'),
+  winter('Winter');
 
-  const TrailVerdict(this.label);
+  const TrailSeasonSuitability(this.label);
   final String label;
 }
 
-enum TrailExposureTier {
-  sheltered('Sheltered'),
-  breezy('Breezy'),
-  exposed('Exposed'),
-  severe('Severe');
+enum TrailPoiCategory {
+  wildCamp('Wild Camp'),
+  bothy('Bothy'),
+  hostel('Hostel / B&B'),
+  shop('Shop'),
+  pub('Pub / Cafe'),
+  water('Water'),
+  warning('Alert / Note');
 
-  const TrailExposureTier(this.label);
+  const TrailPoiCategory(this.label);
   final String label;
+}
+
+enum TrailPace {
+  fast('Fast', 1.25),
+  standard('Standard', 1.0),
+  relaxed('Relaxed', 0.8);
+
+  const TrailPace(this.label, this.speedFactor);
+  final String label;
+  final double speedFactor;
+}
+
+class TrailMonthProfile {
+  const TrailMonthProfile({
+    required this.monthIndex,
+    required this.shortLabel,
+    required this.suitability,
+    required this.midgeRisk,
+    required this.typicalTempLabel,
+    required this.daylightLabel,
+    required this.gearCue,
+  });
+
+  final int monthIndex;
+  final String shortLabel;
+  final TrailSeasonSuitability suitability;
+  final MidgeRisk midgeRisk;
+  final String typicalTempLabel;
+  final String daylightLabel;
+  final String gearCue;
+}
+
+class TrailPoi {
+  const TrailPoi({
+    required this.id,
+    required this.name,
+    required this.km,
+    required this.lat,
+    required this.lon,
+    required this.eleM,
+    required this.category,
+    required this.note,
+    this.bookAhead = false,
+    this.tags = const [],
+  });
+
+  final String id;
+  final String name;
+  final double km;
+  final double lat;
+  final double lon;
+  final int eleM;
+  final TrailPoiCategory category;
+  final String note;
+  final bool bookAhead;
+  final List<String> tags;
+}
+
+class TrailPackCall {
+  const TrailPackCall({
+    required this.footwearTitle,
+    required this.footwearDetail,
+    required this.footwearShortPill,
+    required this.shellAndCampTitle,
+    required this.shellAndCampDetail,
+  });
+
+  final String footwearTitle;
+  final String footwearDetail;
+  final String footwearShortPill;
+  final String shellAndCampTitle;
+  final String shellAndCampDetail;
+}
+
+class TrailRouteSummary {
+  const TrailRouteSummary({
+    required this.underfoot,
+    required this.past72hRainMm,
+    required this.next72hRainMm,
+    required this.maxGustMph,
+    required this.dominantSky,
+    required this.worstCamp02TempC,
+    required this.wetDaysCount,
+    required this.isForecastUncertain,
+    required this.packCall,
+  });
+
+  final UnderfootState underfoot;
+  final double past72hRainMm;
+  final double next72hRainMm;
+  final double maxGustMph;
+  final TrailSkyCondition dominantSky;
+  final double worstCamp02TempC;
+  final int wetDaysCount;
+  final bool isForecastUncertain;
+  final TrailPackCall packCall;
 }
 
 class TrailTrackPoint {
@@ -145,18 +281,21 @@ class TrailTrackPoint {
     required this.lon,
     required this.eleM,
     required this.cumulativeKm,
+    this.surfaceType = TrailSurfaceType.hillPath,
   });
 
   final double lat;
   final double lon;
   final double eleM;
   final double cumulativeKm;
+  final TrailSurfaceType surfaceType;
 
   Map<String, dynamic> toJson() => {
         'lat': double.parse(lat.toStringAsFixed(5)),
         'lon': double.parse(lon.toStringAsFixed(5)),
         'eleM': eleM.round(),
         'km': double.parse(cumulativeKm.toStringAsFixed(3)),
+        'surf': surfaceType.code,
       };
 
   static TrailTrackPoint? fromJson(Map<String, dynamic> json) {
@@ -168,6 +307,7 @@ class TrailTrackPoint {
       lon: lon,
       eleM: (json['eleM'] as num?)?.toDouble() ?? 0.0,
       cumulativeKm: (json['km'] as num?)?.toDouble() ?? 0.0,
+      surfaceType: TrailSurfaceType.fromCode(json['surf'] as String?),
     );
   }
 }
@@ -305,8 +445,16 @@ class TrailRoute {
     this.inlinePoints,
     this.variant,
     this.defaultDays = 4,
+    this.synopsis = '',
+    this.typicalDaysLabel = '4–6d',
+    this.annualHikersLabel = '~5k/yr',
+    this.bestMonthsLabel = 'Best: Apr–Oct',
+    this.microBadges = const ['Wild OK', 'Shops', 'Burns'],
+    this.monthlySeason = const [],
+    this.pois = const [],
     this.mwisUrl = 'https://www.mwis.org.uk/',
-    this.metOfficeUrl = 'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain',
+    this.metOfficeUrl =
+        'https://www.metoffice.gov.uk/weather/specialist-forecasts/mountain',
     this.saisUrl,
   });
 
@@ -327,6 +475,13 @@ class TrailRoute {
   final List<TrailTrackPoint>? inlinePoints;
   final TrailVariantSpec? variant;
   final int defaultDays;
+  final String synopsis;
+  final String typicalDaysLabel;
+  final String annualHikersLabel;
+  final String bestMonthsLabel;
+  final List<String> microBadges;
+  final List<TrailMonthProfile> monthlySeason;
+  final List<TrailPoi> pois;
   final String mwisUrl;
   final String metOfficeUrl;
   final String? saisUrl;
@@ -392,6 +547,11 @@ class TrailRoute {
       posterAssetPath: 'assets/images/trails/${id}_topo.jpeg',
       inlinePoints: points,
       defaultDays: (json['defaultDays'] as num?)?.round() ?? 1,
+      synopsis: 'User-imported GPX route with live underfoot & elevation weather.',
+      typicalDaysLabel: '${(json['defaultDays'] as num?)?.round() ?? 1}d',
+      annualHikersLabel: 'Custom GPX',
+      bestMonthsLabel: 'All Year',
+      microBadges: const ['Custom GPX', 'Live Weather'],
     );
   }
 }
@@ -401,82 +561,64 @@ class TrailAnchorDayData {
     required this.dateIso,
     required this.sunriseIso,
     required this.sunsetIso,
-    required this.maxTempC,
-    required this.minTempC,
+    required this.dayHighTempC,
+    required this.dayMeanTempC,
     required this.camp02TempC,
     required this.camp02FeelsLikeC,
     required this.camp02WindMph,
     required this.camp02GustMph,
-    required this.camp02DewPointC,
     required this.dayMaxGustMph,
     required this.dayAvgWindMph,
     required this.dayWindDirDeg,
     required this.dayDewPointC,
     required this.minFreezingLevelM,
-    required this.ukmoRainMm,
-    required this.ecmwfRainMm,
-    required this.gfsRainMm,
+    required this.precipMm,
+    required this.maxPrecipRateMmH,
     required this.snowCm,
     required this.weatherCode,
+    this.isUncertain = false,
   });
 
   final String dateIso;
   final String? sunriseIso;
   final String? sunsetIso;
-  final double maxTempC;
-  final double minTempC;
+  final double dayHighTempC;
+  final double dayMeanTempC;
   final double camp02TempC;
   final double camp02FeelsLikeC;
   final double camp02WindMph;
   final double camp02GustMph;
-  final double camp02DewPointC;
   final double dayMaxGustMph;
   final double dayAvgWindMph;
   final double dayWindDirDeg;
   final double dayDewPointC;
   final double? minFreezingLevelM;
-  final double ukmoRainMm;
-  final double ecmwfRainMm;
-  final double gfsRainMm;
+  final double precipMm;
+  final double maxPrecipRateMmH;
   final double snowCm;
   final int? weatherCode;
-
-  double get consensusRainMm => (ukmoRainMm + ecmwfRainMm + gfsRainMm) / 3.0;
-
-  double rainForModel(TrailModelSource model) {
-    switch (model) {
-      case TrailModelSource.consensus:
-        return consensusRainMm;
-      case TrailModelSource.ukmo:
-        return ukmoRainMm;
-      case TrailModelSource.ecmwf:
-        return ecmwfRainMm;
-      case TrailModelSource.gfs:
-        return gfsRainMm;
-    }
-  }
+  final bool isUncertain;
 
   Map<String, dynamic> toJson() => {
         'd': dateIso,
         if (sunriseIso != null) 'sr': sunriseIso,
         if (sunsetIso != null) 'ss': sunsetIso,
-        'tx': maxTempC,
-        'tn': minTempC,
+        'tx': dayHighTempC,
+        'tm': dayMeanTempC,
         'c2t': camp02TempC,
         'c2f': camp02FeelsLikeC,
         'c2w': camp02WindMph,
         'c2g': camp02GustMph,
-        'c2d': camp02DewPointC,
         'dg': dayMaxGustMph,
         'dw': dayAvgWindMph,
         'dd': dayWindDirDeg,
         'ddp': dayDewPointC,
         if (minFreezingLevelM != null) 'fz': minFreezingLevelM,
-        'ru': ukmoRainMm,
-        're': ecmwfRainMm,
-        'rg': gfsRainMm,
+        'pr': precipMm,
+        'prr': maxPrecipRateMmH,
         'sc': snowCm,
         if (weatherCode != null) 'wc': weatherCode,
+        if (isUncertain) 'u': true,
       };
 
   static TrailAnchorDayData? fromJson(Map<String, dynamic> json) {
@@ -486,23 +628,22 @@ class TrailAnchorDayData {
       dateIso: dateIso,
       sunriseIso: json['sr'] as String?,
       sunsetIso: json['ss'] as String?,
-      maxTempC: (json['tx'] as num?)?.toDouble() ?? 8.0,
-      minTempC: (json['tn'] as num?)?.toDouble() ?? 3.0,
+      dayHighTempC: (json['tx'] as num?)?.toDouble() ?? 10.0,
+      dayMeanTempC: (json['tm'] as num?)?.toDouble() ?? 8.0,
       camp02TempC: (json['c2t'] as num?)?.toDouble() ?? 4.0,
       camp02FeelsLikeC: (json['c2f'] as num?)?.toDouble() ?? 1.0,
       camp02WindMph: (json['c2w'] as num?)?.toDouble() ?? 8.0,
       camp02GustMph: (json['c2g'] as num?)?.toDouble() ?? 14.0,
-      camp02DewPointC: (json['c2d'] as num?)?.toDouble() ?? 2.0,
       dayMaxGustMph: (json['dg'] as num?)?.toDouble() ?? 18.0,
       dayAvgWindMph: (json['dw'] as num?)?.toDouble() ?? 11.0,
       dayWindDirDeg: (json['dd'] as num?)?.toDouble() ?? 235.0,
       dayDewPointC: (json['ddp'] as num?)?.toDouble() ?? 3.0,
       minFreezingLevelM: (json['fz'] as num?)?.toDouble(),
-      ukmoRainMm: (json['ru'] as num?)?.toDouble() ?? 0.0,
-      ecmwfRainMm: (json['re'] as num?)?.toDouble() ?? 0.0,
-      gfsRainMm: (json['rg'] as num?)?.toDouble() ?? 0.0,
+      precipMm: (json['pr'] as num?)?.toDouble() ?? 0.0,
+      maxPrecipRateMmH: (json['prr'] as num?)?.toDouble() ?? 0.0,
       snowCm: (json['sc'] as num?)?.toDouble() ?? 0.0,
       weatherCode: (json['wc'] as num?)?.toInt(),
+      isUncertain: json['u'] as bool? ?? false,
     );
   }
 }
@@ -520,17 +661,14 @@ class TrailAnchorSnapshot {
     required this.currentGustMph,
     required this.currentWindDirDeg,
     required this.currentFreezingLevelM,
+    required this.currentPrecipMmH,
+    required this.currentSnowCmH,
+    required this.currentWeatherCode,
     required this.past72hRainMm,
-    required this.rain24hUkmo,
-    required this.rain24hEcmwf,
-    required this.rain24hGfs,
-    required this.rain72hUkmo,
-    required this.rain72hEcmwf,
-    required this.rain72hGfs,
-    required this.rain7dUkmo,
-    required this.rain7dEcmwf,
-    required this.rain7dGfs,
+    required this.next24hRainMm,
+    required this.next72hRainMm,
     required this.snow72hCm,
+    required this.isForecastUncertain,
     required this.daily,
   });
 
@@ -545,22 +683,15 @@ class TrailAnchorSnapshot {
   final double currentGustMph;
   final double currentWindDirDeg;
   final double? currentFreezingLevelM;
+  final double currentPrecipMmH;
+  final double currentSnowCmH;
+  final int? currentWeatherCode;
   final double past72hRainMm;
-  final double rain24hUkmo;
-  final double rain24hEcmwf;
-  final double rain24hGfs;
-  final double rain72hUkmo;
-  final double rain72hEcmwf;
-  final double rain72hGfs;
-  final double rain7dUkmo;
-  final double rain7dEcmwf;
-  final double rain7dGfs;
+  final double next24hRainMm;
+  final double next72hRainMm;
   final double snow72hCm;
+  final bool isForecastUncertain;
   final List<TrailAnchorDayData> daily;
-
-  double get rain24hConsensus => (rain24hUkmo + rain24hEcmwf + rain24hGfs) / 3.0;
-  double get rain72hConsensus => (rain72hUkmo + rain72hEcmwf + rain72hGfs) / 3.0;
-  double get rain7dConsensus => (rain7dUkmo + rain7dEcmwf + rain7dGfs) / 3.0;
 
   Map<String, dynamic> toJson() => {
         'km': double.parse(km.toStringAsFixed(2)),
@@ -574,11 +705,14 @@ class TrailAnchorSnapshot {
         'g': currentGustMph,
         'wd': currentWindDirDeg,
         if (currentFreezingLevelM != null) 'fz': currentFreezingLevelM,
+        'cp': currentPrecipMmH,
+        'cs': currentSnowCmH,
+        if (currentWeatherCode != null) 'wc': currentWeatherCode,
         'p72': past72hRainMm,
-        'r24': [rain24hUkmo, rain24hEcmwf, rain24hGfs],
-        'r72': [rain72hUkmo, rain72hEcmwf, rain72hGfs],
-        'r7d': [rain7dUkmo, rain7dEcmwf, rain7dGfs],
+        'n24': next24hRainMm,
+        'n72': next72hRainMm,
         'sn': snow72hCm,
+        if (isForecastUncertain) 'u': true,
         'daily': daily.map((d) => d.toJson()).toList(),
       };
 
@@ -586,15 +720,6 @@ class TrailAnchorSnapshot {
     final lat = (json['lat'] as num?)?.toDouble();
     final lon = (json['lon'] as num?)?.toDouble();
     if (lat == null || lon == null) return null;
-    final r24 = (json['r24'] as List<dynamic>? ?? const [0, 0, 0])
-        .map((e) => (e as num?)?.toDouble() ?? 0.0)
-        .toList();
-    final r72 = (json['r72'] as List<dynamic>? ?? const [0, 0, 0])
-        .map((e) => (e as num?)?.toDouble() ?? 0.0)
-        .toList();
-    final r7d = (json['r7d'] as List<dynamic>? ?? const [0, 0, 0])
-        .map((e) => (e as num?)?.toDouble() ?? 0.0)
-        .toList();
     return TrailAnchorSnapshot(
       km: (json['km'] as num?)?.toDouble() ?? 0.0,
       lat: lat,
@@ -607,17 +732,14 @@ class TrailAnchorSnapshot {
       currentGustMph: (json['g'] as num?)?.toDouble() ?? 18.0,
       currentWindDirDeg: (json['wd'] as num?)?.toDouble() ?? 235.0,
       currentFreezingLevelM: (json['fz'] as num?)?.toDouble(),
+      currentPrecipMmH: (json['cp'] as num?)?.toDouble() ?? 0.0,
+      currentSnowCmH: (json['cs'] as num?)?.toDouble() ?? 0.0,
+      currentWeatherCode: (json['wc'] as num?)?.toInt(),
       past72hRainMm: (json['p72'] as num?)?.toDouble() ?? 0.0,
-      rain24hUkmo: r24.isNotEmpty ? r24[0] : 0.0,
-      rain24hEcmwf: r24.length > 1 ? r24[1] : 0.0,
-      rain24hGfs: r24.length > 2 ? r24[2] : 0.0,
-      rain72hUkmo: r72.isNotEmpty ? r72[0] : 0.0,
-      rain72hEcmwf: r72.length > 1 ? r72[1] : 0.0,
-      rain72hGfs: r72.length > 2 ? r72[2] : 0.0,
-      rain7dUkmo: r7d.isNotEmpty ? r7d[0] : 0.0,
-      rain7dEcmwf: r7d.length > 1 ? r7d[1] : 0.0,
-      rain7dGfs: r7d.length > 2 ? r7d[2] : 0.0,
+      next24hRainMm: (json['n24'] as num?)?.toDouble() ?? 0.0,
+      next72hRainMm: (json['n72'] as num?)?.toDouble() ?? 0.0,
       snow72hCm: (json['sn'] as num?)?.toDouble() ?? 0.0,
+      isForecastUncertain: json['u'] as bool? ?? false,
       daily: (json['daily'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(TrailAnchorDayData.fromJson)
@@ -685,32 +807,34 @@ class TrailPointTelemetry {
     required this.eleM,
     required this.lat,
     required this.lon,
-    required this.osGridRef,
     required this.tempC,
     required this.feelsLikeC,
     required this.windMph,
     required this.gustMph,
     required this.windDirDeg,
+    required this.windCompass,
+    required this.precipMmH,
+    required this.skyCondition,
+    required this.underfootState,
     required this.clagAltitudeM,
     required this.freezingLevelM,
-    required this.exposureTier,
-    this.midgeRisk,
   });
 
   final double distanceKm;
   final double eleM;
   final double lat;
   final double lon;
-  final String osGridRef;
   final double tempC;
   final double feelsLikeC;
   final double windMph;
   final double gustMph;
   final double windDirDeg;
+  final String windCompass;
+  final double precipMmH;
+  final TrailSkyCondition skyCondition;
+  final UnderfootState underfootState;
   final double clagAltitudeM;
   final double freezingLevelM;
-  final TrailExposureTier exposureTier;
-  final MidgeRisk? midgeRisk;
 }
 
 class TrailTripPlan {
@@ -722,6 +846,7 @@ class TrailTripPlan {
     required this.stayTypesByDay,
     this.customStops = const [],
     this.useHighVariant = false,
+    this.pace = TrailPace.standard,
   });
 
   final String trailId;
@@ -731,6 +856,7 @@ class TrailTripPlan {
   final Map<int, TrailStayType> stayTypesByDay;
   final List<TrailStop> customStops;
   final bool useHighVariant;
+  final TrailPace pace;
 
   TrailTripPlan copyWith({
     int? startDayOffset,
@@ -739,6 +865,7 @@ class TrailTripPlan {
     Map<int, TrailStayType>? stayTypesByDay,
     List<TrailStop>? customStops,
     bool? useHighVariant,
+    TrailPace? pace,
   }) {
     return TrailTripPlan(
       trailId: trailId,
@@ -748,6 +875,7 @@ class TrailTripPlan {
       stayTypesByDay: stayTypesByDay ?? this.stayTypesByDay,
       customStops: customStops ?? this.customStops,
       useHighVariant: useHighVariant ?? this.useHighVariant,
+      pace: pace ?? this.pace,
     );
   }
 
@@ -761,6 +889,7 @@ class TrailTripPlan {
         },
         'customStops': customStops.map((s) => s.toJson()).toList(),
         'highVariant': useHighVariant,
+        'pace': pace.name,
       };
 
   static TrailTripPlan? fromJson(Map<String, dynamic> json) {
@@ -774,6 +903,11 @@ class TrailTripPlan {
         stays[day] = TrailStayType.fromName(entry.value as String?);
       }
     }
+    final paceRaw = json['pace'] as String?;
+    final pace = TrailPace.values.firstWhere(
+      (p) => p.name == paceRaw,
+      orElse: () => TrailPace.standard,
+    );
     return TrailTripPlan(
       trailId: trailId,
       startDayOffset: (json['startDayOffset'] as num?)?.toInt() ?? 0,
@@ -788,34 +922,9 @@ class TrailTripPlan {
           .whereType<TrailStop>()
           .toList(),
       useHighVariant: json['highVariant'] as bool? ?? false,
+      pace: pace,
     );
   }
-}
-
-class TrailOvernightBrief {
-  const TrailOvernightBrief({
-    required this.stayType,
-    required this.stopName,
-    required this.elevationM,
-    required this.camp02TempC,
-    required this.camp02FeelsLikeC,
-    required this.pitchGustMph,
-    required this.shelterRating,
-    required this.bogFactor,
-    this.midgeRisk,
-  });
-
-  final TrailStayType stayType;
-  final String stopName;
-  final int elevationM;
-  final double camp02TempC;
-  final double camp02FeelsLikeC;
-  final double pitchGustMph;
-  final String shelterRating;
-  final BogFactor bogFactor;
-  final MidgeRisk? midgeRisk;
-
-  bool get isRoofedReset => stayType == TrailStayType.roof;
 }
 
 class TrailPlannedStage {
@@ -829,18 +938,18 @@ class TrailPlannedStage {
     required this.naismithHours,
     required this.sunriseLabel,
     required this.sunsetLabel,
-    required this.twilightLabel,
     required this.daylightHours,
     required this.hasHeadtorchRisk,
     required this.dayTempC,
     required this.dayMaxGustMph,
-    required this.ukmoRainMm,
-    required this.ecmwfRainMm,
-    required this.gfsRainMm,
-    required this.hasModelSpread,
-    required this.midLat,
-    required this.midLon,
-    required this.overnight,
+    required this.windCompass,
+    required this.skyCondition,
+    required this.underfootState,
+    required this.precipMm,
+    required this.camp02TempC,
+    required this.stayType,
+    required this.endStopPois,
+    required this.isForecastUncertain,
     this.supportsHighVariant = false,
     this.usingHighVariant = false,
     this.highVariantNudge,
@@ -855,21 +964,19 @@ class TrailPlannedStage {
   final double naismithHours;
   final String sunriseLabel;
   final String sunsetLabel;
-  final String twilightLabel;
   final double daylightHours;
   final bool hasHeadtorchRisk;
   final double dayTempC;
   final double dayMaxGustMph;
-  final double ukmoRainMm;
-  final double ecmwfRainMm;
-  final double gfsRainMm;
-  final bool hasModelSpread;
-  final double midLat;
-  final double midLon;
-  final TrailOvernightBrief overnight;
+  final String windCompass;
+  final TrailSkyCondition skyCondition;
+  final UnderfootState underfootState;
+  final double precipMm;
+  final double camp02TempC;
+  final TrailStayType stayType;
+  final List<TrailPoi> endStopPois;
+  final bool isForecastUncertain;
   final bool supportsHighVariant;
   final bool usingHighVariant;
   final String? highVariantNudge;
-
-  double get consensusRainMm => (ukmoRainMm + ecmwfRainMm + gfsRainMm) / 3.0;
 }

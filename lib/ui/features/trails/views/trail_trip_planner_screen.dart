@@ -1,24 +1,20 @@
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/models/trail_models.dart';
 import '../../../../domain/use_cases/trail_trip_planner_engine.dart';
-import '../../../../domain/use_cases/trail_weather_analytics.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/external_launcher.dart';
 import '../../../core/view_models/app_state_view_model.dart';
 import '../../../core/widgets/atmospheric_glass.dart';
-import '../../../core/widgets/postcode_picker_sheet.dart';
+import '../../../core/widgets/instrument_panel.dart';
 import '../../../core/widgets/scotsnow_drawer.dart';
 import '../view_models/trails_view_model.dart';
 import '../widgets/trail_chrome.dart';
 import '../widgets/trail_theme.dart';
 
-/// Tab 3 in Trails Mode: "How do I actually do this trip?"
-/// Clunk-free inline dropdowns (no standalone Edit modal), Naismith smart stop
-/// slicing, 1-tap `Wild | Site | Roof` toggle, GGW High/Low variant toggle,
-/// daylight / Headtorch Risk check, and Start/Finish travel logistics.
-class TrailTripPlannerScreen extends StatefulWidget {
+/// Tab 3 in Trails Mode: `Mission Plan` — Ultra-tight Day-by-Day Itinerary.
+class TrailTripPlannerScreen extends StatelessWidget {
   const TrailTripPlannerScreen({
     super.key,
     required this.appState,
@@ -29,112 +25,12 @@ class TrailTripPlannerScreen extends StatefulWidget {
   final TrailsViewModel trailsViewModel;
 
   @override
-  State<TrailTripPlannerScreen> createState() => _TrailTripPlannerScreenState();
-}
-
-class _TrailTripPlannerScreenState extends State<TrailTripPlannerScreen> {
-  Future<void> _showCustomPinDialog({
-    required TrailRoute route,
-    required TrailTripPlan plan,
-    required int dayNumber,
-    required double minKm,
-    required double maxKm,
-  }) async {
-    final minMi = TrailUnits.kmToMiles(minKm).clamp(0.1, 999.0);
-    final maxMi = TrailUnits.kmToMiles(maxKm).clamp(minMi + 0.5, 999.0);
-    var chosenMi = (minMi + maxMi) * 0.5;
-    final nameCtrl = TextEditingController(text: 'Wild Camp Pin');
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            return AlertDialog(
-              title: const Text('Pin Custom Overnight'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Stop / Camp Name',
-                      isDense: true,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Distance along route: ${chosenMi.toStringAsFixed(1)} mi',
-                    style: AppTheme.telemetryStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Slider(
-                    value: chosenMi.clamp(minMi, maxMi),
-                    min: minMi,
-                    max: maxMi,
-                    onChanged: (v) => setDialogState(() => chosenMi = v),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: const Text('Pin Stop'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    if (confirmed != true || !mounted) {
-      nameCtrl.dispose();
-      return;
-    }
-
-    final targetKm = TrailUnits.milesToKm(chosenMi);
-    final points = widget.trailsViewModel.trackFor(
-      route.id,
-      useHighVariant: plan.useHighVariant,
-    );
-    final pt = TrailWeatherAnalytics.interpolateTrackPoint(points, targetKm);
-    final customStop = TrailStop(
-      id: 'pin_${route.id}_${dayNumber}_${DateTime.now().millisecondsSinceEpoch}',
-      name: nameCtrl.text.trim().isEmpty
-          ? 'Wild Camp (${chosenMi.toStringAsFixed(1)} mi)'
-          : '${nameCtrl.text.trim()} (${chosenMi.toStringAsFixed(1)} mi)',
-      km: targetKm,
-      eleM: pt?.eleM.round() ?? 250,
-      lat: pt?.lat ?? route.startPoint.lat,
-      lon: pt?.lon ?? route.startPoint.lon,
-      defaultStayType: TrailStayType.wild,
-      isCustomPin: true,
-    );
-    nameCtrl.dispose();
-
-    await widget.trailsViewModel.changeStageStop(
-      trailId: route.id,
-      dayNumber: dayNumber,
-      newStop: customStop,
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.appState, widget.trailsViewModel]),
+      listenable: Listenable.merge([appState, trailsViewModel]),
       builder: (context, _) {
-        final vm = widget.trailsViewModel;
-        final route =
-            vm.routeById(vm.activePlannerTrailId) ?? vm.allRoutes.first;
+        final vm = trailsViewModel;
+        final route = vm.activeRoute;
         final plan = vm.planFor(route.id);
         final points = vm.trackFor(
           route.id,
@@ -154,151 +50,538 @@ class _TrailTripPlannerScreenState extends State<TrailTripPlannerScreen> {
         final border = TrailColors.border(context);
 
         return Scaffold(
-          drawer: ScotSnowDrawer(viewModel: widget.appState),
-          appBar: TrailsAppBar(
-            titleText: 'Trip Planner',
-            sosTrailName: route.name,
-            sosFallbackPoint: vm.activeSosTrailPoint,
-          ),
-          body: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1200),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                children: [
-                  // Top inline dropdown controls (NO standalone Edit modals)
-                  AtmosphericGlassCard(
-                    padding: const EdgeInsets.all(12),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _InlineDropdownBox<String>(
-                          key: const ValueKey('planner_route_dropdown'),
-                          label: 'ROUTE',
-                          value: route.id,
-                          expand: true,
-                          items: vm.allRoutes
-                              .map(
-                                (r) => DropdownMenuItem<String>(
-                                  value: r.id,
+          drawer: ScotSnowDrawer(viewModel: appState),
+          appBar: const TrailsAppBar(titleText: 'Mission Plan'),
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              final isDesktop = constraints.maxWidth >= 900.0;
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+                    children: [
+                      // Slim dismissible non-blocking postcode nudge
+                      if (appState.origin == null && !vm.postcodeNudgeDismissed)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Container(
+                            key: const ValueKey('planner_postcode_nudge'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: TrailColors.cardSurface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: TrailColors.ukmoCyan
+                                    .withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.directions_car_outlined,
+                                  size: 16,
+                                  color: TrailColors.ukmoCyan,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
                                   child: Text(
-                                    r.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                    'Add your postcode in the side menu to see drive times to the trailhead.',
+                                    style: TrailTypography.label(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: colors.onSurface,
+                                    ),
                                   ),
                                 ),
-                              )
-                              .toList(),
-                          onChanged: (id) {
-                            if (id != null) vm.selectPlannerTrail(id);
-                          },
+                                Builder(
+                                  builder: (ctx) => TextButton(
+                                    onPressed: () =>
+                                        Scaffold.of(ctx).openDrawer(),
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      minimumSize: const Size(0, 28),
+                                    ),
+                                    child: const Text('Menu'),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Dismiss',
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.close, size: 15),
+                                  onPressed: vm.dismissPostcodeNudge,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        _InlineDropdownBox<int>(
-                          key: const ValueKey('planner_start_day_dropdown'),
-                          label: 'START',
-                          value: plan.startDayOffset,
-                          items: List.generate(7, (offset) {
-                            final d = DateTime.now().add(Duration(days: offset));
-                            final dayLabel = offset == 0
-                                ? 'Today'
-                                : (offset == 1
-                                    ? 'Tomorrow'
-                                    : DateFormat('EEE d').format(d));
-                            final rating = _dayWeatherRating(briefing, offset);
-                            return DropdownMenuItem<int>(
-                              value: offset,
-                              child: Text('$dayLabel · $rating'),
-                            );
-                          }),
-                          onChanged: (offset) {
-                            if (offset != null) {
-                              vm.changePlanStartDay(route.id, offset);
-                            }
-                          },
-                        ),
-                        _InlineDropdownBox<int>(
-                          key: const ValueKey('planner_days_dropdown'),
-                          label: 'DURATION',
-                          value: plan.numDays.clamp(1, 8),
-                          items: List.generate(8, (i) {
-                            final days = i + 1;
-                            return DropdownMenuItem<int>(
-                              value: days,
-                              child: Text('$days ${days == 1 ? 'Day' : 'Days'}'),
-                            );
-                          }),
-                          onChanged: (days) {
-                            if (days != null) vm.changePlanDays(route.id, days);
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
 
-                  const SizedBox(height: 12),
+                      // Compact Controls: Route + Start Day + Pace/Duration
+                      AtmosphericGlassCard(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                _CompactDropdown<String>(
+                                  key: const ValueKey(
+                                    'planner_route_dropdown',
+                                  ),
+                                  label: 'ROUTE',
+                                  value: route.id,
+                                  expand: true,
+                                  items: vm.allRoutes
+                                      .map(
+                                        (r) => DropdownMenuItem<String>(
+                                          value: r.id,
+                                          child: Text(
+                                            r.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (id) {
+                                    if (id != null) vm.selectActiveTrail(id);
+                                  },
+                                ),
+                                _CompactDropdown<int>(
+                                  key: const ValueKey(
+                                    'planner_start_day_dropdown',
+                                  ),
+                                  label: 'START',
+                                  value: plan.startDayOffset,
+                                  items: List.generate(7, (offset) {
+                                    final d = DateTime.now()
+                                        .add(Duration(days: offset));
+                                    final label = offset == 0
+                                        ? 'Today'
+                                        : (offset == 1
+                                            ? 'Tomorrow'
+                                            : DateFormat('EEE d').format(d));
+                                    return DropdownMenuItem<int>(
+                                      value: offset,
+                                      child: Text(label),
+                                    );
+                                  }),
+                                  onChanged: (o) {
+                                    if (o != null) {
+                                      vm.changePlanStartDay(route.id, o);
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: InstrumentSegmentedBar<TrailPace>(
+                                    dense: true,
+                                    segments: TrailPace.values
+                                        .map(
+                                          (p) => InstrumentSegment(
+                                            value: p,
+                                            label:
+                                                '${p.label} (${TrailTripPlannerEngine.recommendedDaysForPace(route, p)}d)',
+                                          ),
+                                        )
+                                        .toList(),
+                                    selected: plan.pace,
+                                    onSelected: (p) =>
+                                        vm.changePlanPace(route.id, p),
+                                  ),
+                                ),
+                                if (route.variant != null) ...[
+                                  const SizedBox(width: 8),
+                                  ChoiceChip(
+                                    label: Text(
+                                      plan.useHighVariant
+                                          ? route.variant!.highLabel
+                                          : route.variant!.lowLabel,
+                                    ),
+                                    selected: plan.useHighVariant,
+                                    onSelected: (_) =>
+                                        vm.togglePlanHighVariant(route.id),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
 
-                  // Day-by-Day Stage & Overnight Cards
-                  for (final stage in stages) ...[
-                    _StageCard(
-                      route: route,
-                      plan: plan,
-                      stage: stage,
-                      isDark: isDark,
-                      colors: colors,
-                      border: border,
-                      onSelectStop: (newStop) {
-                        if (newStop.id == '__custom_pin__') {
-                          _showCustomPinDialog(
+                      const SizedBox(height: 10),
+
+                      // Day Cards (2-column grid on >= 900px, single column on mobile)
+                      if (isDesktop)
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            for (final stage in stages)
+                              SizedBox(
+                                width:
+                                    ((constraints.maxWidth.clamp(0, 1200) - 40) /
+                                        2),
+                                child: _CompactDayCard(
+                                  route: route,
+                                  stage: stage,
+                                  isDark: isDark,
+                                  colors: colors,
+                                  border: border,
+                                  onCycleStay: () => vm.cycleStageStayType(
+                                    route.id,
+                                    stage.dayNumber,
+                                  ),
+                                  onOpenMap: () {
+                                    vm.selectActiveTrail(
+                                      route.id,
+                                      focusPoiId: stage.endStopPois.isNotEmpty
+                                          ? stage.endStopPois.first.id
+                                          : null,
+                                      scrubKm: stage.endStop.km,
+                                    );
+                                    context.go('/trails/${route.id}');
+                                  },
+                                ),
+                              ),
+                          ],
+                        )
+                      else
+                        for (final stage in stages) ...[
+                          _CompactDayCard(
                             route: route,
-                            plan: plan,
-                            dayNumber: stage.dayNumber,
-                            minKm: stage.startStop.km + 1.0,
-                            maxKm: route.distanceKm - 0.5,
-                          );
-                        } else {
-                          vm.changeStageStop(
-                            trailId: route.id,
-                            dayNumber: stage.dayNumber,
-                            newStop: newStop,
-                          );
-                        }
-                      },
-                      onCycleStayType: () =>
-                          vm.cycleStageStayType(route.id, stage.dayNumber),
-                      onToggleHighVariant: () =>
-                          vm.togglePlanHighVariant(route.id),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
+                            stage: stage,
+                            isDark: isDark,
+                            colors: colors,
+                            border: border,
+                            onCycleStay: () => vm.cycleStageStayType(
+                              route.id,
+                              stage.dayNumber,
+                            ),
+                            onOpenMap: () {
+                              vm.selectActiveTrail(
+                                route.id,
+                                focusPoiId: stage.endStopPois.isNotEmpty
+                                    ? stage.endStopPois.first.id
+                                    : null,
+                                scrubKm: stage.endStop.km,
+                              );
+                              context.go('/trails/${route.id}');
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                        ],
 
-                  // Start & Finish Travel Logistics Card
-                  _TravelLogisticsCard(
-                    appState: widget.appState,
-                    route: route,
+                      const SizedBox(height: 4),
+
+                      // Compact Trailhead & Return Logistics Footer
+                      _CompactLogisticsCard(appState: appState, route: route),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
         );
       },
     );
   }
+}
 
-  String _dayWeatherRating(TrailForecastBriefing? briefing, int offset) {
-    final anchor = briefing?.highAnchor;
-    if (anchor == null || offset >= anchor.daily.length) return 'Check';
-    final d = anchor.daily[offset];
-    final rain = d.consensusRainMm;
-    if (rain < 3.0 && d.dayMaxGustMph < 25.0) return 'Dry';
-    if (rain >= 12.0 || d.dayMaxGustMph >= 38.0) return 'Rough';
-    return 'Mixed';
+class _CompactDayCard extends StatelessWidget {
+  const _CompactDayCard({
+    required this.route,
+    required this.stage,
+    required this.isDark,
+    required this.colors,
+    required this.border,
+    required this.onCycleStay,
+    required this.onOpenMap,
+  });
+
+  final TrailRoute route;
+  final TrailPlannedStage stage;
+  final bool isDark;
+  final ColorScheme colors;
+  final Color border;
+  final VoidCallback onCycleStay;
+  final VoidCallback onOpenMap;
+
+  @override
+  Widget build(BuildContext context) {
+    final skyColor = TrailColors.forSky(stage.skyCondition);
+    final skyIcon = TrailColors.iconForSky(stage.skyCondition);
+    final ufColor =
+        TrailColors.forUnderfoot(stage.underfootState, isDark: isDark);
+
+    return AtmosphericGlassCard(
+      padding: const EdgeInsets.all(11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Row 1: Day N · Start → End + [Weather Icon] ShortWord
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Day ${stage.dayNumber} · ${stage.startStop.name} → ${stage.endStop.name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TrailTypography.label(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              if (stage.isForecastUncertain) ...[
+                const ForecastUncertainBadge(),
+                const SizedBox(width: 5),
+              ],
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: skyColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: skyColor.withValues(alpha: 0.45)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(skyIcon, size: 11, color: skyColor),
+                    const SizedBox(width: 3),
+                    Text(
+                      stage.skyCondition.shortWord,
+                      style: TrailTypography.mono(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: skyColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+
+          // Row 2: Distance · Ascent · Naismith + Daylight + optional Headtorch Risk
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '${TrailUnits.formatMiles(stage.distanceKm)} · ${TrailUnits.formatAscentM(stage.ascentM)} · Naismith ${TrailTripPlannerEngine.formatMovingTime(stage.naismithHours)}',
+                style: TrailTypography.mono(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: TrailColors.ukmoCyan,
+                ),
+              ),
+              Text(
+                '${stage.sunriseLabel}–${stage.sunsetLabel}',
+                style: TrailTypography.mono(
+                  fontSize: 10.5,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              if (stage.hasHeadtorchRisk)
+                Container(
+                  key: ValueKey('headtorch_risk_${stage.dayNumber}'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: TrailColors.amberWarn.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: TrailColors.amberWarn.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Text(
+                    'Headtorch Risk',
+                    style: TrailTypography.mono(
+                      fontSize: 9.5,
+                      color: TrailColors.amberWarn,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 7),
+
+          // Row 3: 3 tight pills (Underfoot, Wind, 02:00 AM Camp Temp)
+          Wrap(
+            spacing: 6,
+            runSpacing: 5,
+            children: [
+              _PillTag(
+                icon: Icons.hiking_rounded,
+                text: stage.underfootState.label,
+                color: ufColor,
+              ),
+              _PillTag(
+                icon: Icons.air_rounded,
+                text:
+                    'Gusts ${stage.dayMaxGustMph.round()} mph ${stage.windCompass}',
+                color: stage.dayMaxGustMph >= 35
+                    ? TrailColors.amberWarn
+                    : colors.onSurface,
+              ),
+              _PillTag(
+                icon: Icons.nightlight_round,
+                text: '02:00: ${stage.camp02TempC.toStringAsFixed(1)}°C',
+                color: stage.camp02TempC <= 1.0
+                    ? TrailColors.freezingIceBlue
+                    : colors.onSurfaceVariant,
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+
+          // Row 4: End-of-Day Stop Logistics + Stay Toggle + Map -> chip
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 5,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    InkWell(
+                      onTap: onCycleStay,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: TrailColors.emerald.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: TrailColors.emerald.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Text(
+                          stage.stayType.label,
+                          style: TrailTypography.mono(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: TrailColors.emerald,
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final poi in stage.endStopPois)
+                      for (final tag in poi.tags.take(3))
+                        Text(
+                          tag,
+                          style: TrailTypography.mono(
+                            fontSize: 10,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                    if (stage.endStopPois.any((p) => p.bookAhead))
+                      Text(
+                        'Book Ahead',
+                        style: TrailTypography.mono(
+                          fontSize: 10,
+                          color: TrailColors.amberWarn,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              InkWell(
+                onTap: onOpenMap,
+                borderRadius: BorderRadius.circular(5),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: TrailColors.ukmoCyan.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(
+                      color: TrailColors.ukmoCyan.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Text(
+                    'Map →',
+                    style: TrailTypography.mono(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: TrailColors.ukmoCyan,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
-class _InlineDropdownBox<T> extends StatelessWidget {
-  const _InlineDropdownBox({
+class _PillTag extends StatelessWidget {
+  const _PillTag({
+    required this.icon,
+    required this.text,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: color.withValues(alpha: 0.36)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: color),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: TrailTypography.mono(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactDropdown<T> extends StatelessWidget {
+  const _CompactDropdown({
     super.key,
     required this.label,
     required this.value,
@@ -322,8 +605,8 @@ class _InlineDropdownBox<T> extends StatelessWidget {
         value: value,
         isDense: true,
         isExpanded: expand,
-        style: AppTheme.telemetryStyle(
-          fontSize: 12.5,
+        style: TrailTypography.mono(
+          fontSize: 12,
           fontWeight: FontWeight.w800,
           color: colors.onSurface,
         ),
@@ -332,10 +615,10 @@ class _InlineDropdownBox<T> extends StatelessWidget {
       ),
     );
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: TrailColors.bg(context),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(7),
         border: Border.all(color: border),
       ),
       child: Row(
@@ -343,10 +626,9 @@ class _InlineDropdownBox<T> extends StatelessWidget {
         children: [
           Text(
             label,
-            style: AppTheme.telemetryStyle(
-              fontSize: 9.5,
+            style: TrailTypography.mono(
+              fontSize: 9,
               fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
               color: colors.onSurfaceVariant,
             ),
           ),
@@ -358,395 +640,8 @@ class _InlineDropdownBox<T> extends StatelessWidget {
   }
 }
 
-class _StageCard extends StatelessWidget {
-  const _StageCard({
-    required this.route,
-    required this.plan,
-    required this.stage,
-    required this.isDark,
-    required this.colors,
-    required this.border,
-    required this.onSelectStop,
-    required this.onCycleStayType,
-    required this.onToggleHighVariant,
-  });
-
-  final TrailRoute route;
-  final TrailTripPlan plan;
-  final TrailPlannedStage stage;
-  final bool isDark;
-  final ColorScheme colors;
-  final Color border;
-  final ValueChanged<TrailStop> onSelectStop;
-  final VoidCallback onCycleStayType;
-  final VoidCallback onToggleHighVariant;
-
-  @override
-  Widget build(BuildContext context) {
-    final candidateStops = [
-      ...route.stops.where((s) => s.km > stage.startStop.km + 0.3),
-      if (stage.endStop.isCustomPin &&
-          !route.stops.any((s) => s.id == stage.endStop.id))
-        stage.endStop,
-    ];
-    final pinSentinel = TrailStop(
-      id: '__custom_pin__',
-      name: 'Pin on map / mi…',
-      km: stage.endStop.km,
-      eleM: stage.endStop.eleM,
-      lat: stage.endStop.lat,
-      lon: stage.endStop.lon,
-      defaultStayType: TrailStayType.wild,
-      isCustomPin: true,
-    );
-
-    final stay = stage.overnight.stayType;
-    final stayColor = switch (stay) {
-      TrailStayType.wild => TrailColors.gfsGreen,
-      TrailStayType.site => TrailColors.ukmoCyan,
-      TrailStayType.roof => TrailColors.ecmwfPurple,
-    };
-
-    return AtmosphericGlassCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Day N · Start → [ Destination ▾ ] + 1-tap Wild | Site | Roof pill
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Day ${stage.dayNumber} · ${stage.startStop.name} →',
-                      style: AppTheme.displayStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 210),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: TrailColors.bg(context),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: border),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: stage.endStop.id,
-                            isDense: true,
-                            isExpanded: true,
-                            style: AppTheme.telemetryStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: TrailColors.ukmoCyan,
-                            ),
-                            items: [
-                              for (final s in candidateStops)
-                                DropdownMenuItem<String>(
-                                  value: s.id,
-                                  child: Text(
-                                    '${s.name} (${TrailUnits.formatMiles(s.km)})',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              DropdownMenuItem<String>(
-                                value: pinSentinel.id,
-                                child: Text(
-                                  pinSentinel.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          onChanged: (selectedId) {
-                            if (selectedId == null) return;
-                            if (selectedId == pinSentinel.id) {
-                              onSelectStop(pinSentinel);
-                            } else {
-                              final match = candidateStops.firstWhere(
-                                (s) => s.id == selectedId,
-                                orElse: () => stage.endStop,
-                              );
-                              onSelectStop(match);
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              InkWell(
-                key: ValueKey('stage_stay_pill_${stage.dayNumber}'),
-                borderRadius: BorderRadius.circular(6),
-                onTap: onCycleStayType,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: stayColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: stayColor.withValues(alpha: 0.55),
-                    ),
-                  ),
-                  child: Text(
-                    stay.label,
-                    style: AppTheme.telemetryStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: stayColor,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 8),
-
-          // Stage stats: mi, +m, Naismith time, Temp, Gusts
-          Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            children: [
-              _StageChip(
-                text: TrailUnits.formatMiles(stage.distanceKm),
-                color: TrailColors.ukmoCyan,
-              ),
-              _StageChip(
-                text: TrailUnits.formatAscentM(stage.ascentM),
-                color: colors.onSurface,
-              ),
-              _StageChip(
-                text:
-                    'Naismith ${TrailTripPlannerEngine.formatMovingTime(stage.naismithHours)}',
-                color: colors.onSurface,
-              ),
-              _StageChip(
-                text:
-                    '${TrailUnits.formatTempC(stage.dayTempC)} · Gusts ${TrailUnits.formatWindMph(stage.dayMaxGustMph)}',
-                color: stage.dayMaxGustMph >= 35.0
-                    ? TrailColors.amberWarn
-                    : colors.onSurfaceVariant,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 8),
-
-          // Daylight Window + Headtorch Risk check
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                'Daylight: ${stage.sunriseLabel}–${stage.sunsetLabel} (Twilight ${stage.twilightLabel})',
-                style: AppTheme.telemetryStyle(
-                  fontSize: 11,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              if (stage.hasHeadtorchRisk)
-                Container(
-                  key: ValueKey('headtorch_risk_${stage.dayNumber}'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: TrailColors.amberWarn.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(
-                      color: TrailColors.amberWarn.withValues(alpha: 0.55),
-                    ),
-                  ),
-                  child: Text(
-                    'Headtorch Risk',
-                    style: AppTheme.telemetryStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: TrailColors.amberWarn,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-
-          // Optional High Route | Low Route variant toggle (e.g. Great Glen Way)
-          if (stage.supportsHighVariant && route.variant != null) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ChoiceChip(
-                  label: Text(
-                    stage.usingHighVariant
-                        ? route.variant!.highLabel
-                        : route.variant!.lowLabel,
-                  ),
-                  selected: stage.usingHighVariant,
-                  onSelected: (_) => onToggleHighVariant(),
-                ),
-                if (stage.highVariantNudge != null)
-                  Text(
-                    stage.highVariantNudge!,
-                    style: AppTheme.bodyStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: TrailColors.amberWarn,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-
-          const SizedBox(height: 10),
-
-          // 3-model rain spread + leg-pinned Windy button
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TrailModelRainBars(
-                  ukmoRainMm: stage.ukmoRainMm,
-                  ecmwfRainMm: stage.ecmwfRainMm,
-                  gfsRainMm: stage.gfsRainMm,
-                  dayOffset: (plan.startDayOffset + stage.dayNumber - 1)
-                      .clamp(0, 6),
-                  compact: true,
-                ),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                onPressed: () {
-                  final url =
-                      'https://www.windy.com/${stage.midLat.toStringAsFixed(3)}/${stage.midLon.toStringAsFixed(3)}?wind,${stage.midLat.toStringAsFixed(3)},${stage.midLon.toStringAsFixed(3)},10';
-                  ExternalLauncher.openUrl(context, url);
-                },
-                icon: const Icon(Icons.air_rounded, size: 15),
-                label: const Text('Windy'),
-              ),
-            ],
-          ),
-
-          const Divider(height: 18),
-
-          // Overnight Briefing (`Wild` / `Site` vs `Roof`)
-          if (stage.overnight.isRoofedReset)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: TrailColors.ecmwfPurple.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: TrailColors.ecmwfPurple.withValues(alpha: 0.45),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.hotel_outlined,
-                    size: 16,
-                    color: TrailColors.ecmwfPurple,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Roofed Reset · Drying / Shower at ${stage.overnight.stopName}',
-                      style: AppTheme.telemetryStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: TrailColors.ecmwfPurple,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              children: [
-                _StageChip(
-                  text:
-                      '02:00 AM ${TrailUnits.formatTempC(stage.overnight.camp02TempC)} (Feels ${TrailUnits.formatTempC(stage.overnight.camp02FeelsLikeC)})',
-                  color: colors.onSurface,
-                ),
-                _StageChip(
-                  text:
-                      'Pitch Gusts ${TrailUnits.formatWindMph(stage.overnight.pitchGustMph)}',
-                  color: stage.overnight.pitchGustMph >= 30.0
-                      ? TrailColors.amberWarn
-                      : colors.onSurfaceVariant,
-                ),
-                _StageChip(
-                  text: 'Shelter: ${stage.overnight.shelterRating}',
-                  color: colors.onSurfaceVariant,
-                ),
-                _StageChip(
-                  text: 'Ground: ${stage.overnight.bogFactor.label}',
-                  color: TrailColors.forBogFactor(
-                    stage.overnight.bogFactor,
-                    isDark: isDark,
-                  ),
-                ),
-                if (stage.overnight.midgeRisk != null)
-                  _StageChip(
-                    text: 'Midges: ${stage.overnight.midgeRisk!.label}',
-                    color: TrailColors.forMidgeRisk(
-                      stage.overnight.midgeRisk!,
-                      isDark: isDark,
-                    ),
-                  ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StageChip extends StatelessWidget {
-  const _StageChip({required this.text, required this.color});
-
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: AppTheme.telemetryStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-        color: color,
-      ),
-    );
-  }
-}
-
-class _TravelLogisticsCard extends StatelessWidget {
-  const _TravelLogisticsCard({
+class _CompactLogisticsCard extends StatelessWidget {
+  const _CompactLogisticsCard({
     required this.appState,
     required this.route,
   });
@@ -772,76 +667,49 @@ class _TravelLogisticsCard extends StatelessWidget {
         : null;
 
     return AtmosphericGlassCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.directions_car_outlined,
-                size: 18,
-                color: TrailColors.ukmoCyan,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Start & Finish Travel Logistics',
-                  style: AppTheme.displayStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => showPostcodePickerSheet(context, appState),
-                child: Text(
-                  origin != null ? origin.postcode : 'Set Postcode',
-                ),
-              ),
-            ],
+          Text(
+            'TRAILHEAD & RETURN LOGISTICS',
+            style: TrailTypography.mono(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              color: TrailColors.ukmoCyan,
+            ),
           ),
           const SizedBox(height: 6),
           _EndpointRow(
             title: 'Start: ${route.startPoint.name}',
-            hub: route.startPoint.nearestHub,
-            driveText: startDrive != null
-                ? '${startDrive.distanceMiles} mi · ~${startDrive.etaLabel}'
-                : 'Set postcode for drive ETA',
+            subtitle: startDrive != null
+                ? '${route.startPoint.nearestHub} · ${startDrive.distanceMiles} mi (~${startDrive.etaLabel})'
+                : route.startPoint.nearestHub,
             onDirections: () => ExternalLauncher.openGoogleMapsNavigation(
               context,
               route.startPoint.lat,
               route.startPoint.lon,
             ),
           ),
-          const Divider(height: 16),
+          const Divider(height: 14),
           _EndpointRow(
             title: 'Finish: ${route.endPoint.name}',
-            hub: route.endPoint.nearestHub,
-            driveText: endDrive != null
-                ? '${endDrive.distanceMiles} mi · ~${endDrive.etaLabel}'
-                : 'Set postcode for drive ETA',
+            subtitle: endDrive != null
+                ? '${route.endPoint.nearestHub} · ${endDrive.distanceMiles} mi (~${endDrive.etaLabel})'
+                : route.endPoint.nearestHub,
             onDirections: () => ExternalLauncher.openGoogleMapsNavigation(
               context,
               route.endPoint.lat,
               route.endPoint.lon,
             ),
           ),
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: TrailColors.bg(context),
-              borderRadius: BorderRadius.circular(7),
-              border: Border.all(color: TrailColors.border(context)),
-            ),
-            child: Text(
-              route.startPoint.publicTransportReturnNote,
-              style: AppTheme.bodyStyle(
-                fontSize: 12,
-                color: colors.onSurfaceVariant,
-              ),
+          const SizedBox(height: 8),
+          Text(
+            route.startPoint.publicTransportReturnNote,
+            style: TrailTypography.label(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -853,19 +721,16 @@ class _TravelLogisticsCard extends StatelessWidget {
 class _EndpointRow extends StatelessWidget {
   const _EndpointRow({
     required this.title,
-    required this.hub,
-    required this.driveText,
+    required this.subtitle,
     required this.onDirections,
   });
 
   final String title;
-  final String hub;
-  final String driveText;
+  final String subtitle;
   final VoidCallback onDirections;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
@@ -874,26 +739,28 @@ class _EndpointRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: AppTheme.displayStyle(
-                  fontSize: 13.5,
+                style: TrailTypography.label(
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               Text(
-                '$hub · $driveText',
-                style: AppTheme.telemetryStyle(
-                  fontSize: 11.5,
-                  color: colors.onSurfaceVariant,
+                subtitle,
+                style: TrailTypography.mono(
+                  fontSize: 10.5,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 8),
-        OutlinedButton.icon(
+        OutlinedButton(
           onPressed: onDirections,
-          icon: const Icon(Icons.directions_outlined, size: 15),
-          label: const Text('Maps'),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            minimumSize: const Size(0, 30),
+          ),
+          child: const Text('Maps ↗'),
         ),
       ],
     );

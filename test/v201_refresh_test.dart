@@ -252,12 +252,18 @@ void main() {
       expect(find.text('48h Timelapse'), findsOneWidget);
       expect(find.text('Yesterday vs. Today'), findsNothing);
 
-      // After-dark Last Daylight pill appears & toggles to Back to Live
-      final pill = find.byKey(ValueKey('last_daylight_pill_${cam.title}'));
-      expect(pill, findsOneWidget);
-      await tester.tap(pill);
+      // After-dark defaults to Last Daylight with a "Show Live (Dark)" toggle
+      final showLiveDark =
+          find.byKey(ValueKey('show_live_dark_pill_${cam.title}'));
+      expect(showLiveDark, findsOneWidget);
+      await tester.tap(showLiveDark);
       await tester.pump();
-      expect(find.text('Back to Live'), findsOneWidget);
+      final backToDaylight =
+          find.byKey(ValueKey('last_daylight_pill_${cam.title}'));
+      expect(backToDaylight, findsOneWidget);
+      await tester.tap(backToDaylight);
+      await tester.pump();
+      expect(showLiveDark, findsOneWidget);
 
       // Switch to 48h Timelapse -> shows Slider & Play button + BoxFit.contain over abyssBg
       await tester.tap(find.text('48h Timelapse'));

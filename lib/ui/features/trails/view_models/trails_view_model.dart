@@ -10,7 +10,8 @@ import '../../../../domain/use_cases/gpx_parser.dart';
 import '../../../../domain/use_cases/trail_trip_planner_engine.dart';
 import '../../../../domain/use_cases/trail_weather_analytics.dart';
 
-/// Isolated reactive state for Trails Mode (Beta), keeping Snow Mode 100% untouched.
+/// Isolated reactive state for Trails Mode, serving as the single source of
+/// truth across `Trails`, `Map & POIs`, and `Mission Plan`.
 class TrailsViewModel extends ChangeNotifier {
   TrailsViewModel({
     required this.preferencesService,
@@ -24,15 +25,15 @@ class TrailsViewModel extends ChangeNotifier {
   final TrailWeatherService _weatherService;
 
   TrailCategory _filterCategory = TrailCategory.thruHike;
-  TrailModelSource _selectedModel = TrailModelSource.consensus;
   List<TrailRoute> _customRoutes = const [];
   final Map<String, List<TrailTrackPoint>> _tracksByTrailId = {};
   final Map<String, TrailForecastBriefing> _briefingsByTrailId = {};
   final Map<String, TrailTripPlan> _plansByTrailId = {};
 
-  String _activePlannerTrailId = 'west_highland_way';
-  String? _activeSosTrailName;
-  TrailTrackPoint? _activeSosTrailPoint;
+  String _activeTrailId = 'west_highland_way';
+  String? _focusedPoiId;
+  double _scrubFraction = 0.28;
+  bool _postcodeNudgeDismissed = false;
 
   bool _isLoadingOverview = false;
   final Set<String> _loadingDetailIds = {};
@@ -40,13 +41,13 @@ class TrailsViewModel extends ChangeNotifier {
   bool _initialized = false;
 
   TrailCategory get filterCategory => _filterCategory;
-  TrailModelSource get selectedModel => _selectedModel;
   bool get isLoadingOverview => _isLoadingOverview;
   bool isLoadingDetail(String trailId) => _loadingDetailIds.contains(trailId);
   String? get errorMessage => _errorMessage;
-  String get activePlannerTrailId => _activePlannerTrailId;
-  String? get activeSosTrailName => _activeSosTrailName;
-  TrailTrackPoint? get activeSosTrailPoint => _activeSosTrailPoint;
+  String get activeTrailId => _activeTrailId;
+  String? get focusedPoiId => _focusedPoiId;
+  double get scrubFraction => _scrubFraction;
+  bool get postcodeNudgeDismissed => _postcodeNudgeDismissed;
 
   List<TrailRoute> get allRoutes => [
         ..._customRoutes,
@@ -70,6 +71,9 @@ class TrailsViewModel extends ChangeNotifier {
     }
   }
 
+  TrailRoute get activeRoute =>
+      routeById(_activeTrailId) ?? TrailsCatalog.bundledRoutes.first;
+
   TrailRoute? routeById(String id) =>
       TrailsCatalog.findById(id, customRoutes: _customRoutes);
 
@@ -83,8 +87,17 @@ class TrailsViewModel extends ChangeNotifier {
   TrailForecastBriefing? briefingFor(String trailId) =>
       _briefingsByTrailId[trailId];
 
+  /// Single source of truth route summary shared across all 3 tabs.
+  TrailRouteSummary summaryFor(String trailId, {bool useHighVariant = false}) {
+    final route = routeById(trailId) ?? TrailsCatalog.bundledRoutes.first;
+    return TrailWeatherAnalytics.computeRouteSummary(
+      route: route,
+      points: trackFor(trailId, useHighVariant: useHighVariant),
+      briefing: _briefingsByTrailId[trailId],
+    );
+  }
+
   void _loadPersistedState() {
-    // 1. Custom GPX routes
     final gpxRaw = preferencesService.getImportedGpxRoutesJson();
     if (gpxRaw != null && gpxRaw.isNotEmpty) {
       try {
@@ -99,7 +112,6 @@ class TrailsViewModel extends ChangeNotifier {
       } catch (_) {}
     }
 
-    // 2. Persisted trip plans
     final plansRaw = preferencesService.getTrailPlansJson();
     if (plansRaw != null && plansRaw.isNotEmpty) {
       try {
@@ -118,7 +130,6 @@ class TrailsViewModel extends ChangeNotifier {
       } catch (_) {}
     }
 
-    // 3. Cached compact briefings (for instant offline load)
     for (final route in allRoutes) {
       final cached = _weatherService.loadCachedBriefing(route.id);
       if (cached != null) {
@@ -130,7 +141,6 @@ class TrailsViewModel extends ChangeNotifier {
   Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
-    // Pre-load tracks for bundled routes quickly from asset bundle
     await Future.wait(
       allRoutes.map((r) => ensureTrackLoaded(r)),
     );
@@ -175,7 +185,6 @@ class TrailsViewModel extends ChangeNotifier {
     try {
       final fetched = await _weatherService.fetchOverviewBatch(routes);
       for (final entry in fetched.entries) {
-        // Keep full 9-anchor briefing if already cached & fresh unless forced
         final existing = _briefingsByTrailId[entry.key];
         if (forceRefresh || existing == null || existing.isOverviewOnly) {
           _briefingsByTrailId[entry.key] = entry.value;
@@ -223,40 +232,46 @@ class TrailsViewModel extends ChangeNotifier {
     }
   }
 
-  Future<bool> saveRouteOffline(String trailId) async {
-    final route = routeById(trailId);
-    if (route == null) return false;
-    final pts = await ensureTrackLoaded(route);
-    try {
-      final briefing = await _weatherService.fetchRouteBriefing(route, pts);
-      _briefingsByTrailId[trailId] = briefing;
-      notifyListeners();
-      return true;
-    } catch (_) {
-      final existing = _briefingsByTrailId[trailId];
-      if (existing != null) {
-        await _weatherService.saveCachedBriefing(existing);
-        return true;
-      }
-      return false;
-    }
-  }
-
   void setFilterCategory(TrailCategory category) {
     if (_filterCategory == category) return;
     _filterCategory = category;
     notifyListeners();
   }
 
-  void setSelectedModel(TrailModelSource model) {
-    if (_selectedModel == model) return;
-    _selectedModel = model;
+  void selectActiveTrail(
+    String trailId, {
+    String? focusPoiId,
+    double? scrubKm,
+  }) {
+    final route = routeById(trailId);
+    if (route == null) return;
+    final changed = _activeTrailId != trailId;
+    _activeTrailId = trailId;
+    _focusedPoiId = focusPoiId;
+    if (scrubKm != null && route.distanceKm > 0) {
+      _scrubFraction = (scrubKm / route.distanceKm).clamp(0.0, 1.0);
+    } else if (changed) {
+      _scrubFraction = 0.28;
+    }
+    notifyListeners();
+    loadRouteDetail(trailId, forceRefresh: false);
+  }
+
+  void setFocusedPoi(String? poiId) {
+    _focusedPoiId = poiId;
     notifyListeners();
   }
 
-  void updateActiveSosPoint(String trailName, TrailTrackPoint point) {
-    _activeSosTrailName = trailName;
-    _activeSosTrailPoint = point;
+  void setScrubFraction(double fraction) {
+    final clamped = fraction.clamp(0.0, 1.0);
+    if ((_scrubFraction - clamped).abs() < 0.002) return;
+    _scrubFraction = clamped;
+    notifyListeners();
+  }
+
+  void dismissPostcodeNudge() {
+    _postcodeNudgeDismissed = true;
+    notifyListeners();
   }
 
   /// Imports a GPX XML string, persists it locally, and switches to `My GPX`.
@@ -269,7 +284,6 @@ class TrailsViewModel extends ChangeNotifier {
     _filterCategory = TrailCategory.customGpx;
     await _persistCustomRoutes();
     notifyListeners();
-    // Best-effort weather fetch for the newly imported route
     loadRouteDetail(route.id, forceRefresh: true);
     return route;
   }
@@ -279,8 +293,8 @@ class TrailsViewModel extends ChangeNotifier {
     _tracksByTrailId.remove(trailId);
     _briefingsByTrailId.remove(trailId);
     _plansByTrailId.remove(trailId);
-    if (_activePlannerTrailId == trailId) {
-      _activePlannerTrailId = 'west_highland_way';
+    if (_activeTrailId == trailId) {
+      _activeTrailId = 'west_highland_way';
     }
     await _persistCustomRoutes();
     await _persistPlans();
@@ -288,18 +302,12 @@ class TrailsViewModel extends ChangeNotifier {
   }
 
   Future<void> _persistCustomRoutes() async {
-    final encoded = jsonEncode(_customRoutes.map((r) => r.toCustomJson()).toList());
+    final encoded =
+        jsonEncode(_customRoutes.map((r) => r.toCustomJson()).toList());
     await preferencesService.saveImportedGpxRoutesJson(encoded);
   }
 
-  // --- Trip Planner State ---
-
-  void selectPlannerTrail(String trailId) {
-    if (routeById(trailId) == null) return;
-    _activePlannerTrailId = trailId;
-    notifyListeners();
-    loadRouteDetail(trailId, forceRefresh: false);
-  }
+  // --- Mission Plan State ---
 
   TrailTripPlan planFor(String trailId) {
     final existing = _plansByTrailId[trailId];
@@ -317,6 +325,22 @@ class TrailsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> changePlanPace(String trailId, TrailPace pace) async {
+    final route = routeById(trailId);
+    if (route == null) return;
+    final current = planFor(trailId);
+    final days = TrailTripPlannerEngine.recommendedDaysForPace(route, pace);
+    final updated = TrailTripPlannerEngine.buildDefaultPlan(
+      route,
+      days: days,
+      startDayOffset: current.startDayOffset,
+      pace: pace,
+    ).copyWith(useHighVariant: current.useHighVariant);
+    _plansByTrailId[trailId] = updated;
+    await _persistPlans();
+    notifyListeners();
+  }
+
   Future<void> changePlanDays(String trailId, int days) async {
     final route = routeById(trailId);
     if (route == null) return;
@@ -325,6 +349,7 @@ class TrailsViewModel extends ChangeNotifier {
       route,
       days: days,
       startDayOffset: current.startDayOffset,
+      pace: current.pace,
     ).copyWith(useHighVariant: current.useHighVariant);
     _plansByTrailId[trailId] = updated;
     await _persistPlans();
@@ -392,14 +417,5 @@ class TrailsViewModel extends ChangeNotifier {
       for (final e in _plansByTrailId.entries) e.key: e.value.toJson(),
     });
     await preferencesService.saveTrailPlansJson(encoded);
-  }
-
-  TrailVerdict verdictFor(String trailId) {
-    final route = routeById(trailId);
-    if (route == null) return TrailVerdict.breezyShowery;
-    return TrailWeatherAnalytics.evaluateRouteVerdict(
-      route: route,
-      briefing: _briefingsByTrailId[trailId],
-    );
   }
 }

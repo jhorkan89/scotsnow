@@ -11,13 +11,14 @@ import '../ui/features/hills/views/hills_screen.dart';
 import '../ui/features/onboarding/views/postcode_onboarding_screen.dart';
 import '../ui/features/snow_tracker/views/snow_tracker_screen.dart';
 import '../ui/features/trails/view_models/trails_view_model.dart';
-import '../ui/features/trails/views/route_forecast_screen.dart';
-import '../ui/features/trails/views/trail_detail_screen.dart';
+import '../ui/features/trails/views/trail_map_pois_screen.dart';
 import '../ui/features/trails/views/trail_trip_planner_screen.dart';
 import '../ui/features/trails/views/trails_screen.dart';
 import '../ui/features/trip_planner/views/trip_planner_screen.dart';
 
 /// Declarative GoRouter configuration with a 3-tab persistent navigation shell.
+/// Users land straight in the app without a blocking postcode prompt on launch;
+/// `/onboarding` is only entered via explicit QA First-Time Setup testing.
 GoRouter createAppRouter({
   required AppStateViewModel appState,
   TrailsViewModel? trailsViewModel,
@@ -25,16 +26,16 @@ GoRouter createAppRouter({
   final effectiveTrailsVm = trailsViewModel ??
       TrailsViewModel(preferencesService: appState.preferencesService);
   return GoRouter(
-    initialLocation: appState.shouldShowOnboarding ? '/onboarding' : '/hills',
+    initialLocation: appState.isTrailsMode ? '/trails' : '/hills',
     refreshListenable: appState,
     redirect: (context, state) {
-      final needsOnboarding = appState.shouldShowOnboarding;
+      final qaOnboarding = appState.qaForceFirstTimeSetup;
       final atOnboarding = state.matchedLocation == '/onboarding';
-      if (needsOnboarding && !atOnboarding) {
+      if (qaOnboarding && !atOnboarding) {
         return '/onboarding';
       }
-      if (!needsOnboarding && atOnboarding) {
-        return '/hills';
+      if (!qaOnboarding && atOnboarding) {
+        return appState.isTrailsMode ? '/trails' : '/hills';
       }
       return null;
     },
@@ -78,12 +79,36 @@ GoRouter createAppRouter({
         },
       ),
       GoRoute(
-        path: '/trails/:id',
-        builder: (context, state) => TrailDetailScreen(
-          trailId: state.pathParameters['id']!,
-          appState: appState,
+        path: '/trails',
+        builder: (context, state) => _ScotSnowShell(
+          viewModel: appState,
           trailsViewModel: effectiveTrailsVm,
+          initialTab: 0,
         ),
+      ),
+      GoRoute(
+        path: '/trails/plan',
+        builder: (context, state) => _ScotSnowShell(
+          viewModel: appState,
+          trailsViewModel: effectiveTrailsVm,
+          initialTab: 2,
+        ),
+      ),
+      GoRoute(
+        path: '/trails/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          if (effectiveTrailsVm.activeTrailId != id) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              effectiveTrailsVm.selectActiveTrail(id);
+            });
+          }
+          return _ScotSnowShell(
+            viewModel: appState,
+            trailsViewModel: effectiveTrailsVm,
+            initialTab: 1,
+          );
+        },
       ),
       GoRoute(
         path: '/about',
@@ -146,23 +171,33 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
       selectedIcon: Icons.hiking_rounded,
     ),
     _DockTabSpec(
-      label: 'Route Forecast',
-      icon: Icons.cloud_outlined,
-      selectedIcon: Icons.cloud_rounded,
-    ),
-    _DockTabSpec(
-      label: 'Trip Planner',
+      label: 'Map & POIs',
       icon: Icons.map_outlined,
       selectedIcon: Icons.map_rounded,
+    ),
+    _DockTabSpec(
+      label: 'Mission Plan',
+      icon: Icons.event_note_outlined,
+      selectedIcon: Icons.event_note_rounded,
     ),
   ];
 
   late final PageController _pageController;
   late int _currentIndex;
   int _programmaticJumpToken = 0;
-  bool _isSnowMapOpen = false;
+  bool _isMapOpen = false;
 
-  static String _routeForTab(int index) {
+  String _routeForTab(int index, bool isTrailsMode) {
+    if (isTrailsMode) {
+      switch (index) {
+        case 1:
+          return '/trails/${widget.trailsViewModel.activeTrailId}';
+        case 2:
+          return '/trails/plan';
+        default:
+          return '/trails';
+      }
+    }
     switch (index) {
       case 1:
         return '/hills?tab=1';
@@ -176,7 +211,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
   void _syncRouteForTab(int index) {
     final router = GoRouter.maybeOf(context);
     if (router == null) return;
-    final target = _routeForTab(index);
+    final target = _routeForTab(index, widget.viewModel.isTrailsMode);
     final current = router.routeInformationProvider.value.uri.toString();
     if (current != target) {
       router.go(target);
@@ -197,7 +232,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
         widget.initialTab != _currentIndex) {
       _currentIndex = widget.initialTab;
       if (_currentIndex != 1) {
-        _isSnowMapOpen = false;
+        _isMapOpen = false;
       }
       if (_pageController.hasClients) {
         final token = ++_programmaticJumpToken;
@@ -221,7 +256,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
       setState(() {
         _currentIndex = index;
         if (index != 1) {
-          _isSnowMapOpen = false;
+          _isMapOpen = false;
         }
       });
       HapticFeedback.selectionClick();
@@ -236,7 +271,7 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
     setState(() {
       _currentIndex = index;
       if (index != 1) {
-        _isSnowMapOpen = false;
+        _isMapOpen = false;
       }
     });
     _syncRouteForTab(index);
@@ -268,7 +303,8 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
           widget.trailsViewModel.initialize();
         }
         final activeTabs = isTrailsMode ? _trailsTabs : _tabs;
-        final lockHorizontalSwipe = _currentIndex == 1 && _isSnowMapOpen;
+        final lockHorizontalSwipe =
+            _currentIndex == 1 && (_isMapOpen || isTrailsMode);
         return Scaffold(
           extendBody: false,
           body: Column(
@@ -298,15 +334,15 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
                             ),
                             _KeepAlivePage(
                               key: const ValueKey('trails_tab_1'),
-                              child: RouteForecastScreen(
+                              child: TrailMapPoisScreen(
                                 appState: widget.viewModel,
                                 trailsViewModel: widget.trailsViewModel,
                                 isActiveTab: _currentIndex == 1,
                                 onMapModeChanged: (isMapOpen) {
                                   final effective =
                                       _currentIndex == 1 && isMapOpen;
-                                  if (_isSnowMapOpen != effective) {
-                                    setState(() => _isSnowMapOpen = effective);
+                                  if (_isMapOpen != effective) {
+                                    setState(() => _isMapOpen = effective);
                                   }
                                 },
                               ),
@@ -332,8 +368,8 @@ class _ScotSnowShellState extends State<_ScotSnowShell> {
                                 onMapModeChanged: (isMapOpen) {
                                   final effective =
                                       _currentIndex == 1 && isMapOpen;
-                                  if (_isSnowMapOpen != effective) {
-                                    setState(() => _isSnowMapOpen = effective);
+                                  if (_isMapOpen != effective) {
+                                    setState(() => _isMapOpen = effective);
                                   }
                                 },
                               ),

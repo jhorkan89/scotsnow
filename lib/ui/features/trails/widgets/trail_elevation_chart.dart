@@ -6,13 +6,15 @@ import '../../../../domain/models/trail_models.dart';
 import '../../../core/theme/app_theme.dart';
 import 'trail_theme.dart';
 
-/// Scrubbable Elevation Profile with dashed Cloud Base / Clag ceiling
-/// (translucent cloud fill above it) and icy-blue dashed 0°C Freezing Level
-/// when freezing level drops within 300m of the route's high point.
+/// Smooth scrubbable Elevation Profile coloured along the track by Underfoot State,
+/// with Y-axis elevation ticks, horizontal gridlines, vertical stage dividers,
+/// and conditional dashed `Clag` / `0°C` lines when near/below the route high point.
 class TrailElevationChart extends StatelessWidget {
   const TrailElevationChart({
     super.key,
     required this.points,
+    required this.pointUnderfoot,
+    required this.stageDistanceKms,
     required this.scrubFraction,
     required this.onScrubChanged,
     required this.clagAltitudeM,
@@ -21,6 +23,8 @@ class TrailElevationChart extends StatelessWidget {
   });
 
   final List<TrailTrackPoint> points;
+  final List<UnderfootState> pointUnderfoot;
+  final List<double> stageDistanceKms;
   final double scrubFraction;
   final ValueChanged<double> onScrubChanged;
   final double clagAltitudeM;
@@ -36,13 +40,14 @@ class TrailElevationChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final border = TrailColors.border(context);
-    final showFreezingLine = freezingLevelM <= (highPointM + 300.0);
+    final showClag = clagAltitudeM <= (highPointM + 180.0);
+    final showFreezing = freezingLevelM <= (highPointM + 200.0);
 
     return Container(
       key: const ValueKey('trail_elevation_chart'),
-      height: 138,
+      height: 146,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0A1118) : AppTheme.glacialSurfaceHigh,
+        color: isDark ? TrailColors.abyssBg : AppTheme.glacialSurfaceHigh,
         borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: border, width: 1),
       ),
@@ -63,44 +68,47 @@ class TrailElevationChart extends StatelessWidget {
                   child: CustomPaint(
                     painter: _ElevationChartPainter(
                       points: points,
+                      pointUnderfoot: pointUnderfoot,
+                      stageDistanceKms: stageDistanceKms,
                       scrubFraction: scrubFraction,
-                      clagAltitudeM: clagAltitudeM,
-                      freezingLevelM: showFreezingLine ? freezingLevelM : null,
+                      clagAltitudeM: showClag ? clagAltitudeM : null,
+                      freezingLevelM: showFreezing ? freezingLevelM : null,
                       isDark: isDark,
                     ),
                   ),
                 ),
-                Positioned(
-                  top: 6,
-                  left: 10,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      _LegendPill(
-                        label: 'Clag ${clagAltitudeM.round()}m',
-                        color: TrailColors.amberWarn,
-                      ),
-                      if (showFreezingLine)
-                        _LegendPill(
-                          label: '0°C ${freezingLevelM.round()}m',
-                          color: TrailColors.freezingIceBlue,
-                        ),
-                    ],
+                if (showClag || showFreezing)
+                  Positioned(
+                    top: 6,
+                    right: 8,
+                    child: Wrap(
+                      spacing: 6,
+                      children: [
+                        if (showClag)
+                          _LegendPill(
+                            label: 'Clag ${clagAltitudeM.round()}m',
+                            color: TrailColors.amberWarn,
+                          ),
+                        if (showFreezing)
+                          _LegendPill(
+                            label: '0°C ${freezingLevelM.round()}m',
+                            color: TrailColors.freezingIceBlue,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
                 Positioned(
-                  bottom: 5,
+                  bottom: 4,
                   right: 8,
                   child: Text(
-                    'Drag to scrub',
-                    style: AppTheme.telemetryStyle(
+                    'Scrub track',
+                    style: TrailTypography.mono(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context)
                           .colorScheme
                           .onSurfaceVariant
-                          .withValues(alpha: 0.75),
+                          .withValues(alpha: 0.72),
                     ),
                   ),
                 ),
@@ -124,13 +132,13 @@ class _LegendPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: TrailColors.abyssBg.withValues(alpha: 0.78),
+        color: TrailColors.abyssBg.withValues(alpha: 0.84),
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: color.withValues(alpha: 0.55)),
       ),
       child: Text(
         label,
-        style: AppTheme.telemetryStyle(
+        style: TrailTypography.mono(
           fontSize: 9.5,
           fontWeight: FontWeight.w700,
           color: color,
@@ -143,6 +151,8 @@ class _LegendPill extends StatelessWidget {
 class _ElevationChartPainter extends CustomPainter {
   const _ElevationChartPainter({
     required this.points,
+    required this.pointUnderfoot,
+    required this.stageDistanceKms,
     required this.scrubFraction,
     required this.clagAltitudeM,
     required this.freezingLevelM,
@@ -150,8 +160,10 @@ class _ElevationChartPainter extends CustomPainter {
   });
 
   final List<TrailTrackPoint> points;
+  final List<UnderfootState> pointUnderfoot;
+  final List<double> stageDistanceKms;
   final double scrubFraction;
-  final double clagAltitudeM;
+  final double? clagAltitudeM;
   final double? freezingLevelM;
   final bool isDark;
 
@@ -165,45 +177,68 @@ class _ElevationChartPainter extends CustomPainter {
       if (p.eleM < minEle) minEle = p.eleM;
       if (p.eleM > maxEle) maxEle = p.eleM;
     }
-    final chartMin = math.max(0.0, minEle - 40.0);
-    final chartMax = math.max(
-      maxEle + 120.0,
-      math.max(clagAltitudeM + 60.0, (freezingLevelM ?? 0.0) + 60.0),
-    );
+    final chartMin = math.max(0.0, (minEle / 50.0).floor() * 50.0);
+    final rawMax = math.max(maxEle + 60.0, 200.0);
+    final tickStep = rawMax <= 500
+        ? 100
+        : (rawMax <= 1000 ? 200 : 400);
+    final chartMax = (rawMax / tickStep).ceil() * tickStep.toDouble();
     final spanEle = math.max(50.0, chartMax - chartMin);
     final totalKm = math.max(0.01, points.last.cumulativeKm);
 
+    const leftPad = 36.0;
+    const rightPad = 8.0;
+    final plotW = math.max(10.0, size.width - leftPad - rightPad);
+
+    double xForKm(double km) =>
+        leftPad + ((km / totalKm).clamp(0.0, 1.0) * plotW);
+
     double yForEle(double ele) {
       final t = ((ele - chartMin) / spanEle).clamp(0.0, 1.0);
-      return size.height - 14.0 - t * (size.height - 32.0);
+      return size.height - 14.0 - t * (size.height - 30.0);
     }
 
-    // 1. Translucent cloud fill above Clag ceiling
-    final clagY = yForEle(clagAltitudeM);
-    if (clagY > 0) {
-      canvas.drawRect(
-        Rect.fromLTRB(0, 0, size.width, clagY),
-        Paint()
-          ..color = (isDark ? Colors.white : TrailColors.hairline)
-              .withValues(alpha: isDark ? 0.08 : 0.06),
+    // 1. Horizontal gridlines + Y-axis elevation ticks
+    final gridPaint = Paint()
+      ..color = TrailColors.hairline.withValues(alpha: 0.7)
+      ..strokeWidth = 0.8;
+    for (var ele = chartMin; ele <= chartMax; ele += tickStep) {
+      final y = yForEle(ele);
+      canvas.drawLine(Offset(leftPad, y), Offset(size.width - rightPad, y), gridPaint);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: '${ele.round()}m',
+          style: TextStyle(
+            fontSize: 9,
+            fontWeight: FontWeight.w600,
+            color: isDark ? const Color(0xFF94A8B8) : const Color(0xFF4F6472),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(4, y - tp.height / 2));
+    }
+
+    // 2. Vertical stage dividers
+    final divPaint = Paint()
+      ..color = TrailColors.hairline.withValues(alpha: 0.85)
+      ..strokeWidth = 1.0;
+    for (final stageKm in stageDistanceKms) {
+      if (stageKm <= 0.2 || stageKm >= totalKm - 0.2) continue;
+      final sx = xForKm(stageKm);
+      canvas.drawLine(Offset(sx, 10), Offset(sx, size.height - 14), divPaint);
+    }
+
+    // 3. Subtle gradient fill under elevation curve
+    final fillPath = Path()..moveTo(leftPad, size.height - 14.0);
+    for (var i = 0; i < points.length; i++) {
+      fillPath.lineTo(
+        xForKm(points[i].cumulativeKm),
+        yForEle(points[i].eleM),
       );
     }
-
-    // 2. Terrain fill & ridge line
-    final fillPath = Path()..moveTo(0, size.height);
-    final linePath = Path();
-    for (var i = 0; i < points.length; i++) {
-      final x = (points[i].cumulativeKm / totalKm) * size.width;
-      final y = yForEle(points[i].eleM);
-      fillPath.lineTo(x, y);
-      if (i == 0) {
-        linePath.moveTo(x, y);
-      } else {
-        linePath.lineTo(x, y);
-      }
-    }
     fillPath
-      ..lineTo(size.width, size.height)
+      ..lineTo(xForKm(totalKm), size.height - 14.0)
       ..close();
 
     canvas.drawPath(
@@ -213,41 +248,60 @@ class _ElevationChartPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            TrailColors.ukmoCyan.withValues(alpha: 0.30),
-            TrailColors.ukmoCyan.withValues(alpha: 0.04),
+            TrailColors.ukmoCyan.withValues(alpha: 0.24),
+            TrailColors.ukmoCyan.withValues(alpha: 0.02),
           ],
         ).createShader(Offset.zero & size),
     );
-    canvas.drawPath(
-      linePath,
-      Paint()
-        ..color = TrailColors.ukmoCyan
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0,
-    );
 
-    // 3. Dashed Cloud Base / Clag line
-    _drawDashedLine(
-      canvas,
-      y: clagY,
-      width: size.width,
-      color: TrailColors.amberWarn.withValues(alpha: 0.85),
-    );
+    // 4. Smooth elevation line coloured along the track by Underfoot State
+    for (var i = 1; i < points.length; i++) {
+      final p1 = Offset(
+        xForKm(points[i - 1].cumulativeKm),
+        yForEle(points[i - 1].eleM),
+      );
+      final p2 = Offset(
+        xForKm(points[i].cumulativeKm),
+        yForEle(points[i].eleM),
+      );
+      final uf = i < pointUnderfoot.length
+          ? pointUnderfoot[i]
+          : UnderfootState.damp;
+      canvas.drawLine(
+        p1,
+        p2,
+        Paint()
+          ..color = TrailColors.forUnderfoot(uf, isDark: isDark)
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round,
+      );
+    }
 
-    // 4. Optional icy-blue dashed 0°C Freezing Level line
+    // 5. Conditional Clag & 0°C Freezing Level lines
+    if (clagAltitudeM != null) {
+      final clagY = yForEle(clagAltitudeM!);
+      _drawDashedLine(
+        canvas,
+        xStart: leftPad,
+        xEnd: size.width - rightPad,
+        y: clagY,
+        color: TrailColors.amberWarn.withValues(alpha: 0.85),
+      );
+    }
     if (freezingLevelM != null) {
       final freezeY = yForEle(freezingLevelM!);
       _drawDashedLine(
         canvas,
+        xStart: leftPad,
+        xEnd: size.width - rightPad,
         y: freezeY,
-        width: size.width,
         color: TrailColors.freezingIceBlue.withValues(alpha: 0.9),
       );
     }
 
-    // 5. Scrubber hairline + glowing position dot
-    final scrubX = (scrubFraction.clamp(0.0, 1.0) * size.width);
+    // 6. Scrubber hairline + glowing dot
     final targetKm = scrubFraction.clamp(0.0, 1.0) * totalKm;
+    final scrubX = xForKm(targetKm);
     var scrubEle = points.first.eleM;
     for (var i = 1; i < points.length; i++) {
       if (points[i].cumulativeKm >= targetKm) {
@@ -262,10 +316,10 @@ class _ElevationChartPainter extends CustomPainter {
     final scrubY = yForEle(scrubEle);
 
     canvas.drawLine(
-      Offset(scrubX, 0),
-      Offset(scrubX, size.height),
+      Offset(scrubX, 6),
+      Offset(scrubX, size.height - 10),
       Paint()
-        ..color = Colors.white.withValues(alpha: isDark ? 0.55 : 0.45)
+        ..color = Colors.white.withValues(alpha: 0.6)
         ..strokeWidth = 1.2,
     );
     canvas.drawCircle(
@@ -282,18 +336,19 @@ class _ElevationChartPainter extends CustomPainter {
 
   void _drawDashedLine(
     Canvas canvas, {
+    required double xStart,
+    required double xEnd,
     required double y,
-    required double width,
     required Color color,
   }) {
     final paint = Paint()
       ..color = color
       ..strokeWidth = 1.2;
-    var x = 0.0;
-    while (x < width) {
+    var x = xStart;
+    while (x < xEnd) {
       canvas.drawLine(
         Offset(x, y),
-        Offset(math.min(x + 5.0, width), y),
+        Offset(math.min(x + 5.0, xEnd), y),
         paint,
       );
       x += 9.0;
@@ -303,6 +358,7 @@ class _ElevationChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ElevationChartPainter oldDelegate) {
     return oldDelegate.points != points ||
+        oldDelegate.pointUnderfoot != pointUnderfoot ||
         oldDelegate.scrubFraction != scrubFraction ||
         oldDelegate.clagAltitudeM != clagAltitudeM ||
         oldDelegate.freezingLevelM != freezingLevelM ||

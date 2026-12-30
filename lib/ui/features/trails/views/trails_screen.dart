@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/models/trail_models.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/view_models/app_state_view_model.dart';
 import '../../../core/widgets/instrument_panel.dart';
 import '../../../core/widgets/scotsnow_drawer.dart';
@@ -12,7 +11,7 @@ import '../widgets/trail_gpx_import_sheet.dart';
 import '../widgets/trail_poster_card.dart';
 import '../widgets/trail_theme.dart';
 
-/// Tab 1 in Trails Mode: "What's this route like right now?"
+/// Tab 1 in Trails Mode: Piste-Map-Style Route Tiles.
 class TrailsScreen extends StatelessWidget {
   const TrailsScreen({
     super.key,
@@ -34,8 +33,6 @@ class TrailsScreen extends StatelessWidget {
         return Scaffold(
           drawer: ScotSnowDrawer(viewModel: appState),
           appBar: TrailsAppBar(
-            sosTrailName: trailsViewModel.activeSosTrailName,
-            sosFallbackPoint: trailsViewModel.activeSosTrailPoint,
             extraActions: [
               IconButton(
                 tooltip: 'Refresh trail weather',
@@ -55,7 +52,7 @@ class TrailsScreen extends StatelessWidget {
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isDesktop = constraints.maxWidth >= 900.0;
-              final horizontalPad = isDesktop ? 20.0 : 16.0;
+              final horizontalPad = isDesktop ? 20.0 : 14.0;
 
               return Center(
                 child: ConstrainedBox(
@@ -82,9 +79,8 @@ class TrailsScreen extends StatelessWidget {
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: Text(
                                       trailsViewModel.errorMessage!,
-                                      style: AppTheme.bodyStyle(
+                                      style: TrailTypography.label(
                                         fontSize: 12,
-                                        fontWeight: FontWeight.w600,
                                         color: TrailColors.amberWarn,
                                       ),
                                     ),
@@ -111,7 +107,9 @@ class TrailsScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 8),
                                     OutlinedButton.icon(
-                                      key: const ValueKey('trails_import_gpx_btn'),
+                                      key: const ValueKey(
+                                        'trails_import_gpx_btn',
+                                      ),
                                       onPressed: () => showTrailGpxImportSheet(
                                         context,
                                         trailsViewModel: trailsViewModel,
@@ -150,17 +148,17 @@ class TrailsScreen extends StatelessWidget {
                                   const SizedBox(height: 10),
                                   Text(
                                     'No custom GPX routes yet',
-                                    style: AppTheme.displayStyle(
+                                    style: TrailTypography.label(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    'Import any OS Maps, Walkhighlands, or Komoot .gpx file to inspect clag, bog factor, and multi-day stages.',
+                                    'Import any OS Maps, Walkhighlands, or Komoot .gpx file to inspect underfoot conditions & elevation weather.',
                                     textAlign: TextAlign.center,
-                                    style: AppTheme.bodyStyle(
-                                      fontSize: 13,
+                                    style: TrailTypography.label(
+                                      fontSize: 12.5,
                                       color: colors.onSurfaceVariant,
                                     ),
                                   ),
@@ -193,9 +191,9 @@ class TrailsScreen extends StatelessWidget {
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 2,
-                                crossAxisSpacing: 16,
-                                mainAxisSpacing: 16,
-                                mainAxisExtent: 238,
+                                crossAxisSpacing: 14,
+                                mainAxisSpacing: 14,
+                                mainAxisExtent: 234,
                               ),
                               itemCount: routes.length,
                               itemBuilder: (context, index) {
@@ -205,8 +203,12 @@ class TrailsScreen extends StatelessWidget {
                                   points: trailsViewModel.trackFor(route.id),
                                   briefing:
                                       trailsViewModel.briefingFor(route.id),
-                                  onTap: () =>
-                                      context.push('/trails/${route.id}'),
+                                  summary:
+                                      trailsViewModel.summaryFor(route.id),
+                                  onTap: () {
+                                    trailsViewModel.selectActiveTrail(route.id);
+                                    context.go('/trails/${route.id}');
+                                  },
                                   onDeleteCustom: route.isCustomGpx
                                       ? () => trailsViewModel
                                           .deleteImportedRoute(route.id)
@@ -234,8 +236,12 @@ class TrailsScreen extends StatelessWidget {
                                   points: trailsViewModel.trackFor(route.id),
                                   briefing:
                                       trailsViewModel.briefingFor(route.id),
-                                  onTap: () =>
-                                      context.push('/trails/${route.id}'),
+                                  summary:
+                                      trailsViewModel.summaryFor(route.id),
+                                  onTap: () {
+                                    trailsViewModel.selectActiveTrail(route.id);
+                                    context.go('/trails/${route.id}');
+                                  },
                                   onDeleteCustom: route.isCustomGpx
                                       ? () => trailsViewModel
                                           .deleteImportedRoute(route.id)
