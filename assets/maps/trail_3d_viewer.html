@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ScotSnow Trails 3D</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #080E14;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #F1F5F9;
+    }
+    #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .trail-poi-pin {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: rgba(15, 23, 34, 0.92);
+      border: 1.5px solid #22D3EE;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      cursor: pointer;
+    }
+    .trail-scrub-pin {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #22D3EE;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script type="module">
+    import * as maplibregl from 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.mjs';
+
+    let map = null;
+    let mapLoaded = false;
+    let pendingPayload = null;
+    let scrubMarker = null;
+    let poiMarkers = [];
+
+    function initMap(centerLon, centerLat, zoom) {
+      if (map) return;
+      map = new maplibregl.Map({
+        container: 'map',
+        center: [centerLon, centerLat],
+        zoom: zoom || 9.2,
+        pitch: 56,
+        bearing: 15,
+        maxPitch: 75,
+        attributionControl: false,
+        style: {
+          version: 8,
+          sources: {
+            'carto-dark': {
+              type: 'raster',
+              tiles: ['https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'],
+              tileSize: 256,
+              maxzoom: 18
+            },
+            'terrarium-dem': {
+              type: 'raster-dem',
+              tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+              tileSize: 256,
+              maxzoom: 14,
+              encoding: 'terrarium'
+            }
+          },
+          layers: [
+            { id: 'carto-dark', type: 'raster', source: 'carto-dark' }
+          ],
+          terrain: { source: 'terrarium-dem', exaggeration: 1.45 }
+        }
+      });
+
+      map.on('load', () => {
+        mapLoaded = true;
+        map.addSource('trail-segments', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+        map.addLayer({
+          id: 'trail-glow',
+          type: 'line',
+          source: 'trail-segments',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': 8,
+            'line-opacity': 0.28
+          }
+        });
+        map.addLayer({
+          id: 'trail-line',
+          type: 'line',
+          source: 'trail-segments',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': 4,
+            'line-opacity': 0.96
+          }
+        });
+        if (pendingPayload) {
+          applyPayload(pendingPayload);
+          pendingPayload = null;
+        }
+      });
+    }
+
+    function applyPayload(payload) {
+      if (!payload) return;
+      const segments = payload.segments || [];
+      const center = payload.center || { lat: 56.8, lon: -4.8, zoom: 9.2 };
+
+      if (!map) {
+        pendingPayload = payload;
+        initMap(center.lon, center.lat, center.zoom);
+        return;
+      }
+      if (!mapLoaded) {
+        pendingPayload = payload;
+        return;
+      }
+
+      const features = segments.map(s => ({
+        type: 'Feature',
+        properties: { color: s.color || '#22D3EE' },
+        geometry: {
+          type: 'LineString',
+          coordinates: [[s.lon1, s.lat1], [s.lon2, s.lat2]]
+        }
+      }));
+      const src = map.getSource('trail-segments');
+      if (src) {
+        src.setData({ type: 'FeatureCollection', features });
+      }
+
+      if (payload.fitBounds && payload.trailId !== window._lastTrailId) {
+        window._lastTrailId = payload.trailId;
+        const b = payload.fitBounds;
+        map.fitBounds([[b.minLon, b.minLat], [b.maxLon, b.maxLat]], {
+          padding: 40,
+          pitch: 56,
+          duration: 650
+        });
+      }
+
+      // Update POI markers
+      for (const m of poiMarkers) m.remove();
+      poiMarkers = [];
+      for (const poi of (payload.pois || [])) {
+        const el = document.createElement('div');
+        el.className = 'trail-poi-pin';
+        el.textContent = poi.emoji || '📍';
+        el.title = poi.name || '';
+        if (poi.bookAhead) {
+          el.style.borderColor = '#F59E0B';
+        }
+        const m = new maplibregl.Marker({ element: el })
+          .setLngLat([poi.lon, poi.lat])
+          .addTo(map);
+        poiMarkers.push(m);
+      }
+
+      if (payload.scrub) {
+        updateScrub(payload.scrub);
+      }
+    }
+
+    function updateScrub(scrub) {
+      if (!map || !scrub) return;
+      if (!scrubMarker) {
+        const el = document.createElement('div');
+        el.className = 'trail-scrub-pin';
+        scrubMarker = new maplibregl.Marker({ element: el })
+          .setLngLat([scrub.lon, scrub.lat])
+          .addTo(map);
+      } else {
+        scrubMarker.setLngLat([scrub.lon, scrub.lat]);
+      }
+    }
+
+    window.ScotSnowTrail3D = {
+      setPayload: applyPayload,
+      setScrub: updateScrub
+    };
+
+    window.addEventListener('message', (ev) => {
+      if (ev.origin !== window.location.origin) return;
+      const d = ev.data;
+      if (!d || d.source !== 'scotsnow-trail-3d') return;
+      if (d.type === 'setPayload') applyPayload(d.payload);
+      if (d.type === 'setScrub') updateScrub(d.scrub);
+    });
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ source: 'scotsnow-trail-3d', type: 'ready' }, window.location.origin);
+    }
+  </script>
+</body>
+</html>

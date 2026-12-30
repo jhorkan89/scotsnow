@@ -63,6 +63,7 @@ class _WebcamArchiveCardState extends State<WebcamArchiveCard> {
   @override
   void initState() {
     super.initState();
+    _showLastDaylight = !widget.isDaylight && widget.latestDaylight != null;
     _syncDefaultFrameIndex();
   }
 
@@ -203,10 +204,13 @@ class _WebcamArchiveCardState extends State<WebcamArchiveCard> {
                 left: 8,
                 top: 8,
                 child: _DarkPillButton(
-                  icon: Icons.wb_sunny_outlined,
+                  key: ValueKey('show_live_dark_pill_${widget.cam.title}'),
+                  icon: widget.isOffline
+                      ? Icons.wb_sunny_outlined
+                      : Icons.videocam_outlined,
                   label: widget.isOffline
                       ? 'Last Daylight · ${frame.hourLabel()}'
-                      : 'Back to Live',
+                      : 'Show Live (Dark)',
                   onTap: widget.isOffline
                       ? null
                       : () => setState(() => _showLastDaylight = false),

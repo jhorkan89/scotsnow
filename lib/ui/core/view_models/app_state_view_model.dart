@@ -127,6 +127,7 @@ class AppStateViewModel extends ChangeNotifier {
               const {};
     }
     _isDarkMode = _preferencesService.getDarkMode();
+    _isTrailsMode = _preferencesService.getTrailsModeEnabled();
     _newsItems = _newsRepository.loadSeedNews();
     final pack = _preferencesService.getOfflinePackStatus();
     _offlinePackSavedAt = pack?.savedAt;
@@ -173,6 +174,7 @@ class AppStateViewModel extends ChangeNotifier {
   Map<String, RouteEstimate> _qaRouteOverrides = const {};
 
   late bool _isDarkMode;
+  late bool _isTrailsMode;
 
   HillFilterMode _filterMode = HillFilterMode.resorts;
   HillSortMode _sortMode = HillSortMode.incomingSnow;
@@ -193,7 +195,9 @@ class AppStateViewModel extends ChangeNotifier {
   bool get isFromCache => _isFromCache;
   bool get isOffline => _isOffline;
   LocalCacheService get localCacheService => _localCacheService;
+  PreferencesService get preferencesService => _preferencesService;
   WebcamArchiveService get webcamArchiveService => _webcamArchiveService;
+  bool get isTrailsMode => _isTrailsMode;
   String? get offlineStatusLabel {
     if (!_isOffline) return null;
     final updated = _lastUpdated;
@@ -651,6 +655,13 @@ class AppStateViewModel extends ChangeNotifier {
   Future<void> toggleDarkMode() async {
     _isDarkMode = !_isDarkMode;
     await _preferencesService.setDarkMode(_isDarkMode);
+    notifyListeners();
+  }
+
+  Future<void> setTrailsMode(bool enabled) async {
+    if (_isTrailsMode == enabled) return;
+    _isTrailsMode = enabled;
+    await _preferencesService.setTrailsModeEnabled(enabled);
     notifyListeners();
   }
 

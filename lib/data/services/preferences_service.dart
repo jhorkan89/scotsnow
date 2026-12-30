@@ -61,6 +61,10 @@ class PreferencesService {
   static const String _defaultMaxGustKey = 'default_alert_max_gust_mph';
   static const String _watchedWeekendsKey = 'watched_weekends_v1';
   static const String _customHillOrderKey = 'custom_hill_order_v1';
+  static const String _trailsModeKey = 'trails_mode_enabled';
+  static const String _trailsGpxRoutesKey = 'trails_imported_gpx_v1';
+  static const String _trailsPlansKey = 'trails_plans_v1';
+  static const String _trailsBriefingPrefix = 'trail_briefing_';
 
   static const List<String> defaultFavourites = [
     'glenshee',
@@ -316,5 +320,38 @@ class PreferencesService {
       savedAt: savedAt,
       tileCount: _prefs.getInt(_offlinePackTilesKey) ?? 0,
     );
+  }
+
+  // --- Trails Mode (Beta) Persistence ---
+
+  bool getTrailsModeEnabled() => _prefs.getBool(_trailsModeKey) ?? false;
+
+  Future<void> setTrailsModeEnabled(bool enabled) async {
+    await _prefs.setBool(_trailsModeKey, enabled);
+  }
+
+  String? getImportedGpxRoutesJson() => _prefs.getString(_trailsGpxRoutesKey);
+
+  Future<void> saveImportedGpxRoutesJson(String rawJson) async {
+    try {
+      await _prefs.setString(_trailsGpxRoutesKey, rawJson);
+    } catch (_) {}
+  }
+
+  String? getTrailPlansJson() => _prefs.getString(_trailsPlansKey);
+
+  Future<void> saveTrailPlansJson(String rawJson) async {
+    try {
+      await _prefs.setString(_trailsPlansKey, rawJson);
+    } catch (_) {}
+  }
+
+  String? getTrailBriefingJson(String trailId) =>
+      _prefs.getString('$_trailsBriefingPrefix$trailId');
+
+  Future<void> saveTrailBriefingJson(String trailId, String rawJson) async {
+    try {
+      await _prefs.setString('$_trailsBriefingPrefix$trailId', rawJson);
+    } catch (_) {}
   }
 }

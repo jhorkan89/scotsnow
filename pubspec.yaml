@@ -100,6 +100,8 @@ flutter:
     - assets/images/logos/
     - assets/images/resorts/
     - assets/maps/
+    - assets/trails/
+    - assets/images/trails/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
