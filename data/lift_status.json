@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T06:57:54Z",
+  "updatedAt": "2026-12-30T08:06:57Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "What a busy old day on the mountain and... we even got some more snow! What a sight it was to see more snow falling right down to Base Station level. Heavy snow showers are expected throughout the ni\u2026",
       "note": "What a busy old day on the mountain and... we even got some more snow! What a sight it was to see more snow falling right down to Base Station level. Heavy snow showers are expected throughout the ni\u2026",
-      "fetchedAt": "2026-12-30T06:57:54Z",
+      "fetchedAt": "2026-12-30T08:06:57Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain, So just running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing, unfortunately we have lost the sledging area due to the mild temperatures and rain, So just running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2026-12-30T06:57:54Z",
+      "fetchedAt": "2026-12-30T08:06:57Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -119,7 +119,7 @@
         "Wall T-Bar": "Closed"
       },
       "parsedRowCount": 8,
-      "staleWarning": false,
+      "staleWarning": true,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -141,7 +141,7 @@
         "Mountain Gondola": "Closed"
       },
       "parsedRowCount": 1,
-      "staleWarning": false,
+      "staleWarning": true,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -154,9 +154,9 @@
       "liftsTotal": 12,
       "runsOpen": 1,
       "status": "Partial",
-      "opsNote": "Factory is continuing to produce snow onto the Wren beginners slope \u2014 Today on the hill. little wind and not as cold as yesterday. There has been a slight dusting of snow.",
-      "note": "Factory is continuing to produce snow onto the Wren beginners slope \u2014 Today on the hill. little wind and not as cold as yesterday. There has been a slight dusting of snow.",
-      "fetchedAt": "2026-12-30T06:57:54Z",
+      "opsNote": "Factory is continuing to produce snow onto the Wren beginners slope",
+      "note": "Factory is continuing to produce snow onto the Wren beginners slope",
+      "fetchedAt": "2026-12-30T08:06:57Z",
       "baseFacilityOpen": true,
       "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
