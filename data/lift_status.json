@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T15:44:27Z",
+  "updatedAt": "2026-12-31T16:44:11Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -27,9 +27,9 @@
       "liftsTotal": 13,
       "runsOpen": 1,
       "status": "Partial",
-      "opsNote": "Fresh snow this morning with a dusting overnight freshening up the beginners area a the base of the station. More snow forecast in the coming days but at the moment there is not sufficient snow to op\u2026",
-      "note": "Fresh snow this morning with a dusting overnight freshening up the beginners area a the base of the station. More snow forecast in the coming days but at the moment there is not sufficient snow to op\u2026",
-      "fetchedAt": "2026-12-31T15:44:27Z",
+      "opsNote": "A fantastic day out on the beginners area a the base of the station. Thanks to everyone who came out to have a slide in the snow. There is more snow forecast over the coming days, but at the moment t\u2026",
+      "note": "A fantastic day out on the beginners area a the base of the station. Thanks to everyone who came out to have a slide in the snow. There is more snow forecast over the coming days, but at the moment t\u2026",
+      "fetchedAt": "2026-12-31T16:44:11Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2026-12-31T15:44:27Z",
+      "fetchedAt": "2026-12-31T16:44:11Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -105,7 +105,7 @@
       "status": "Partial",
       "opsNote": "Ticket sales closed for the day. Access Chair open at 9am for sledging and sightseeing visitors. It is cold with heavy snow showers so please wrap up well if planning a visit. The Poma is now OPEN fo\u2026",
       "note": "Ticket sales closed for the day. Access Chair open at 9am for sledging and sightseeing visitors. It is cold with heavy snow showers so please wrap up well if planning a visit. The Poma is now OPEN fo\u2026",
-      "fetchedAt": "2026-12-31T15:44:27Z",
+      "fetchedAt": "2026-12-31T16:44:11Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -128,17 +128,17 @@
       ]
     },
     "nevis_range": {
-      "liftsOpen": 1,
+      "liftsOpen": 0,
       "liftsTotal": 12,
       "runsOpen": 0,
-      "status": "Partial",
-      "opsNote": "Thursday 31st December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "note": "Thursday 31st December Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. Last Gondola up 3.45pm. Last Gondola down 4.00pm.",
-      "fetchedAt": "2026-12-31T15:44:27Z",
+      "status": "Closed",
+      "opsNote": "Friday 1st January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45p\u2026",
+      "note": "Friday 1st January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45p\u2026",
+      "fetchedAt": "2026-12-31T16:44:11Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
-        "Mountain Gondola": "Open"
+        "Mountain Gondola": "Closed"
       },
       "parsedRowCount": 1,
       "staleWarning": false,
@@ -150,22 +150,22 @@
       ]
     },
     "lecht": {
-      "liftsOpen": 2,
+      "liftsOpen": 0,
       "liftsTotal": 12,
       "runsOpen": 2,
-      "status": "Partial",
-      "opsNote": "There are spaces left for the 31st please purchase your lift passes at the ticket office. \u2014 Our wren magic carpet is open and the slope has good cover of factory snow on a hard base. Current weather at the centre is, moderate wind, snow sh\u2026",
-      "note": "There are spaces left for the 31st please purchase your lift passes at the ticket office. \u2014 Our wren magic carpet is open and the slope has good cover of factory snow on a hard base. Current weather at the centre is, moderate wind, snow sh\u2026",
-      "fetchedAt": "2026-12-31T15:44:27Z",
-      "baseFacilityOpen": true,
-      "baseFacilityNote": "Snow-factory beginner slope operating",
+      "status": "Wind Hold",
+      "opsNote": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow on a hard base. Current weather at the centre is, Some bright periods, light winds, temp +1c",
+      "note": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow on a hard base. Current weather at the centre is, Some bright periods, light winds, temp +1c",
+      "fetchedAt": "2026-12-31T16:44:11Z",
+      "baseFacilityOpen": false,
+      "baseFacilityNote": "",
       "liftStatuses": {
         "Eagle T-Bar": "Closed",
         "Eaglet / Eagle 2 Poma": "Closed",
         "Osprey Poma": "Closed",
         "Grouse Poma": "Closed",
-        "Robin Magic Carpet": "Open",
-        "Wren Magic Carpet": "Open",
+        "Robin Magic Carpet": "Wind Hold",
+        "Wren Magic Carpet": "Wind Hold",
         "Snowy Owl Triple Chairlift": "Closed",
         "Penguin Magic Carpet": "Closed",
         "Kestrel Poma": "Closed",
