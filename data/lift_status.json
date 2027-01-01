@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T15:44:19Z",
+  "updatedAt": "2027-01-01T16:41:54Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "HAPPY NEW YEAR There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Ra\u2026",
       "note": "HAPPY NEW YEAR There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Ra\u2026",
-      "fetchedAt": "2027-01-01T15:44:19Z",
+      "fetchedAt": "2027-01-01T16:41:54Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2027-01-01T15:44:19Z",
+      "fetchedAt": "2027-01-01T16:41:54Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -105,7 +105,7 @@
       "status": "Partial",
       "opsNote": "Access Chair closing at 13.30 as the chairlift is nearing capacity. Plateau Poma and Coire Poma scheduled to open providing early season skiing on the lower slopes. We expect to be extremely busy tod\u2026",
       "note": "Access Chair closing at 13.30 as the chairlift is nearing capacity. Plateau Poma and Coire Poma scheduled to open providing early season skiing on the lower slopes. We expect to be extremely busy tod\u2026",
-      "fetchedAt": "2027-01-01T15:44:19Z",
+      "fetchedAt": "2027-01-01T16:41:54Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -128,17 +128,17 @@
       ]
     },
     "nevis_range": {
-      "liftsOpen": 1,
+      "liftsOpen": 0,
       "liftsTotal": 12,
       "runsOpen": 0,
-      "status": "Partial",
-      "opsNote": "Friday 1st January Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45pm. Last\u2026",
-      "note": "Friday 1st January Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45pm. Last\u2026",
-      "fetchedAt": "2027-01-01T15:44:19Z",
+      "status": "Closed",
+      "opsNote": "Saturday 2nd January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.4\u2026",
+      "note": "Saturday 2nd January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.4\u2026",
+      "fetchedAt": "2027-01-01T16:41:54Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
-        "Mountain Gondola": "Open"
+        "Mountain Gondola": "Closed"
       },
       "parsedRowCount": 1,
       "staleWarning": false,
@@ -156,7 +156,7 @@
       "status": "Wind Hold",
       "opsNote": "Pre book your passes on line, \u2014 Our wren magic carpet is open and the slope has good cover of factory snow with a covering of natural snow.. Current weather at the centre is, Light snow showers, light winds, temp -2c",
       "note": "Pre book your passes on line, \u2014 Our wren magic carpet is open and the slope has good cover of factory snow with a covering of natural snow.. Current weather at the centre is, Light snow showers, light winds, temp -2c",
-      "fetchedAt": "2027-01-01T15:44:19Z",
+      "fetchedAt": "2027-01-01T16:41:54Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
