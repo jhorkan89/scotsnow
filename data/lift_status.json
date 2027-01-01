@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T07:01:57Z",
+  "updatedAt": "2027-01-01T08:26:31Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -27,9 +27,9 @@
       "liftsTotal": 13,
       "runsOpen": 1,
       "status": "Partial",
-      "opsNote": "A fantastic day out on the beginners area a the base of the station. Thanks to everyone who came out to have a slide in the snow. There is more snow forecast over the coming days, but at the moment t\u2026",
-      "note": "A fantastic day out on the beginners area a the base of the station. Thanks to everyone who came out to have a slide in the snow. There is more snow forecast over the coming days, but at the moment t\u2026",
-      "fetchedAt": "2027-01-01T07:01:57Z",
+      "opsNote": "HAPPY NEW YEAR There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Ra\u2026",
+      "note": "HAPPY NEW YEAR There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Ra\u2026",
+      "fetchedAt": "2027-01-01T08:26:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2027-01-01T07:01:57Z",
+      "fetchedAt": "2027-01-01T08:26:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -119,7 +119,7 @@
         "Wall T-Bar": "Closed"
       },
       "parsedRowCount": 8,
-      "staleWarning": false,
+      "staleWarning": true,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -134,7 +134,7 @@
       "status": "Closed",
       "opsNote": "Friday 1st January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45p\u2026",
       "note": "Friday 1st January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45p\u2026",
-      "fetchedAt": "2027-01-01T07:01:57Z",
+      "fetchedAt": "2027-01-01T08:26:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -156,7 +156,7 @@
       "status": "Wind Hold",
       "opsNote": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow on a hard base. Current weather at the centre is, Some bright periods, light winds, temp +1c",
       "note": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow on a hard base. Current weather at the centre is, Some bright periods, light winds, temp +1c",
-      "fetchedAt": "2026-12-31T16:44:11Z",
+      "fetchedAt": "2027-01-01T08:26:31Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -174,7 +174,7 @@
         "Buzzard Poma": "Closed"
       },
       "parsedRowCount": 12,
-      "staleWarning": true,
+      "staleWarning": false,
       "roadGateStatus": "open",
       "roadGates": [
         "A939 Cock Bridge: Open",
