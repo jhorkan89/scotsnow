@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T10:20:23Z",
+  "updatedAt": "2027-01-01T11:15:19Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "HAPPY NEW YEAR There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Ra\u2026",
       "note": "HAPPY NEW YEAR There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Ra\u2026",
-      "fetchedAt": "2027-01-01T10:20:23Z",
+      "fetchedAt": "2027-01-01T11:15:19Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -57,17 +57,17 @@
       ]
     },
     "glenshee": {
-      "liftsOpen": 2,
+      "liftsOpen": 3,
       "liftsTotal": 22,
       "runsOpen": 0,
       "status": "Partial",
       "opsNote": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2027-01-01T10:20:23Z",
+      "fetchedAt": "2027-01-01T11:15:19Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
-        "Cairnwell Chairlift": "Closed",
+        "Cairnwell Chairlift": "Open",
         "Claybokie Poma": "Closed",
         "Cairnwell T-Bar": "Closed",
         "Butchart\u2019s Access Poma": "Closed",
@@ -101,11 +101,11 @@
     "glencoe": {
       "liftsOpen": 3,
       "liftsTotal": 8,
-      "runsOpen": 0,
+      "runsOpen": 3,
       "status": "Partial",
       "opsNote": "Access Chair opens at 9am on New Years day for sledging, skiing, snowboarding and sightseeing visitors. Plateau Poma and Coire Poma scheduled to open providing early season skiing on the lower slopes\u2026",
       "note": "Access Chair opens at 9am on New Years day for sledging, skiing, snowboarding and sightseeing visitors. Plateau Poma and Coire Poma scheduled to open providing early season skiing on the lower slopes\u2026",
-      "fetchedAt": "2027-01-01T07:01:57Z",
+      "fetchedAt": "2027-01-01T11:15:19Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -119,7 +119,7 @@
         "Wall T-Bar": "Closed"
       },
       "parsedRowCount": 8,
-      "staleWarning": true,
+      "staleWarning": false,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -134,7 +134,7 @@
       "status": "Partial",
       "opsNote": "Friday 1st January Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45pm. Last\u2026",
       "note": "Friday 1st January Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45pm. Last\u2026",
-      "fetchedAt": "2027-01-01T10:20:23Z",
+      "fetchedAt": "2027-01-01T11:15:19Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -156,7 +156,7 @@
       "status": "Partial",
       "opsNote": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow with a covering of natural snow.. Current weather at the centre is, Poor visibility, light snow showers, light winds, temp\u2026",
       "note": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow with a covering of natural snow.. Current weather at the centre is, Poor visibility, light snow showers, light winds, temp\u2026",
-      "fetchedAt": "2027-01-01T10:20:23Z",
+      "fetchedAt": "2027-01-01T11:15:19Z",
       "baseFacilityOpen": true,
       "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
