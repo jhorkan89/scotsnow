@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T09:21:49Z",
+  "updatedAt": "2027-01-01T10:20:23Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "HAPPY NEW YEAR There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Ra\u2026",
       "note": "HAPPY NEW YEAR There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Ra\u2026",
-      "fetchedAt": "2027-01-01T09:21:49Z",
+      "fetchedAt": "2027-01-01T10:20:23Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2027-01-01T09:21:49Z",
+      "fetchedAt": "2027-01-01T10:20:23Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -128,20 +128,20 @@
       ]
     },
     "nevis_range": {
-      "liftsOpen": 0,
+      "liftsOpen": 1,
       "liftsTotal": 12,
       "runsOpen": 0,
-      "status": "Closed",
-      "opsNote": "Friday 1st January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45p\u2026",
-      "note": "Friday 1st January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45p\u2026",
-      "fetchedAt": "2027-01-01T08:26:31Z",
+      "status": "Partial",
+      "opsNote": "Friday 1st January Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45pm. Last\u2026",
+      "note": "Friday 1st January Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45pm. Last\u2026",
+      "fetchedAt": "2027-01-01T10:20:23Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
-        "Mountain Gondola": "Closed"
+        "Mountain Gondola": "Open"
       },
       "parsedRowCount": 1,
-      "staleWarning": true,
+      "staleWarning": false,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -150,22 +150,22 @@
       ]
     },
     "lecht": {
-      "liftsOpen": 0,
+      "liftsOpen": 2,
       "liftsTotal": 12,
-      "runsOpen": 2,
-      "status": "Wind Hold",
-      "opsNote": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow on a hard base. Current weather at the centre is, Some bright periods, light winds, temp +1c",
-      "note": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow on a hard base. Current weather at the centre is, Some bright periods, light winds, temp +1c",
-      "fetchedAt": "2027-01-01T09:21:49Z",
-      "baseFacilityOpen": false,
-      "baseFacilityNote": "",
+      "runsOpen": 1,
+      "status": "Partial",
+      "opsNote": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow with a covering of natural snow.. Current weather at the centre is, Poor visibility, light snow showers, light winds, temp\u2026",
+      "note": "Ski School is closed on New Year's Day \u2014 Our wren magic carpet is open and the slope has good cover of factory snow with a covering of natural snow.. Current weather at the centre is, Poor visibility, light snow showers, light winds, temp\u2026",
+      "fetchedAt": "2027-01-01T10:20:23Z",
+      "baseFacilityOpen": true,
+      "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
         "Eagle T-Bar": "Closed",
         "Eaglet / Eagle 2 Poma": "Closed",
         "Osprey Poma": "Closed",
         "Grouse Poma": "Closed",
-        "Robin Magic Carpet": "Wind Hold",
-        "Wren Magic Carpet": "Wind Hold",
+        "Robin Magic Carpet": "Open",
+        "Wren Magic Carpet": "Open",
         "Snowy Owl Triple Chairlift": "Closed",
         "Penguin Magic Carpet": "Closed",
         "Kestrel Poma": "Closed",
