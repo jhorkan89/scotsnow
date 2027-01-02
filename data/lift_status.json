@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-02T07:49:19Z",
+  "updatedAt": "2027-01-02T08:40:04Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Railway but there\u2026",
       "note": "There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Railway but there\u2026",
-      "fetchedAt": "2027-01-02T07:49:19Z",
+      "fetchedAt": "2027-01-02T08:40:04Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2027-01-02T07:49:19Z",
+      "fetchedAt": "2027-01-02T08:40:04Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -99,19 +99,19 @@
       ]
     },
     "glencoe": {
-      "liftsOpen": 3,
+      "liftsOpen": 2,
       "liftsTotal": 8,
       "runsOpen": 0,
       "status": "Partial",
-      "opsNote": "Access Chair opens at 9am for sledging, skiing, snowboarding and sightseeing visitors. Plateau Poma and Coire Poma scheduled to open providing early season skiing on the lower slopes. We expect to be\u2026",
-      "note": "Access Chair opens at 9am for sledging, skiing, snowboarding and sightseeing visitors. Plateau Poma and Coire Poma scheduled to open providing early season skiing on the lower slopes. We expect to be\u2026",
-      "fetchedAt": "2027-01-02T07:49:19Z",
+      "opsNote": "Chairlift tickets are almost sold out. We will likely run out and stop selling tickets on site between 10-11am. Ski passes are sold out. Plateau Poma scheduled to open providing early season skiing o\u2026",
+      "note": "Chairlift tickets are almost sold out. We will likely run out and stop selling tickets on site between 10-11am. Ski passes are sold out. Plateau Poma scheduled to open providing early season skiing o\u2026",
+      "fetchedAt": "2027-01-02T08:40:04Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
         "Access Chairlift": "Open",
         "Cliffhanger Chairlift": "Closed",
-        "Coire Pollach Tow": "Open",
+        "Coire Pollach Tow": "Closed",
         "Main Basin T-Bar": "Closed",
         "Plateau Poma": "Open",
         "Rannoch Button Tow": "Closed",
@@ -134,7 +134,7 @@
       "status": "Closed",
       "opsNote": "Saturday 2nd January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.4\u2026",
       "note": "Saturday 2nd January Our Mountain Gondola is DUE TO OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.4\u2026",
-      "fetchedAt": "2027-01-02T07:49:19Z",
+      "fetchedAt": "2027-01-02T08:40:04Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -156,7 +156,7 @@
       "status": "Wind Hold",
       "opsNote": "Pre book your passes on line, \u2014 Our wren magic carpet is open and the slope has good cover of factory snow with a covering of natural snow.. Current weather at the centre is, Light snow showers, light winds, temp -2c",
       "note": "Pre book your passes on line, \u2014 Our wren magic carpet is open and the slope has good cover of factory snow with a covering of natural snow.. Current weather at the centre is, Light snow showers, light winds, temp -2c",
-      "fetchedAt": "2027-01-02T07:49:19Z",
+      "fetchedAt": "2027-01-02T08:40:04Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
