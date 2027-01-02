@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-02T12:47:38Z",
+  "updatedAt": "2027-01-02T13:42:30Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Railway but there\u2026",
       "note": "There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Railway but there\u2026",
-      "fetchedAt": "2027-01-02T12:47:38Z",
+      "fetchedAt": "2027-01-02T13:42:30Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2027-01-02T12:47:38Z",
+      "fetchedAt": "2027-01-02T13:42:30Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -141,7 +141,7 @@
         "Mountain Gondola": "Open"
       },
       "parsedRowCount": 1,
-      "staleWarning": false,
+      "staleWarning": true,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -156,7 +156,7 @@
       "status": "Partial",
       "opsNote": "Pre book your passes on line, \u2014 Our wren magic carpet is open and the slope has good cover of factory snow Current weather at the centre is, wind 10mph gusting 15mph, temp -1c",
       "note": "Pre book your passes on line, \u2014 Our wren magic carpet is open and the slope has good cover of factory snow Current weather at the centre is, wind 10mph gusting 15mph, temp -1c",
-      "fetchedAt": "2027-01-02T12:47:38Z",
+      "fetchedAt": "2027-01-02T13:42:30Z",
       "baseFacilityOpen": true,
       "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
