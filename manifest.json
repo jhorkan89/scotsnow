@@ -1,0 +1,2400 @@
+{
+  "cams": {
+    "cairngorm/base_station": [
+      {
+        "path": "frames/cairngorm/base_station/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/base_station/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/fiacaill_ridge": [
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/fiacaill_ridge/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/gunbarrel": [
+      {
+        "path": "frames/cairngorm/gunbarrel/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/gunbarrel/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/loch_morlich": [
+      {
+        "path": "frames/cairngorm/loch_morlich/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/loch_morlich/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/lower_carpark": [
+      {
+        "path": "frames/cairngorm/lower_carpark/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_carpark/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/lower_slopes": [
+      {
+        "path": "frames/cairngorm/lower_slopes/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/lower_slopes/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/main_carpark": [
+      {
+        "path": "frames/cairngorm/main_carpark/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/main_carpark/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/sunkid": [
+      {
+        "path": "frames/cairngorm/sunkid/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/sunkid/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/white_lady": [
+      {
+        "path": "frames/cairngorm/white_lady/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/white_lady/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "cairngorm/zigzags": [
+      {
+        "path": "frames/cairngorm/zigzags/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/cairngorm/zigzags/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/base_of_access_chair_366m": [
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_366m/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/base_of_access_chair_downhill_bike_tracks": [
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/base_of_access_chair_downhill_bike_tracks/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/cliffhanger_chair_canyon": [
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/cliffhanger_chair_canyon/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/dryslope_creag_dhubh": [
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/dryslope_creag_dhubh/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/flypaper_east_ridge": [
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/flypaper_east_ridge/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/plateau_cafe_sledge_park_717m": [
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/plateau_cafe_sledge_park_717m/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/rannoch_chairlift_east_ridge": [
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/rannoch_chairlift_east_ridge/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/the_main_basin": [
+      {
+        "path": "frames/glencoe/the_main_basin/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_main_basin/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/the_spring_run": [
+      {
+        "path": "frames/glencoe/the_spring_run/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_spring_run/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/the_wall_wall_t_bar": [
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/the_wall_wall_t_bar/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/top_of_the_access_671m": [
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_access_671m/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glencoe/top_of_the_rannoch_triple_792m": [
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glencoe/top_of_the_rannoch_triple_792m/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "glenshee/a93_braemar_snow_gate": [
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/glenshee/a93_braemar_snow_gate/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "lecht/a939_cock_bridge_strathdon_snow_gate": [
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/a939_cock_bridge_strathdon_snow_gate/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "lecht/lower_chairlift": [
+      {
+        "path": "frames/lecht/lower_chairlift/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/lower_chairlift/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "lecht/magic_carpets": [
+      {
+        "path": "frames/lecht/magic_carpets/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/magic_carpets/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ],
+    "lecht/upper_chairlift": [
+      {
+        "path": "frames/lecht/upper_chairlift/2026-12-30T15.jpg",
+        "ts": "2026-12-30T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2026-12-31T09.jpg",
+        "ts": "2026-12-31T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2026-12-31T10.jpg",
+        "ts": "2026-12-31T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2026-12-31T11.jpg",
+        "ts": "2026-12-31T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2026-12-31T12.jpg",
+        "ts": "2026-12-31T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2026-12-31T13.jpg",
+        "ts": "2026-12-31T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2026-12-31T14.jpg",
+        "ts": "2026-12-31T14:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2026-12-31T15.jpg",
+        "ts": "2026-12-31T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-01T09.jpg",
+        "ts": "2027-01-01T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-01T10.jpg",
+        "ts": "2027-01-01T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-01T11.jpg",
+        "ts": "2027-01-01T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-01T12.jpg",
+        "ts": "2027-01-01T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-01T13.jpg",
+        "ts": "2027-01-01T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-01T14.jpg",
+        "ts": "2027-01-01T14:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-01T15.jpg",
+        "ts": "2027-01-01T15:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-02T08.jpg",
+        "ts": "2027-01-02T08:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-02T09.jpg",
+        "ts": "2027-01-02T09:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-02T10.jpg",
+        "ts": "2027-01-02T10:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-02T11.jpg",
+        "ts": "2027-01-02T11:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-02T12.jpg",
+        "ts": "2027-01-02T12:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-02T13.jpg",
+        "ts": "2027-01-02T13:00:00Z"
+      },
+      {
+        "path": "frames/lecht/upper_chairlift/2027-01-02T14.jpg",
+        "ts": "2027-01-02T14:00:00Z"
+      }
+    ]
+  },
+  "generated_at": "2027-01-02T14:31:10Z",
+  "retention_hours": 72
+}
