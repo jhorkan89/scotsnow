@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-02T13:42:30Z",
+  "updatedAt": "2027-01-02T14:31:13Z",
   "snowGates": {
     "A82 Glencoe": "Open",
     "A82 Tyndrum": "Open",
@@ -29,7 +29,7 @@
       "status": "Partial",
       "opsNote": "There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Railway but there\u2026",
       "note": "There is more snow forecast over the coming days, but at the moment there is not sufficient snow to open up any further terrain. We have sold out of advance tickets for the Mountain Railway but there\u2026",
-      "fetchedAt": "2027-01-02T13:42:30Z",
+      "fetchedAt": "2027-01-02T14:31:13Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -63,7 +63,7 @@
       "status": "Partial",
       "opsNote": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
       "note": "Snow Making Ongoing. We will have a sledging area from 31st Dec and also we are running the 2 x beginner slopes for skiing or snowboarding only.",
-      "fetchedAt": "2027-01-02T13:42:30Z",
+      "fetchedAt": "2027-01-02T14:31:13Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -99,13 +99,13 @@
       ]
     },
     "glencoe": {
-      "liftsOpen": 3,
+      "liftsOpen": 4,
       "liftsTotal": 8,
       "runsOpen": 4,
       "status": "Partial",
-      "opsNote": "SOLD OUT. Sorry, chairlift and ski passes have sold out today. If you have booked online please arrive as early as possible. Plateau Poma scheduled to open providing early season skiing on the lower\u2026",
-      "note": "SOLD OUT. Sorry, chairlift and ski passes have sold out today. If you have booked online please arrive as early as possible. Plateau Poma scheduled to open providing early season skiing on the lower\u2026",
-      "fetchedAt": "2027-01-02T11:59:29Z",
+      "opsNote": "SOLD OUT. Sorry, chairlift and ski passes have sold out today . If you have booked online please arrive as early as possible. Plateau Poma scheduled to open providing early season skiing on the lower\u2026",
+      "note": "SOLD OUT. Sorry, chairlift and ski passes have sold out today . If you have booked online please arrive as early as possible. Plateau Poma scheduled to open providing early season skiing on the lower\u2026",
+      "fetchedAt": "2027-01-02T14:31:13Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
@@ -115,11 +115,11 @@
         "Main Basin T-Bar": "Closed",
         "Plateau Poma": "Open",
         "Rannoch Button Tow": "Closed",
-        "Rannoch Triple Chair": "Closed",
+        "Rannoch Triple Chair": "Open",
         "Wall T-Bar": "Closed"
       },
       "parsedRowCount": 8,
-      "staleWarning": true,
+      "staleWarning": false,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -134,14 +134,14 @@
       "status": "Partial",
       "opsNote": "Saturday 2nd January Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45pm. La\u2026",
       "note": "Saturday 2nd January Our Mountain Gondola is OPEN at 9.30am. The Climbers Gondola is running everyday from 8.00am - 8.10am. We offer sledging on Top Station free of charge. Last Gondola up 3.45pm. La\u2026",
-      "fetchedAt": "2027-01-02T12:47:38Z",
+      "fetchedAt": "2027-01-02T14:31:13Z",
       "baseFacilityOpen": false,
       "baseFacilityNote": "",
       "liftStatuses": {
         "Mountain Gondola": "Open"
       },
       "parsedRowCount": 1,
-      "staleWarning": true,
+      "staleWarning": false,
       "roadGateStatus": "open",
       "roadGates": [
         "A82 Glencoe: Open",
@@ -156,7 +156,7 @@
       "status": "Partial",
       "opsNote": "Pre book your passes on line, \u2014 Our wren magic carpet is open and the slope has good cover of factory snow Current weather at the centre is, wind 10mph gusting 15mph, temp -1c",
       "note": "Pre book your passes on line, \u2014 Our wren magic carpet is open and the slope has good cover of factory snow Current weather at the centre is, wind 10mph gusting 15mph, temp -1c",
-      "fetchedAt": "2027-01-02T13:42:30Z",
+      "fetchedAt": "2027-01-02T14:31:13Z",
       "baseFacilityOpen": true,
       "baseFacilityNote": "Snow-factory beginner slope operating",
       "liftStatuses": {
